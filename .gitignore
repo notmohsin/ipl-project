@@ -1,0 +1,18 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Data and renders: large and reproducible
+data/raw/*
+data/processed/*
+media/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!media/.gitkeep
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
