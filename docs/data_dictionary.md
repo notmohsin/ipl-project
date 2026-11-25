@@ -67,7 +67,7 @@ Each fact links to the dimensions through its ID columns. Each table has only **
 | Fact | Active team link | Active player link | Inactive roles |
 |---|---|---|---|
 | `fact_deliveries` | batting_team_id | batter_id | bowling_team_id, bowler_id, non_striker_id, player_out_id |
-| `fact_wickets` | bowling_team_id | player_out_id | batting_team_id, bowler_id |
+| `fact_wickets` | batting_team_id | player_out_id | bowling_team_id, bowler_id |
 | `fact_fielding` | bowling_team_id | fielder_id | — |
 | `fact_batting_innings` | batting_team_id | batter_id | bowling_team_id, dismissed_by_bowler_id |
 | `fact_bowling_innings` | bowling_team_id | bowler_id | batting_team_id |
@@ -79,5 +79,9 @@ Each fact links to the dimensions through its ID columns. Each table has only **
 | `fact_reviews` | reviewing_team_id | batter_id | — |
 
 `dim_match` → `dim_team` links (team1, team2, toss winner, winner, bat first, chase) are all **inactive**, because `dim_team` already reaches the facts directly.
+
+**What the Franchise slicer means:** for the batting-side tables (deliveries, wickets, batting innings, team innings, overs, partnerships) it selects the **batting** team. For `fact_bowling_innings` and `fact_fielding` it selects the **bowling/fielding** team. Title visuals accordingly.
+
+**Never relate two fact tables to each other.** `delivery_id`, `wicket_id` and the other `*_id` row keys exist for tracing and drill-down only. Turn off Power BI's relationship autodetect (File → Options → Current File → Data Load) before loading, or it will link `fact_wickets[delivery_id]` to `fact_deliveries` on its own.
 
 You don't have to load every table. Pick the ones your report pages need. The core is `fact_deliveries` + the dimensions. The rest add specific pages (scorecards, partnerships, DRS, Impact Player).

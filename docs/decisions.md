@@ -8,8 +8,14 @@ One line per data decision. Each one is a viva answer.
 - **Unit of the source:** one JSON file per match; `match_id` = the Cricsheet file name.
 
 ## Python vs Power Query split
-- **Python does structure only:** it unnests the JSON, assigns IDs, computes per-ball flags, and builds summary tables.
-- **Power Query does semantics:** franchise renames, venue renames, season years, and phases. That way the cleaning is visible as Applied Steps.
+- **Python does:**
+  - structure: unnests the JSON, assigns IDs, computes per-ball flags
+  - convenience summary tables (innings, overs, partnerships), each reconciled with the deliveries in the tests
+- **Power Query does:**
+  - all naming and semantic cleaning: franchise renames, venue renames, season years, phases, the League stage label
+  - rebuilds one summary table (`fact_team_innings`) from deliveries with Group By, and checks it equals the Python version
+
+  That way the cleaning is visible as Applied Steps.
 - **Raw strings are kept as they are:** team, venue, season and player names are exported exactly as written in Cricsheet.
 
 ## Identity

@@ -135,3 +135,11 @@ def test_gayle_175(t):
     b = t["fact_batting_innings"].merge(t["dim_player"], left_on="batter_id", right_on="player_id")
     gayle = b[(b.player_name == "CH Gayle")].sort_values("runs").iloc[-1]
     assert (gayle.runs, gayle.balls_faced, gayle.sixes) == (175, 66, 17)
+
+
+def test_python_wicket_rules_match_lookup_file(t):
+    """The wicket rules in build_tables.py and dim_wicket_kind.csv must agree."""
+    lookup = pd.read_csv(MAPPINGS / "dim_wicket_kind.csv").set_index("wicket_kind")
+    w = t["fact_wickets"].drop_duplicates("wicket_kind").set_index("wicket_kind")
+    assert (w.is_bowler_wicket == lookup.credited_to_bowler.reindex(w.index)).all()
+    assert (w.is_dismissal == lookup.is_dismissal.reindex(w.index)).all()
