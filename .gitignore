@@ -16,3 +16,7 @@ media/*
 .DS_Store
 .idea/
 .vscode/
+
+# Personal working notes (not shared)
+private/
+Final Evaluation Rubric.pdf

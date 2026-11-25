@@ -3,7 +3,7 @@
 A data-driven narrative of the Indian Premier League, built from ball-by-ball records of every match played to date. Analysis is done in Python; the key findings are rendered as animated scenes in Manim and delivered as a presentation.
 
 > **Course:** BUAN 301, Statistical Data Analysis and Visualizations
-> **Author:** Mohsin
+> **Author:** Sheikh Mohsin
 > **Status:** In progress (see [Progress](#progress))
 
 ---
