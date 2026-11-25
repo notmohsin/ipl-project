@@ -7,10 +7,8 @@ __pycache__/
 # Data and renders: large and reproducible
 data/raw/*
 data/processed/*
-media/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
-!media/.gitkeep
 
 # OS / editor
 .DS_Store
