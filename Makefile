@@ -1,0 +1,22 @@
+# IPL pipeline: Cricsheet JSON -> parquet -> star-schema tables -> .xlsx for Power BI
+PY := .venv/bin/python
+
+.PHONY: data ingest tables export test download
+
+data: ingest tables export test   ## full rebuild
+
+download:   ## fetch the latest Cricsheet IPL archive into data/raw
+	mkdir -p data/raw && cd data/raw && curl -LO https://cricsheet.org/downloads/ipl_json.zip \
+	  && unzip -oq ipl_json.zip && rm ipl_json.zip
+
+ingest:     ## JSON -> data/processed/raw/*.parquet (unnest only)
+	$(PY) src/ingest.py
+
+tables:     ## raw -> data/processed/tables/*.parquet (IDs, flags, summaries)
+	$(PY) src/build_tables.py
+
+export:     ## tables + mappings -> data/export/*.xlsx
+	$(PY) src/export_xlsx.py
+
+test:       ## validation checks
+	$(PY) -m pytest -q

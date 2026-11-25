@@ -1,0 +1,12 @@
+batting_position,position_group,group_order,is_opener
+1,Openers (1-2),1,TRUE
+2,Openers (1-2),1,TRUE
+3,Top order (3-4),2,FALSE
+4,Top order (3-4),2,FALSE
+5,Middle order (5-7),3,FALSE
+6,Middle order (5-7),3,FALSE
+7,Middle order (5-7),3,FALSE
+8,Lower order (8-11),4,FALSE
+9,Lower order (8-11),4,FALSE
+10,Lower order (8-11),4,FALSE
+11,Lower order (8-11),4,FALSE

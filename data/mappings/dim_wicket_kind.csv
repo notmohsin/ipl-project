@@ -1,0 +1,11 @@
+wicket_kind,kind_group,credited_to_bowler,is_dismissal,needs_fielder
+caught,Caught,TRUE,TRUE,TRUE
+caught and bowled,Caught,TRUE,TRUE,FALSE
+bowled,Bowled,TRUE,TRUE,FALSE
+lbw,LBW,TRUE,TRUE,FALSE
+stumped,Stumped,TRUE,TRUE,TRUE
+hit wicket,Other,TRUE,TRUE,FALSE
+run out,Run out,FALSE,TRUE,TRUE
+obstructing the field,Other,FALSE,TRUE,FALSE
+retired out,Retired,FALSE,TRUE,FALSE
+retired hurt,Retired,FALSE,FALSE,FALSE
