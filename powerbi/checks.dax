@@ -1,0 +1,127 @@
+// =============================================================================
+// Verification queries: run in DAX query view after the measures exist.
+// Each EVALUATE gives one result tab; compare it with the same-named table in
+// docs/reference_numbers.md. A mismatch is a bug in a measure, a relationship,
+// or a Power Query step. Find it before the viva, not during.
+//
+// No DAX query view in the lab build? Build each one as a Table visual on a
+// scratch page instead (same columns), compare, then delete the page.
+// =============================================================================
+
+// 1. Season scoring  (reference: "Season scoring")
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_season[season_year],
+    "Matches", [Matches],
+    "Run Rate", ROUND ( [Run Rate], 2 ),
+    "Boundary %", ROUND ( [Boundary %] * 100, 2 ),
+    "Dot Ball %", ROUND ( [Dot Ball %] * 100, 2 ),
+    "Sixes per Match", ROUND ( [Sixes per Match], 2 ),
+    "Avg First Innings Total", ROUND ( [Avg First Innings Total], 2 ),
+    "200+ Innings %", ROUND ( [200+ Innings %] * 100, 2 )
+)
+ORDER BY dim_season[season_year]
+
+// 2. Run rate by phase and season  (reference: "Run Rate by phase and season")
+EVALUATE
+SUMMARIZECOLUMNS ( dim_season[season_year], dim_phase[Phase], "Run Rate", ROUND ( [Run Rate], 2 ) )
+ORDER BY dim_season[season_year], dim_phase[Phase]
+
+// 3. Impact Player trend test  (reference: "Impact Player trend test")
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_season[season_year],
+    "Actual", ROUND ( [Avg First Innings Total], 1 ),
+    "Forecast", ROUND ( [Pre-2023 Trend Forecast], 1 ),
+    "Above Trend", ROUND ( [Above Trend], 1 )
+)
+ORDER BY dim_season[season_year]
+
+// 4. Phase by era  (reference: "Run Rate by phase and era")
+EVALUATE
+SUMMARIZECOLUMNS ( dim_season[era_group], dim_phase[Phase], "Run Rate", ROUND ( [Run Rate], 2 ) )
+
+// 5. Batting order by era  (reference: "Batting order by era")
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_batting_position[position_group], dim_season[era_group],
+    "Strike Rate", ROUND ( [Strike Rate], 1 ),
+    "Lower Order Runs %", ROUND ( [Lower Order Runs %] * 100, 1 )
+)
+
+// 6. Toss and chasing  (reference: "Toss and chasing by season", plus the "All seasons" row)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_season[season_year],
+    "Field First %", ROUND ( [Field First %] * 100, 1 ),
+    "Toss Winner Win %", ROUND ( [Toss Winner Win %] * 100, 1 ),
+    "Chasing Win %", ROUND ( [Chasing Win %] * 100, 1 )
+)
+ORDER BY dim_season[season_year]
+
+EVALUATE
+ROW (
+    "Field First %", ROUND ( [Field First %] * 100, 1 ),
+    "Toss Winner Win %", ROUND ( [Toss Winner Win %] * 100, 1 ),
+    "Chasing Win %", ROUND ( [Chasing Win %] * 100, 1 )
+)
+
+// 7. Venues with 25+ matches  (reference: "Venues (25+ matches)")
+EVALUATE
+FILTER (
+    SUMMARIZECOLUMNS (
+        dim_venue[Venue],
+        "@Matches", [Matches],
+        "@Avg First Innings Total", ROUND ( [Avg First Innings Total], 1 ),
+        "@Chasing Win %", ROUND ( [Chasing Win %] * 100, 1 )
+    ),
+    [@Matches] >= 25
+)
+ORDER BY [@Avg First Innings Total] DESC
+
+// 8. Franchises  (reference: "Franchises")
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_team[Franchise],
+    "@Matches", [Decided Matches Played],
+    "@Win %", ROUND ( [Win %] * 100, 1 ),
+    "@Titles", [Titles]
+)
+ORDER BY [@Win %] DESC
+
+// 9. Top 10 run scorers and wicket takers  (reference: "Top 10 ...")
+EVALUATE
+TOPN ( 10,
+    SUMMARIZECOLUMNS ( dim_player[player_name], "@Runs", [Batter Runs], "@Balls Faced", [Balls Faced], "@Strike Rate", ROUND ( [Strike Rate], 1 ) ),
+    [@Runs], DESC )
+ORDER BY [@Runs] DESC
+
+EVALUATE
+TOPN ( 10,
+    SUMMARIZECOLUMNS ( dim_player[player_name], "@Wickets", [Bowler Wickets], "@Balls", [Balls Bowled], "@Economy", ROUND ( [Economy], 2 ) ),
+    [@Wickets], DESC )
+ORDER BY [@Wickets] DESC
+
+// 10. Death specialists 2023-26, 200+ balls  (reference: "Death specialists 2023-26")
+EVALUATE
+VAR t =
+    SUMMARIZECOLUMNS (
+        dim_player[player_name],
+        TREATAS ( { "Death" }, dim_phase[Phase] ),
+        FILTER ( ALL ( dim_season[season_year] ), dim_season[season_year] >= 2023 ),
+        "@Balls", [Balls Bowled],
+        "@Wickets", [Bowler Wickets],
+        "@Economy", ROUND ( [Economy], 2 ),
+        "@League Economy", ROUND ( [League Economy], 2 )
+    )
+RETURN TOPN ( 10, FILTER ( t, [@Balls] >= 200 ), [@Economy], ASC )
+ORDER BY [@Economy] ASC
+
+// 11. Franchise-slicer sanity check: one franchise, one season.
+//     Expect about 14-17 matches, not 60-74. If it shows 74, a measure is ignoring the team filter.
+EVALUATE
+CALCULATETABLE (
+    ROW ( "Matches (balls)", [Matches (balls)], "Matches Played", [Matches Played], "Win %", [Win %], "Run Rate", [Run Rate] ),
+    dim_team[Franchise] = "Chennai Super Kings",
+    dim_season[season_year] = 2024
+)

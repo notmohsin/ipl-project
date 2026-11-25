@@ -1,0 +1,257 @@
+// =============================================================================
+// IPL report: every measure, in one place (the off-platform copy of the model)
+// =============================================================================
+// Two ways to use this file in Power BI Desktop:
+//   A. Type each measure yourself: select the _Measures table, Home > New measure,
+//      paste the expression after the "=" and name it. Set the format and display
+//      folder in the Properties pane as noted on each one.
+//   B. If the lab build has DAX query view (left rail, 4th icon): paste this whole
+//      file, Run, then "Update model: Add new measure" for each one (CodeLens link
+//      above each MEASURE line). Display folders and formats still need setting.
+// Either way: read the comment and be able to say it aloud. That is the viva.
+//
+// Table names assumed: fact_deliveries, dim_match, dim_season, dim_team, dim_player,
+// dim_phase, dim_batting_position, dim_venue, _Measures.
+// Measures that use optional tables (batting innings, DRS, ...) are in
+// measures_optional.dax so this file runs even if those tables are not loaded.
+// Every number to check against is in docs/reference_numbers.md.
+// =============================================================================
+
+DEFINE
+
+// ----------------------------------------------------------------- Base
+// Folder: Base. Super overs are a tie-break with different incentives, so every
+// ball-level measure excludes them.
+
+    // Sum of all runs (bat + extras) off non-super-over balls. Format: whole number, thousands separator.
+    MEASURE '_Measures'[Total Runs] =
+        CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[is_super_over] = FALSE () )
+
+    // Runs off the bat only (no extras). Used for strike rate and player totals.
+    MEASURE '_Measures'[Batter Runs] =
+        CALCULATE ( SUM ( fact_deliveries[runs_batter] ), fact_deliveries[is_super_over] = FALSE () )
+
+    // Balls that count towards an over: not a wide, not a no-ball. Denominator for run rate and economy.
+    MEASURE '_Measures'[Legal Balls] =
+        CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_legal] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+    // Balls a batter faced: everything except wides (no-balls ARE faced). Denominator for strike rate.
+    MEASURE '_Measures'[Balls Faced] =
+        CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_ball_faced] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+    MEASURE '_Measures'[Fours] =
+        CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_four] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+    MEASURE '_Measures'[Sixes] =
+        CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_six] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+    // A legal ball with no run of any kind.
+    MEASURE '_Measures'[Dot Balls] =
+        CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_dot] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+    // Number of matches in the current filter (match-level ratios). Ignores the Franchise slicer,
+    // because the dim_match -> dim_team links are inactive.
+    MEASURE '_Measures'[Matches] = COUNTROWS ( dim_match )
+
+    // Matches in which the current filter has deliveries. Respects the Franchise slicer (via batting team).
+    MEASURE '_Measures'[Matches (balls)] = DISTINCTCOUNT ( fact_deliveries[match_id] )
+
+    MEASURE '_Measures'[Seasons] = DISTINCTCOUNT ( dim_season[season_year] )
+
+// ----------------------------------------------------------------- Batting
+// Folder: Batting.
+
+    // Runs per 6 legal balls. Format: 0.00. Reference: 8.31 (2008), 9.88 (2026).
+    MEASURE '_Measures'[Run Rate] = DIVIDE ( [Total Runs], [Legal Balls] ) * 6
+
+    // Batter runs per 100 balls faced. Format: 0.0. Reference: openers 155.2 in 2023-26.
+    MEASURE '_Measures'[Strike Rate] = DIVIDE ( [Batter Runs], [Balls Faced] ) * 100
+
+    // Share of legal balls hit for 4 or 6. Format: percentage, 1 dp.
+    MEASURE '_Measures'[Boundary %] = DIVIDE ( [Fours] + [Sixes], [Legal Balls] )
+
+    MEASURE '_Measures'[Dot Ball %] = DIVIDE ( [Dot Balls], [Legal Balls] )
+
+    // Format: 0.0. Reference: 14.35 (2022) -> 19.27 (2026).
+    MEASURE '_Measures'[Sixes per Match] = DIVIDE ( [Sixes], [Matches (balls)] )
+
+    // Times a player was dismissed. Uses the inactive player_out link, because the
+    // non-striker can be the one out (run outs).
+    MEASURE '_Measures'[Dismissals] =
+        CALCULATE (
+            COUNTROWS ( fact_deliveries ),
+            fact_deliveries[is_dismissal] = TRUE (),
+            fact_deliveries[is_super_over] = FALSE (),
+            USERELATIONSHIP ( fact_deliveries[player_out_id], dim_player[player_id] )
+        )
+
+    // Runs per dismissal. Format: 0.0.
+    MEASURE '_Measures'[Batting Average] = DIVIDE ( [Batter Runs], [Dismissals] )
+
+    // Share of batter runs made by positions 8-11. Format: percentage.
+    // Reference: 4.3% (2018-22) -> 5.5% (2023-26).
+    MEASURE '_Measures'[Lower Order Runs %] =
+        DIVIDE ( CALCULATE ( [Batter Runs], dim_batting_position[group_order] = 4 ), [Batter Runs] )
+
+// ----------------------------------------------------------------- Bowling
+// Folder: Bowling. dim_player normally filters the BATTER. USERELATIONSHIP switches
+// the link to bowler_id for one calculation only (role-playing dimension).
+
+    // Runs charged to the bowler: total minus byes, leg-byes and penalties (pre-computed per ball).
+    MEASURE '_Measures'[Runs Conceded] =
+        CALCULATE (
+            SUM ( fact_deliveries[bowler_runs] ),
+            fact_deliveries[is_super_over] = FALSE (),
+            USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] )
+        )
+
+    MEASURE '_Measures'[Balls Bowled] =
+        CALCULATE ( [Legal Balls], USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] ) )
+
+    // Wickets credited to the bowler (not run outs, retirements or obstruction).
+    MEASURE '_Measures'[Bowler Wickets] =
+        CALCULATE (
+            COUNTROWS ( fact_deliveries ),
+            fact_deliveries[is_bowler_wicket] = TRUE (),
+            fact_deliveries[is_super_over] = FALSE (),
+            USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] )
+        )
+
+    // Runs conceded per 6 legal balls. Format: 0.00. Reference: Bumrah at the death 2023-26 = 7.13.
+    MEASURE '_Measures'[Economy] = DIVIDE ( [Runs Conceded], [Balls Bowled] ) * 6
+
+    MEASURE '_Measures'[Bowling Average] = DIVIDE ( [Runs Conceded], [Bowler Wickets] )
+
+    // Balls per wicket. Format: 0.0.
+    MEASURE '_Measures'[Bowling Strike Rate] = DIVIDE ( [Balls Bowled], [Bowler Wickets] )
+
+    // Economy of everyone in the current phase/season filter, ignoring which player is selected.
+    // Used as the constant line on the Players scatter. Reference: death overs 2023-26 = 10.70.
+    MEASURE '_Measures'[League Economy] = CALCULATE ( [Economy], REMOVEFILTERS ( dim_player ) )
+
+// ----------------------------------------------------------------- Team
+// Folder: Team.
+
+    // The same team dimension as the BOWLING side: runs per over this team conceded.
+    MEASURE '_Measures'[Run Rate Conceded] =
+        CALCULATE ( [Run Rate], USERELATIONSHIP ( fact_deliveries[bowling_team_id], dim_team[team_id] ) )
+
+    // Matches won. Activates the inactive winner link for this calculation.
+    MEASURE '_Measures'[Wins] =
+        CALCULATE ( COUNTROWS ( dim_match ), USERELATIONSHIP ( dim_match[winner_id], dim_team[team_id] ) )
+
+    // Matches in which the selected team(s) played as team 1 or team 2.
+    MEASURE '_Measures'[Matches Played] =
+        VAR teams = VALUES ( dim_team[team_id] )
+        RETURN COUNTROWS ( FILTER ( dim_match, dim_match[team1_id] IN teams || dim_match[team2_id] IN teams ) )
+
+    MEASURE '_Measures'[Decided Matches Played] =
+        VAR teams = VALUES ( dim_team[team_id] )
+        RETURN
+            COUNTROWS (
+                FILTER (
+                    dim_match,
+                    ( dim_match[team1_id] IN teams || dim_match[team2_id] IN teams )
+                        && dim_match[is_no_result] = FALSE ()
+                )
+            )
+
+    // Format: percentage. Reference: Gujarat Titans 61.0%, CSK 55.8%.
+    MEASURE '_Measures'[Win %] = DIVIDE ( [Wins], [Decided Matches Played] )
+
+    // Finals won. Reference: CSK 5, MI 5, KKR 3, RCB 2.
+    MEASURE '_Measures'[Titles] = CALCULATE ( [Wins], dim_match[stage] = "Final" )
+
+// ----------------------------------------------------------------- Match
+// Folder: Match. Exclusions are filters, never deleted rows.
+
+    // Average first-innings score per match. Skips no-result, DLS and reduced matches, where
+    // totals are not comparable. AVERAGEX first computes one total per match (CALCULATE
+    // turns the row into a filter: context transition), then averages them.
+    // Reference: 168.2 (2018-22), 190.3 (2023-26), 195.8 (2026).
+    MEASURE '_Measures'[Avg First Innings Total] =
+        VAR valid =
+            FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+        RETURN AVERAGEX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+
+    // Share of comparable first innings that reached 200. Format: percentage.
+    // Reference: 15.2% (2018-22), 52.1% (2026).
+    MEASURE '_Measures'[200+ Innings %] =
+        VAR t =
+            ADDCOLUMNS (
+                FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+                "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+            )
+        VAR batted = FILTER ( t, NOT ISBLANK ( [@fi] ) )   // with a team selected: only matches it batted first
+        RETURN DIVIDE ( COUNTROWS ( FILTER ( batted, [@fi] >= 200 ) ), COUNTROWS ( batted ) )
+
+    // Share of matches where the toss winner chose to field. Reference: 77% since 2016.
+    MEASURE '_Measures'[Field First %] =
+        DIVIDE ( CALCULATE ( COUNTROWS ( dim_match ), dim_match[toss_decision] = "field" ), [Matches] )
+
+    // Did winning the toss win the match? No-results excluded. Reference: 51.4% overall.
+    MEASURE '_Measures'[Toss Winner Win %] =
+        VAR decided = FILTER ( dim_match, dim_match[is_no_result] = FALSE () )
+        RETURN DIVIDE ( COUNTROWS ( FILTER ( decided, dim_match[toss_winner_id] = dim_match[winner_id] ) ), COUNTROWS ( decided ) )
+
+    // Did the chasing side win? No-result and DLS excluded. Reference: 54.2% overall, 52.5% 2023-26.
+    MEASURE '_Measures'[Chasing Win %] =
+        VAR d = FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () )
+        RETURN DIVIDE ( COUNTROWS ( FILTER ( d, dim_match[winner_id] = dim_match[chase_team_id] ) ), COUNTROWS ( d ) )
+
+// ----------------------------------------------------------------- Trend
+// Folder: Trend. The Impact Player test: fit a straight line to 2008-2022 seasons,
+// project it forward, and measure the gap.
+
+    MEASURE '_Measures'[Run Rate Prev Season] =
+        VAR y = SELECTEDVALUE ( dim_season[season_year] )
+        RETURN CALCULATE ( [Run Rate], REMOVEFILTERS ( dim_season ), dim_season[season_year] = y - 1 )
+
+    MEASURE '_Measures'[Run Rate YoY Change] = [Run Rate] - [Run Rate Prev Season]
+
+    // Least-squares line through each 2008-2022 season's Avg First Innings Total.
+    // Reference: slope 0.877 runs/season; forecast 173.1 for 2026.
+    MEASURE '_Measures'[Pre-2023 Trend Forecast] =
+        VAR fit =
+            LINESTX ( FILTER ( ALL ( dim_season ), dim_season[season_year] <= 2022 ), [Avg First Innings Total], dim_season[season_year] )
+        VAR slope = MAXX ( fit, [Slope1] )
+        VAR intercept = MAXX ( fit, [Intercept] )
+        RETURN IF ( HASONEVALUE ( dim_season[season_year] ), slope * SELECTEDVALUE ( dim_season[season_year] ) + intercept )
+
+    // Fallback ONLY if the lab build has no LINESTX: the same line, coefficients from pandas
+    // (docs/reference_numbers.md), at full precision.
+    MEASURE '_Measures'[Pre-2023 Trend Forecast (fixed)] =
+        IF ( HASONEVALUE ( dim_season[season_year] ),
+            0.8771481733086316 * SELECTEDVALUE ( dim_season[season_year] ) - 1604.009266306069 )
+
+    // How far actual totals sit above the old trend. Reference: +12.5 (2023) -> +22.7 (2026).
+    MEASURE '_Measures'[Above Trend] =
+        VAR f = [Pre-2023 Trend Forecast]
+        RETURN IF ( NOT ISBLANK ( f ), [Avg First Innings Total] - f )
+
+// ----------------------------------------------------------------- Formatting
+// Folder: Formatting. Used by conditional formatting (fx > Field value).
+
+    // Gold for Impact Player seasons, grey before.
+    MEASURE '_Measures'[Era Colour] = IF ( MAX ( dim_season[season_year] ) >= 2023, "#A57A1C", "#8F8A7A" )
+
+// ----------------------------------------------------------------- Data quality
+// Folder: Data quality. For the Data & Model page: what was excluded, and why.
+
+    MEASURE '_Measures'[No-Result Matches] = CALCULATE ( [Matches], dim_match[is_no_result] = TRUE () )   // 9
+    MEASURE '_Measures'[DLS Matches] = CALCULATE ( [Matches], dim_match[is_dls] = TRUE () )               // 23
+    MEASURE '_Measures'[Tied Matches] = CALCULATE ( [Matches], dim_match[is_tie] = TRUE () )              // 16
+    MEASURE '_Measures'[Reduced-Overs Matches] = CALCULATE ( [Matches], dim_match[is_reduced] = TRUE () )         // 34
+    MEASURE '_Measures'[Super Over Matches] = CALCULATE ( [Matches], dim_match[has_super_over] = TRUE () )      // 16
+
+// A DAX query must end with EVALUATE: this one shows the headline numbers.
+// Expect: 1243 | 19 | 8.47 | 169.6 | 51.4% | 54.2%
+EVALUATE
+ROW (
+    "Matches", [Matches],
+    "Seasons", [Seasons],
+    "Run Rate", [Run Rate],
+    "Avg First Innings Total", [Avg First Innings Total],
+    "Toss Winner Win %", [Toss Winner Win %],
+    "Chasing Win %", [Chasing Win %]
+)

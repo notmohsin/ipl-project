@@ -1,0 +1,80 @@
+// =============================================================================
+// Optional measures: only for tables you choose to load.
+// Delete any block whose table is not in the model, or the query will fail.
+// Relationships needed: each table's match_id -> dim_match, and its active
+// team/player link as listed in docs/data_dictionary.md.
+// =============================================================================
+
+DEFINE
+
+// ------------------------------------------- fact_batting_innings (Players page)
+// Folder: Scorecards. One row = one batter's innings.
+
+    // 50-99 scores. Reference: Kohli 68, whole league 1,990.
+    MEASURE '_Measures'[Fifties] =
+        CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_fifty] = TRUE (), fact_batting_innings[is_super_over] = FALSE () )
+
+    // 100+ scores. Reference: Kohli 9, whole league 125.
+    MEASURE '_Measures'[Hundreds] =
+        CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_hundred] = TRUE (), fact_batting_innings[is_super_over] = FALSE () )
+
+    // Reference: 175 (Gayle, 2013).
+    MEASURE '_Measures'[Highest Score] =
+        CALCULATE ( MAX ( fact_batting_innings[runs] ), fact_batting_innings[is_super_over] = FALSE () )
+
+    MEASURE '_Measures'[Innings Batted] =
+        CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_super_over] = FALSE () )
+
+// ------------------------------------------ fact_bowling_innings (Players page)
+// Folder: Scorecards.
+
+    // Best figures as text, e.g. "6/12": most wickets, then fewest runs.
+    MEASURE '_Measures'[Best Figures] =
+        VAR best =
+            TOPN ( 1,
+                FILTER ( fact_bowling_innings, fact_bowling_innings[is_super_over] = FALSE () ),
+                fact_bowling_innings[wickets], DESC,
+                fact_bowling_innings[runs_conceded], ASC )
+        RETURN MAXX ( best, fact_bowling_innings[figures] )
+
+    // Reference: 38 five-wicket hauls in the league.
+    MEASURE '_Measures'[Five-Wicket Hauls] =
+        CALCULATE ( COUNTROWS ( fact_bowling_innings ), fact_bowling_innings[wickets] >= 5, fact_bowling_innings[is_super_over] = FALSE () )
+
+// ----------------------------------------------- fact_team_innings (Overview)
+// Folder: Scorecards. Reference: 287 (SRH, 2024).
+    MEASURE '_Measures'[Highest Team Total] =
+        CALCULATE ( MAX ( fact_team_innings[runs] ), fact_team_innings[is_super_over] = FALSE () )
+
+// ------------------------------- fact_appearances / fact_replacements (Impact Player page)
+// Folder: Impact Player.
+
+    // Impact Player substitutions made. Reference: 557 (2023-26), ~140 a season.
+    MEASURE '_Measures'[Impact Subs] =
+        CALCULATE ( COUNTROWS ( fact_replacements ), fact_replacements[reason] = "impact_player" )
+
+    // Times a player came on as the Impact Player.
+    MEASURE '_Measures'[Impact Sub Appearances] =
+        CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )
+
+    // Squad appearances (incl. Impact subs).
+    MEASURE '_Measures'[Appearances] = COUNTROWS ( fact_appearances )
+
+// ------------------------------------------------- fact_fielding (Players page)
+// Folder: Fielding. Reference: Dhoni 158 catches (keeper), Karthik 145, Kohli 126.
+    MEASURE '_Measures'[Catches] =
+        CALCULATE (
+            COUNTROWS ( fact_fielding ),
+            fact_fielding[wicket_kind] IN { "caught", "caught and bowled" },
+            fact_fielding[is_super_over] = FALSE ()
+        )
+
+// ---------------------------------------------------- fact_reviews (optional)
+// Folder: DRS. Reference: 29.6% overall; batting side 39.2%, fielding side 23.8%.
+    MEASURE '_Measures'[DRS Reviews] = COUNTROWS ( fact_reviews )
+    MEASURE '_Measures'[DRS Overturned %] =
+        DIVIDE ( CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () ), [DRS Reviews] )
+
+EVALUATE
+ROW ( "Hundreds", [Hundreds], "Highest Score", [Highest Score], "Impact Subs", [Impact Subs], "Catches", [Catches] )
+// Expect: 125 | 175 | 557 | 9720
