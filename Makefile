@@ -1,7 +1,7 @@
 # IPL pipeline: Cricsheet JSON -> parquet -> star-schema tables -> .xlsx for Power BI
 PY := .venv/bin/python
 
-.PHONY: data ingest tables export test download
+.PHONY: data ingest tables export test download explore
 
 data: ingest tables export test   ## full rebuild
 
@@ -20,3 +20,6 @@ export:     ## tables + mappings -> data/export/*.xlsx
 
 test:       ## validation checks
 	$(PY) -m pytest -q
+
+explore:    ## rebuild notebooks/02_explore.ipynb and docs/reference_numbers.md
+	$(PY) src/make_explore_notebook.py
