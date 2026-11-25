@@ -52,6 +52,13 @@ Rules: super overs excluded; first-innings totals exclude no-result, DLS and red
 |     2025 |        9.61 |     9.03 |   10.96 |
 |     2026 |       10.1  |     9.31 |   10.79 |
 
+## Trend line coefficients (full precision, for a DAX fallback)
+
+|                         | Value                |
+|:------------------------|:---------------------|
+| Slope (runs per season) | `0.8771481733086316` |
+| Intercept               | `-1604.009266306069` |
+
 ## Impact Player trend test
 
 |   season |   Avg First Innings Total |   Pre-2023 Trend Forecast |   Above Trend |

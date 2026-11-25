@@ -85,6 +85,7 @@ slope, intercept = np.polyfit(pre.index, pre.values, 1)       # same fit as DAX 
 trend = pd.DataFrame({"Avg First Innings Total": avg, "Pre-2023 Trend Forecast": slope * avg.index + intercept})
 trend["Above Trend"] = trend.iloc[:, 0] - trend.iloc[:, 1]
 print(f"Pre-2023 trend: +{slope:.2f} runs per season")
+REF["Trend line coefficients (full precision, for a DAX fallback)"] = pd.DataFrame({"Value": [f"`{float(slope)!r}`", f"`{float(intercept)!r}`"]}, index=["Slope (runs per season)", "Intercept"])
 REF["Impact Player trend test"] = trend.round(1)
 trend.round(1).tail(8)"""),
 ("code", """eras = first_inn.assign(era=era(first_inn.season)).groupby("era").runs.agg(
@@ -129,7 +130,7 @@ REF["Toss and chasing by season"] = toss
 by_choice = decided.assign(won=decided.toss_winner_id == decided.winner_id).groupby("toss_decision").won.agg(["mean", "size"])
 print(by_choice.assign(mean=lambda x: (x["mean"] * 100).round(1)))
 toss"""),
-("md", """**Reading:** teams have chosen to field **77%** of the time since 2016, up from 35–55% in the early seasons. But winning the toss wins the match only **51.4%** of the time (1,234 decided matches): **essentially a coin flip.** Chasing wins 54.2% overall, and only 52.5% in the Impact Player era. Huge totals have eroded the chasing advantage that justified fielding first."""),
+("md", """**Reading:** teams have chosen to field **77%** of the time since 2016, up from 35–55% in the early seasons. But winning the toss wins the match only **51.4%** of the time (1,234 decided matches): **essentially a coin flip.** Choosing to chase has paid historically (toss winners who fielded won 54.4%, those who batted 45.4%). But since 2023 chasing wins 52.5% (±5.8), **no longer clearly an edge**."""),
 
 ("md", "## 5 · Venues"),
 ("code", """v = pd.DataFrame({
@@ -140,7 +141,7 @@ toss"""),
 }).query("Matches >= 25").sort_values("Avg First Innings Total", ascending=False).round(1)
 REF["Venues (25+ matches)"] = v
 v"""),
-("md", """**Reading:** venue matters. In 2023–26, Eden Gardens, Hyderabad and Wankhede average about 197 batting first, while **Chepauk (172.7)** and Lucknow (175.4) stay low-scoring fortresses. Chasing wins 65.7% at Jaipur but only 45.9% at Chepauk: **bat first in Chennai, chase in Jaipur.**"""),
+("md", """**Reading:** venue matters. In 2023–26, Eden Gardens, Hyderabad and Wankhede average about 197 batting first, while **Chepauk (172.7)** and Lucknow (175.4) stay low-scoring fortresses. Chasing wins 65.7% at Jaipur, a real edge given ~67 matches. Chepauk's 45.9% is within noise of 50%, so read Chepauk as **low par**, not 'bat first'."""),
 
 ("md", "## 6 · Franchises"),
 ("code", """mm = m.assign(t1=m.team1_id.map(franchise), t2=m.team2_id.map(franchise), w=m.winner_id.map(franchise))

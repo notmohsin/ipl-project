@@ -17,8 +17,8 @@ The numbers come from `notebooks/02_explore.ipynb`. Full tables are in `docs/ref
 | 3 | **The new runs come from the powerplay and middle overs, not the death.** | Change 2018–22 → 2023–26: powerplay **+1.52** runs/over, middle **+1.05**, death only **+0.76** | All phases, 4 vs 5 seasons | Strong | 2 Scoring Revolution | Run Rate × dim_phase | Multi-line by phase; small-multiple |
 | 4 | **Top-order batters now attack from ball one.** With an extra batter in hand (Impact Player), collapse risk falls. | Openers' strike rate 134.5 → **155.2**; lower order's share of runs only 4.3% → 5.5% | 70k–150k balls per era | Strong | 3 Impact Player Era | Strike Rate × dim_batting_position | Clustered bar by position group and era |
 | 5 | **Boundaries up, dots down.** | Boundary % 18.0 → **22.6**; dot % 37.1 → **32.7**; sixes per match 14.4 → **19.3** (2022 → 2026) | Per season | Strong | 2 Scoring Revolution | Boundary %, Dot Ball %, Sixes per Match | Field-parameter metric switcher |
-| 6 | **Teams follow a habit at the toss, not evidence.** They field first **77%** of the time since 2016 (726 matches), but the toss winner wins only **51.4%**, which is within ±2.8 points of a coin flip. | Chasing advantage 54.7% (pre-2023) → **52.5%** since 2023 (±5.8) | 1,234 decided matches | Strong (no toss effect) | 4 Toss & Chasing | Field First %, Toss Winner Win %, Chasing Win % | Columns with a 50% constant line |
-| 7 | **Venue changes par by 25 runs.** Since 2023 Eden Gardens, Hyderabad and Wankhede average ~197 batting first; **Chepauk 172.7** and Lucknow 175.4 remain low-scoring. **Chase in Jaipur (65.7% chase wins), bat first in Chennai (45.9%).** | Venues with 25+ matches | 16 venues | Moderate (per-venue samples 25–132) | 5 Venues | Avg First Innings Total, Chasing Win % by venue | Bar + scatter quadrant + heatmap |
+| 6 | **The toss itself gives no edge; the choice after it is what matters.** The toss winner wins only **51.4%**, within ±2.8 points of a coin flip. Choosing to chase has paid historically: toss winners who fielded won 54.4% vs 45.4% for those who batted, and teams field first **77%** of the time since 2016. **But since 2023 the chasing edge is no longer clearly above 50%.** | Chasing wins 54.7% before 2023 → **52.5%** since (±5.8 includes 50%) | 1,234 decided matches | Strong (no toss effect) | 4 Toss & Chasing | Field First %, Toss Winner Win %, Chasing Win % | Columns with a 50% constant line |
+| 7 | **Venue changes par by 25 runs.** Since 2023 Eden Gardens, Hyderabad and Wankhede average ~197 batting first; **Chepauk 172.7** and Lucknow 175.4 remain low-scoring. **Jaipur clearly favours the chase (65.7%, about 67 matches, ±11).** Chepauk's 45.9% chase rate is within noise of 50%: read it as *low par*, not *bat first*. | Venues with 25+ matches | 16 venues | Moderate (per-venue samples 25–132) | 5 Venues | Avg First Innings Total, Chasing Win % by venue | Bar + scatter quadrant + heatmap |
 | 8 | **An elite death bowler is the scarcest asset.** Since 2023 the death over costs **10.7** runs; **Bumrah concedes 7.13**. No other bowler with 200+ death balls is below 9. At ~2 death overs a match, that is ~7 runs saved per match. | All-time death economy 9.88; Narine 7.25, Malinga 7.86 (600+ balls) | 277 balls (Bumrah, 2023–26) | Moderate (one player, clear gap) | 7 Players | Economy (death), Bowler Wickets | Scatter economy vs strike rate, filtered to death |
 | 9 | **Dynasties vs droughts.** CSK and MI have 5 titles each, and RCB won 2025 and 2026. **Delhi Capitals and Punjab Kings: 19 seasons, no title.** Gujarat Titans have the best win % (61.0%). | Win %, titles, playoff seasons | 15 franchises | Strong (descriptive) | 6 Teams | Win %, Titles | Matrix with conditional formatting |
 
@@ -33,13 +33,15 @@ The numbers come from `notebooks/02_explore.ipynb`. Full tables are in `docs/ref
 - **DRS (2018+):** 990 reviews, 29.6% overturned. Batting side 39.2%, fielding side 23.8%.
 - **Records:** top 4 IPL totals are all SRH (287, 286, 278, 277), and all came from 2024–25. Highest individual: Gayle 175* (2013).
 - **Career leaders:** Kohli 9,336 runs (SR 134.8); Chahal 233 wickets.
+- **Two "death" numbers, both correct:** death-over **run rate** since 2023 is 10.85 (all runs; Page 2). Death-over **economy** is 10.70 (Page 7) because byes and leg-byes aren't charged to the bowler.
+- **The trend line:** slope and intercept are in `reference_numbers.md` at full precision. If the lab's Power BI lacks `LINESTX`, hard-code them in full; rounding drifts by several runs at year 2026.
 
 ## Report storyline (page order)
 
 1. **Overview:** "15 seasons of creep, then a jump" (insight 1)
 2. **The Scoring Revolution:** where the runs come from (insights 3, 5)
 3. **The Impact Player Era:** the trend test and the batting-order shift (insights 2, 4), plus the complicating insight
-4. **Toss & Chasing:** strategy has not caught up (insight 6)
+4. **Toss & Chasing:** the toss is a coin flip, and the chasing edge has faded (insight 6)
 5. **Venues:** where you play changes par (insight 7)
 6. **Teams:** dynasties and droughts (insight 9)
 7. **Players:** who to buy (insight 8), plus drill-through profiles
@@ -48,8 +50,8 @@ The numbers come from `notebooks/02_explore.ipynb`. Full tables are in `docs/ref
 ## Business recommendations (for the abstract)
 1. **Pay a premium for death-over control:** it is the one skill the scoring boom has not devalued.
 2. **Build squads for top-order aggression:** the Impact Player covers depth, so spend on strike rate at 1–4.
-3. **Stop treating "field first" as a default:** the toss is a coin flip, and the chasing edge has shrunk to ~52%.
-4. **Pick the plan by venue:** bat first at Chepauk, chase at Jaipur. Par ranges from ~173 to ~197.
+3. **Re-test "field first" by venue and season:** it paid historically (54% vs 45%), but since 2023 chasing wins only ~52%, which is no longer clearly an edge.
+4. **Plan by venue:** expect ~173 at Chepauk and ~197 at Eden Gardens or Wankhede; chase at Jaipur.
 
 ## Limitations
 - **No ball-tracking, pitch, weather or auction-price data.** "Auction value" is argued from performance, not from prices.
