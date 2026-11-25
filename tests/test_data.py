@@ -33,6 +33,11 @@ def test_one_match_per_json_file(t):
     assert len(t["dim_match"]) == len(list(RAW.glob("*.json")))
 
 
+def test_player_display_names_unique(t):
+    """Visuals and drill-through group by name, so two people must never share one."""
+    assert t["dim_player"].player_name.is_unique
+
+
 @pytest.mark.parametrize("table,key", [
     ("dim_match", "match_id"), ("dim_team", "team_id"), ("dim_venue", "venue_id"),
     ("dim_player", "player_id"), ("fact_deliveries", "delivery_id"), ("fact_wickets", "wicket_id"),

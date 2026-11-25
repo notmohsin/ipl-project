@@ -21,6 +21,7 @@ One line per data decision. Each one is a viva answer.
 ## Identity
 - **Players** are identified by their Cricsheet registry ID (8-character hex), not by name. This prevents name collisions (e.g. "Arshad Khan" and "Arshad Khan (2)" are different people).
 - **One player, two spellings:** 3 players appear under two spellings across files (e.g. "NA Saini" / "Navdeep Saini"). `dim_player` keeps the most recent spelling.
+- **Two people, same name:** two different players share a display name (Harmeet Singh). The later debutant becomes "Harmeet Singh (2)" (Cricsheet's own convention), so name-based visuals never merge two people.
 - **Teams and venues** get integer IDs based on their raw names in alphabetical order. A renamed franchise therefore has two `team_id`s. Power Query joins them to one franchise through `map_franchise`.
 
 ## Per-ball rules (`fact_deliveries`)

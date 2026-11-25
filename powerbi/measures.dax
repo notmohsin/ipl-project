@@ -56,7 +56,9 @@ DEFINE
     // Matches in which the current filter has deliveries. Respects the Franchise slicer (via batting team).
     MEASURE '_Measures'[Matches (balls)] = DISTINCTCOUNT ( fact_deliveries[match_id] )
 
-    MEASURE '_Measures'[Seasons] = DISTINCTCOUNT ( dim_season[season_year] )
+    // Seasons with balls in the current filter. Using fact_deliveries as a filter carries the
+    // Franchise slicer through to dim_season. Reference: 19 overall, 5 for Gujarat Titans.
+    MEASURE '_Measures'[Seasons] = CALCULATE ( DISTINCTCOUNT ( dim_season[season_year] ), fact_deliveries )
 
 // ----------------------------------------------------------------- Batting
 // Folder: Batting.

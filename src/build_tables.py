@@ -199,6 +199,13 @@ def main() -> None:
                             .sort_values("player_name").reset_index(drop=True))
     for c in ["first_match_date", "last_match_date"]:
         tables["dim_player"][c] = pd.to_datetime(tables["dim_player"][c])
+    # Two different people can share a display name (different registry IDs). Keep the
+    # earlier debutant's name and suffix later ones " (2)", " (3)" (Cricsheet's own convention),
+    # so name-based visuals and drill-through never merge two players.
+    dp = tables["dim_player"].sort_values(["player_name", "first_match_date"])
+    n = dp.groupby("player_name").cumcount()
+    dp.loc[n > 0, "player_name"] = dp.loc[n > 0, "player_name"] + " (" + (n[n > 0] + 1).astype(str) + ")"
+    tables["dim_player"] = dp.sort_values("player_name").reset_index(drop=True)
 
     # ---------------------------------------------------------- fact_wickets
     w = wk.copy()

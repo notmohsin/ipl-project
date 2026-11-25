@@ -50,8 +50,8 @@ One `dim_player` with role-playing relationships means one list of players, one 
 **How did you handle franchise renames? Why not merge Deccan Chargers into Sunrisers Hyderabad?**
 Python kept the raw names. Power Query merges them with a hand-written mapping file: 19 names become 15 franchises (e.g. Delhi Daredevils → Delhi Capitals, Kings XI Punjab → Punjab Kings). Deccan Chargers was terminated in 2012; Sunrisers is a different franchise with different owners. Same city, not the same team.
 
-**Why a separate date table?**
-Time functions need a continuous calendar, and marking it as the date table tells Power BI which column is the date key. Seasons are analysed through `dim_season`, because an IPL season is not a calendar period you can shift by a year.
+**Why a separate date table? Where is it used?**
+It gives match dates calendar attributes (month, weekday) and is marked as the date table, so Power BI treats it as the one calendar. It's used on the Data & Model page: matches by month show the April–May window and the 2020 season played Sep–Nov in the UAE. Season comparisons go through `dim_season` instead, because an IPL season isn't a calendar period. We don't use time-intelligence functions such as SAMEPERIODLASTYEAR.
 
 **Why does the Franchise slicer not appear on the toss page?**
 Toss and chasing are properties of matches, not of one team, and the match-to-team links are inactive. A team slicer there would do nothing, or mislead.

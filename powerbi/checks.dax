@@ -45,9 +45,13 @@ SUMMARIZECOLUMNS ( dim_season[era_group], dim_phase[Phase], "Run Rate", ROUND ( 
 EVALUATE
 SUMMARIZECOLUMNS (
     dim_batting_position[position_group], dim_season[era_group],
-    "Strike Rate", ROUND ( [Strike Rate], 1 ),
-    "Lower Order Runs %", ROUND ( [Lower Order Runs %] * 100, 1 )
+    "Strike Rate", ROUND ( [Strike Rate], 1 )
 )
+
+// 5b. Lower-order share of runs by era (grouped by era only; the measure sets its own position filter)
+//     Expect 4.8 | 4.3 | 5.5
+EVALUATE
+SUMMARIZECOLUMNS ( dim_season[era_group], "Lower Order Runs %", ROUND ( [Lower Order Runs %] * 100, 1 ) )
 
 // 6. Toss and chasing  (reference: "Toss and chasing by season", plus the "All seasons" row)
 EVALUATE
@@ -125,3 +129,7 @@ CALCULATETABLE (
     dim_team[Franchise] = "Chennai Super Kings",
     dim_season[season_year] = 2024
 )
+
+// 11b. Seasons must follow the Franchise slicer. Expect 5 (Gujarat Titans), not 19.
+EVALUATE
+CALCULATETABLE ( ROW ( "Seasons", [Seasons], "Matches (balls)", [Matches (balls)] ), dim_team[Franchise] = "Gujarat Titans" )
