@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
-  "name": "4dbb35b1fa70fc08c61e",
+  "name": "456f0f322e5fe096b8f9",
   "position": {
-    "x": 200,
-    "y": 194,
-    "z": 11000,
-    "width": 1068,
-    "height": 250,
-    "tabOrder": 11000
+    "x": 738,
+    "y": 456,
+    "z": 14000,
+    "width": 530,
+    "height": 262,
+    "tabOrder": 14000
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_season"
+                      "Entity": "dim_phase"
                     }
                   },
-                  "Property": "season_year"
+                  "Property": "Phase"
                 }
               },
-              "queryRef": "dim_season.season_year",
-              "nativeQueryRef": "season_year"
+              "queryRef": "dim_phase.Phase",
+              "nativeQueryRef": "Phase"
             }
           ]
         },
@@ -41,11 +41,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Batter Runs"
+                  "Property": "Economy"
                 }
               },
-              "queryRef": "_Measures.Batter Runs",
-              "nativeQueryRef": "Batter Runs"
+              "queryRef": "_Measures.Economy",
+              "nativeQueryRef": "Economy"
             }
           ]
         }
@@ -59,37 +59,10 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "_Measures"
-                        }
-                      },
-                      "Property": "Era Colour"
+                    "Literal": {
+                      "Value": "'#2F6DB5'"
                     }
                   }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "categoryAxis": [
-        {
-          "properties": {
-            "axisType": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Categorical'"
                 }
               }
             }
@@ -131,7 +104,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Runs by season'"
+                  "Value": "'Economy by phase (as a bowler)'"
                 }
               }
             },
@@ -182,7 +155,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Runs by season'"
+                  "Value": "'Economy by phase (as a bowler)'"
                 }
               }
             }

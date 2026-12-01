@@ -1,11 +1,11 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
-  "name": "c3ee623d006b3908b54d",
+  "name": "7d636e3895b8c515a4cb",
   "position": {
-    "x": 1056,
+    "x": 1095,
     "y": 90,
     "z": 10000,
-    "width": 204,
+    "width": 173,
     "height": 92,
     "tabOrder": 10000
   },
@@ -23,11 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Economy"
+                  "Property": "Run Rate Conceded"
                 }
               },
-              "queryRef": "_Measures.Economy",
-              "nativeQueryRef": "Economy"
+              "queryRef": "_Measures.Run Rate Conceded",
+              "nativeQueryRef": "Run Rate Conceded",
+              "displayName": "Run rate conceded"
             }
           ]
         }

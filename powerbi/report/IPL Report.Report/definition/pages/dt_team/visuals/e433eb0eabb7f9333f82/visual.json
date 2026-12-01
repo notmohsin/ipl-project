@@ -5,7 +5,7 @@
     "x": 200,
     "y": 90,
     "z": 6000,
-    "width": 260,
+    "width": 340,
     "height": 92,
     "tabOrder": 6000
   },
@@ -23,11 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Titles"
+                  "Property": "Selected Franchise"
                 }
               },
-              "queryRef": "_Measures.Titles",
-              "nativeQueryRef": "Titles"
+              "queryRef": "_Measures.Selected Franchise",
+              "nativeQueryRef": "Selected Franchise",
+              "displayName": "Franchise"
             }
           ]
         }

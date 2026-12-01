@@ -1,11 +1,11 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
-  "name": "c5de93edb5efb9df52cd",
+  "name": "be734affff3ab6c8dfba",
   "position": {
-    "x": 414,
+    "x": 510,
     "y": 90,
     "z": 7000,
-    "width": 204,
+    "width": 144,
     "height": 92,
     "tabOrder": 7000
   },
@@ -23,11 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Strike Rate"
+                  "Property": "Batter Runs"
                 }
               },
-              "queryRef": "_Measures.Strike Rate",
-              "nativeQueryRef": "Strike Rate"
+              "queryRef": "_Measures.Batter Runs",
+              "nativeQueryRef": "Batter Runs",
+              "displayName": "Runs"
             }
           ]
         }

@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
-  "name": "1419d24133d07bb3e224",
+  "name": "85ae85d25b8e22d9a62b",
   "position": {
-    "x": 1010,
+    "x": 730,
     "y": 90,
-    "z": 9000,
-    "width": 258,
+    "z": 8000,
+    "width": 170,
     "height": 92,
-    "tabOrder": 9000
+    "tabOrder": 8000
   },
   "visual": {
     "visualType": "card",
@@ -23,12 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Run Rate Conceded"
+                  "Property": "Win %"
                 }
               },
-              "queryRef": "_Measures.Run Rate Conceded",
-              "nativeQueryRef": "Run Rate Conceded",
-              "displayName": "Run rate conceded"
+              "queryRef": "_Measures.Win %",
+              "nativeQueryRef": "Win %"
             }
           ]
         }

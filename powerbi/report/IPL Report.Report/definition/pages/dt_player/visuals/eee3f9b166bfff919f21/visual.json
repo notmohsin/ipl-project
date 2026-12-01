@@ -5,7 +5,7 @@
     "x": 200,
     "y": 90,
     "z": 6000,
-    "width": 204,
+    "width": 300,
     "height": 92,
     "tabOrder": 6000
   },
@@ -23,12 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Batter Runs"
+                  "Property": "Selected Player"
                 }
               },
-              "queryRef": "_Measures.Batter Runs",
-              "nativeQueryRef": "Batter Runs",
-              "displayName": "Runs"
+              "queryRef": "_Measures.Selected Player",
+              "nativeQueryRef": "Selected Player",
+              "displayName": "Player"
             }
           ]
         }

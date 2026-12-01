@@ -1,12 +1,12 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
-  "name": "c70e893a99a45d8a7096",
+  "name": "8705fdadadc3ca19592d",
   "position": {
     "x": 200,
-    "y": 456,
+    "y": 194,
     "z": 12000,
-    "width": 530,
-    "height": 262,
+    "width": 1068,
+    "height": 250,
     "tabOrder": 12000
   },
   "visual": {
@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_phase"
+                      "Entity": "dim_season"
                     }
                   },
-                  "Property": "Phase"
+                  "Property": "season_year"
                 }
               },
-              "queryRef": "dim_phase.Phase",
-              "nativeQueryRef": "Phase"
+              "queryRef": "dim_season.season_year",
+              "nativeQueryRef": "season_year"
             }
           ]
         },
@@ -41,17 +41,61 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Strike Rate"
+                  "Property": "Batter Runs"
                 }
               },
-              "queryRef": "_Measures.Strike Rate",
-              "nativeQueryRef": "Strike Rate"
+              "queryRef": "_Measures.Batter Runs",
+              "nativeQueryRef": "Batter Runs"
             }
           ]
         }
       }
     },
     "objects": {
+      "dataPoint": [
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Era Colour"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "categoryAxis": [
+        {
+          "properties": {
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Categorical'"
+                }
+              }
+            }
+          }
+        }
+      ],
       "labels": [
         {
           "properties": {
@@ -87,7 +131,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Strike rate by phase'"
+                  "Value": "'Runs by season'"
                 }
               }
             },
@@ -138,7 +182,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Strike rate by phase'"
+                  "Value": "'Runs by season'"
                 }
               }
             }

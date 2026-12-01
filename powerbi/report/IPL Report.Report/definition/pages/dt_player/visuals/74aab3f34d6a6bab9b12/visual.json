@@ -1,19 +1,37 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
-  "name": "1b25b456a747df406804",
+  "name": "74aab3f34d6a6bab9b12",
   "position": {
-    "x": 740,
-    "y": 90,
-    "z": 8000,
-    "width": 260,
-    "height": 92,
-    "tabOrder": 8000
+    "x": 200,
+    "y": 456,
+    "z": 13000,
+    "width": 530,
+    "height": 262,
+    "tabOrder": 13000
   },
   "visual": {
-    "visualType": "card",
+    "visualType": "clusteredColumnChart",
     "query": {
       "queryState": {
-        "Values": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_phase"
+                    }
+                  },
+                  "Property": "Phase"
+                }
+              },
+              "queryRef": "dim_phase.Phase",
+              "nativeQueryRef": "Phase"
+            }
+          ]
+        },
+        "Y": {
           "projections": [
             {
               "field": {
@@ -23,12 +41,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Run Rate"
+                  "Property": "Strike Rate"
                 }
               },
-              "queryRef": "_Measures.Run Rate",
-              "nativeQueryRef": "Run Rate",
-              "displayName": "Run rate (batting)"
+              "queryRef": "_Measures.Strike Rate",
+              "nativeQueryRef": "Strike Rate"
             }
           ]
         }
@@ -38,10 +55,46 @@
       "labels": [
         {
           "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "26.0D"
+                  "Value": "9.0D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Strike rate by phase'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12.0D"
                 }
               }
             },
@@ -52,7 +105,7 @@
                 }
               }
             },
-            "color": {
+            "fontColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -66,39 +119,6 @@
           }
         }
       ],
-      "categoryLabels": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "10.0D"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#5F5A4E'"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      ]
-    },
-    "visualContainerObjects": {
       "subTitle": [
         {
           "properties": {
@@ -112,13 +132,13 @@
           }
         }
       ],
-      "title": [
+      "general": [
         {
           "properties": {
-            "show": {
+            "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "'Strike rate by phase'"
                 }
               }
             }

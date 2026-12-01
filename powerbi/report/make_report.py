@@ -228,7 +228,8 @@ class Page:
         return self.add(vtype, x, y, w, h, query={k: v for k, v in q.items() if v}, objects=objs or None,
                         title=title, filters=filters, sort=sort, alt=alt or title, vco=vco)
 
-    def scatter(self, x, y, w, h, title, details, x_, y_, size=None, series=None, filters=None, alt=None):
+    def scatter(self, x, y, w, h, title, details, x_, y_, size=None, series=None, filters=None, alt=None,
+                lines=None):
         q = {"Category": [details], "X": [x_], "Y": [y_]}
         if size:
             q["Size"] = [size]
@@ -236,6 +237,8 @@ class Page:
             q["Series"] = [series]
         objs = {"categoryLabels": [{"properties": {"show": lit(True), "fontSize": lit(8.0)}}],
                 "bubbles": [{"properties": {"bubbleSize": lit(-10.0) if size else lit(0.0)}}]}
+        for ln in lines or []:
+            objs.update(ln)
         return self.add("scatterChart", x, y, w, h, query=q, objects=objs, title=title, filters=filters,
                         alt=alt or title)
 
@@ -292,6 +295,7 @@ class Page:
         # left rail: navigation, then slicers
         self.add("pageNavigator", 10, 10, 176, 300,
                  objects={"layout": [{"properties": {"orientation": lit(1.0)}}],
+                          "pages": [{"properties": {"showHiddenPages": lit(False), "showTooltipPages": lit(False)}}],
                           "text": [{"properties": {"fontSize": lit(10.0), "fontFamily": lit("Segoe UI")}}],
                           "fill": [{"properties": {"fillColor": color_expr("#EFE7D2")}},
                                    {"properties": {"fillColor": color_expr(GOLD)},
@@ -342,6 +346,18 @@ def series_colors(field, mapping):
              "selector": {"data": [{"scopeId": {"Comparison": {"ComparisonKind": 0, "Left": col(t, c),
                                                                "Right": {"Literal": {"Value": "'" + val + "'"}}}}}]}}
             for val, colr in mapping.items()]
+
+
+def ref_line(axis, value, label, colour=CRIMSON):
+    """Constant line from the Analytics pane. axis: 'y1' (column/line) or 'x'/'y' (scatter).
+    value: a number, or a measure name (the line then follows the measure: fx constant line)."""
+    v = lit(float(value)) if isinstance(value, (int, float)) else {"expr": mea(value)}
+    return {f"{axis}AxisReferenceLine": [{"properties": {
+        "show": lit(True), "value": v, "lineColor": color_expr(colour), "style": lit("dashed"),
+        "transparency": lit(0.0), "displayName": lit(label), "dataLabelShow": lit(True),
+        "dataLabelColor": color_expr(colour), "dataLabelText": lit("Name"),
+        "dataLabelHorizontalPosition": lit("left"), "dataLabelVerticalPosition": lit("above")},
+        "selector": {"id": "1"}}]}
 
 
 ERA_COLOURS = {"2008–17": "#C9C2B0", "2018–22": "#8F8A7A", "2023–26 Impact Player": GOLD}
@@ -475,10 +491,12 @@ def build() -> list[Page]:
     p.chart("clusteredColumnChart", X0 + 532, Y0 + 4, 536, 300,
             "Toss winners win about half the time, season after season",
             category="dim_season.season_year", y_=["Toss Winner Win %"],
-            objects={**cat_axis, "dataPoint": [{"properties": {"fill": color_expr("#8F8A7A")}}]})
+            objects={**cat_axis, "dataPoint": [{"properties": {"fill": color_expr("#8F8A7A")}}],
+                     **ref_line("y1", 0.5, "Coin flip (50%)")})
     p.chart("clusteredColumnChart", X0, Y0 + 316, 520, 316,
             "Chasing win %: an edge that has narrowed since 2023",
-            category="dim_season.season_year", y_=["Chasing Win %"], objects={**gold_era, **cat_axis})
+            category="dim_season.season_year", y_=["Chasing Win %"],
+            objects={**gold_era, **cat_axis, **ref_line("y1", 0.5, "50%")})
     p.matrix(X0 + 532, Y0 + 316, 536, 316, "By venue (20+ matches): toss and chase win rates",
              rows=["dim_venue.Venue"], columns=None,
              values=["Matches", "Toss Winner Win %", "Chasing Win %"],
@@ -499,7 +517,7 @@ def build() -> list[Page]:
             objects={"dataPoint": [{"properties": {"fill": color_expr(GOLD)}}]})
     p.scatter(X0 + 432, Y0 + 4, 636, 300, "High-scoring vs chase-friendly grounds, all seasons (bubble = matches)",
               details="dim_venue.Venue", x_="Avg First Innings Total", y_="Chasing Win %", size="Matches",
-              filters=[m20])
+              filters=[m20], lines=[ref_line("y", 0.5, "Chase wins half")])
     p.matrix(X0 + 432, Y0 + 316, 636, 316, "Par score by ground and season (darker = higher)",
              rows=["dim_venue.Venue"], columns=["dim_season.season_year"], values=["Avg First Innings Total"],
              filters=[m20, yr18], gradient=("Avg First Innings Total", "#F3E9CF", None, GOLD))
@@ -546,7 +564,8 @@ def build() -> list[Page]:
             sort=("Bowler Wickets", "Descending"))
     death = [flt_in(col("dim_phase", "Phase"), ["Death"]), yr23, flt_compare(mea("Balls Bowled"), 2, "200L")]
     p.scatter(X0, Y0 + 316, 700, 316, "Death overs 2023–26 (200+ balls): economy (x) vs balls per wicket (y)",
-              details="dim_player.player_name", x_="Economy", y_="Bowling Strike Rate", filters=death)
+              details="dim_player.player_name", x_="Economy", y_="Bowling Strike Rate", filters=death,
+              lines=[ref_line("x", "League Economy", "League death economy (10.70)")])
     p.card(X0 + 712, Y0 + 316, 356, 100, "League Economy", "League death economy 2023–26",
            filters=[flt_in(col("dim_phase", "Phase"), ["Death"]), yr23])
     p.table(X0 + 712, Y0 + 428, 356, 204, "Cheapest death bowlers 2023–26 (200+ balls)",
@@ -593,10 +612,11 @@ def build() -> list[Page]:
              "conceded = innings against it.", hidden=True)
     p.drillthrough("dim_team.Franchise")
     p.back_button(10, 520, 176, 36)
-    p.card(X0, Y0 + 4, 260, 92, "Titles")
-    p.card(X0 + 270, Y0 + 4, 260, 92, "Win %")
-    p.card(X0 + 540, Y0 + 4, 260, 92, "Run Rate", "Run rate (batting)")
-    p.card(X0 + 810, Y0 + 4, 258, 92, "Run Rate Conceded", "Run rate conceded")
+    p.card(X0, Y0 + 4, 340, 92, "Selected Franchise", "Franchise")
+    p.card(X0 + 350, Y0 + 4, 170, 92, "Titles")
+    p.card(X0 + 530, Y0 + 4, 170, 92, "Win %")
+    p.card(X0 + 710, Y0 + 4, 175, 92, "Run Rate", "Run rate (batting)")
+    p.card(X0 + 895, Y0 + 4, 173, 92, "Run Rate Conceded", "Run rate conceded")
     p.chart("lineChart", X0, Y0 + 108, 1068, 260, "Win % by season",
             category="dim_season.season_year", y_=["Win %"], labels=True,
             objects={"lineStyles": [{"properties": {"strokeWidth": lit(3.0)}}], **cat_axis})
@@ -610,9 +630,10 @@ def build() -> list[Page]:
              "batter link; bowling switches to the bowler link with USERELATIONSHIP.", hidden=True)
     p.drillthrough("dim_player.player_name")
     p.back_button(10, 520, 176, 36)
+    p.card(X0, Y0 + 4, 300, 92, "Selected Player", "Player")
     for i, (m, lab) in enumerate([("Batter Runs", "Runs"), ("Strike Rate", None), ("Batting Average", None),
                                   ("Bowler Wickets", "Wickets"), ("Economy", None)]):
-        p.card(X0 + i * 214, Y0 + 4, 204, 92, m, lab)
+        p.card(X0 + 310 + i * 152, Y0 + 4, 144, 92, m, lab)
     p.chart("clusteredColumnChart", X0, Y0 + 108, 1068, 250, "Runs by season",
             category="dim_season.season_year", y_=["Batter Runs"], labels=True,
             objects={**gold_era, **cat_axis})

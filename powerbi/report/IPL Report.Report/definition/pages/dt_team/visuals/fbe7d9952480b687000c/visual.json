@@ -1,11 +1,11 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
-  "name": "61348a45d183ae69b19e",
+  "name": "fbe7d9952480b687000c",
   "position": {
-    "x": 470,
+    "x": 550,
     "y": 90,
     "z": 7000,
-    "width": 260,
+    "width": 170,
     "height": 92,
     "tabOrder": 7000
   },
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Win %"
+                  "Property": "Titles"
                 }
               },
-              "queryRef": "_Measures.Win %",
-              "nativeQueryRef": "Win %"
+              "queryRef": "_Measures.Titles",
+              "nativeQueryRef": "Titles"
             }
           ]
         }
