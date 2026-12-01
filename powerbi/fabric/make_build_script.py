@@ -1,0 +1,166 @@
+"""Generate powerbi/fabric/build_model.py: one notebook cell that builds the web model.
+
+Run locally:  .venv/bin/python powerbi/fabric/make_build_script.py
+Then paste build_model.py into a Fabric notebook attached to the lakehouse and run it.
+
+The cell (using semantic-link-labs):
+  1. creates a Direct Lake semantic model "IPL Model" over the lakehouse tables,
+  2. deletes any auto-created relationships and adds the planned ones (PLAN.md C4),
+  3. renames measures_home -> _Measures and adds every measure from measures.dax
+     (+ measures_optional.dax) with display folder and format string,
+  4. sets sort-by columns, marks dim_date, hides ID columns,
+  5. runs the headline checks with evaluate_dax.
+
+Source of truth for the measures stays powerbi/measures*.dax; this only transports them.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PBI = HERE.parent
+OUT = HERE / "build_model.py"
+
+COUNT = "#,0"
+RATE = "0.00"
+ONE = "0.0"
+PCT = "0.0%"
+FORMATS = {
+    "Run Rate": RATE, "Economy": RATE, "Run Rate Conceded": RATE, "League Economy": RATE,
+    "Run Rate Prev Season": RATE, "Run Rate YoY Change": "+0.00;-0.00;0.00",
+    "Sixes per Match": ONE, "Strike Rate": ONE, "Batting Average": ONE, "Bowling Average": ONE,
+    "Bowling Strike Rate": ONE, "Avg First Innings Total": ONE, "Pre-2023 Trend Forecast": ONE,
+    "Pre-2023 Trend Forecast (fixed)": ONE, "Above Trend": "+0.0;-0.0;0.0",
+    "Boundary %": PCT, "Dot Ball %": PCT, "Lower Order Runs %": PCT, "Win %": PCT,
+    "200+ Innings %": PCT, "Field First %": PCT, "Toss Winner Win %": PCT, "Chasing Win %": PCT,
+    "DRS Overturned %": PCT, "Era Colour": None, "Best Figures": None,
+}
+
+# fact_replacements is not in the web model; the same count comes from fact_appearances (557).
+OVERRIDES = {
+    "Impact Subs": 'CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )',
+}
+
+
+def parse(path: Path) -> list[dict]:
+    measures, folder, cur = [], "Base", None
+    for line in path.read_text().splitlines():
+        s = line.strip()
+        m = re.match(r"//\s*Folder:\s*([^.]+)\.", s)
+        if m:
+            folder = m.group(1).strip()
+        if s.startswith("EVALUATE"):
+            break
+        m = re.match(r"MEASURE\s+'_Measures'\[(.+?)\]\s*=\s*(.*)$", s)
+        if m:
+            cur = {"name": m.group(1), "folder": folder, "lines": [m.group(2)]}
+            measures.append(cur)
+            continue
+        if cur is None:
+            continue
+        if s.startswith("//") or s.startswith("// ---") or not s:
+            # comment-only or blank line: ends the expression body (comments above the next
+            # measure belong to it); keep nothing
+            cur["done"] = True
+            continue
+        if not cur.get("done"):
+            cur["lines"].append(line.rstrip())
+    out = []
+    for m in measures:
+        expr = "\n".join(l for l in m["lines"] if l.strip())
+        expr = re.sub(r"\s*//\s*\d+\s*$", "", expr)          # trailing "// 9" reference notes
+        expr = OVERRIDES.get(m["name"], expr)
+        fmt = FORMATS.get(m["name"], COUNT)
+        out.append({"name": m["name"], "folder": m["folder"], "expr": expr.strip(), "fmt": fmt})
+    return out
+
+
+A, I = True, False
+RELATIONSHIPS = [
+    # fact_deliveries: one active link per dimension; other roles inactive (USERELATIONSHIP)
+    ("fact_deliveries", "match_id", "dim_match", "match_id", A),
+    ("fact_deliveries", "over_no", "dim_phase", "over_no", A),
+    ("fact_deliveries", "batting_team_id", "dim_team", "team_id", A),
+    ("fact_deliveries", "bowling_team_id", "dim_team", "team_id", I),
+    ("fact_deliveries", "batter_id", "dim_player", "player_id", A),
+    ("fact_deliveries", "bowler_id", "dim_player", "player_id", I),
+    ("fact_deliveries", "player_out_id", "dim_player", "player_id", I),
+    ("fact_deliveries", "non_striker_id", "dim_player", "player_id", I),
+    ("fact_deliveries", "wicket_kind", "dim_wicket_kind", "wicket_kind", A),
+    ("fact_deliveries", "batting_position", "dim_batting_position", "batting_position", A),
+    # dim_match snowflake branch
+    ("dim_match", "season_label", "dim_season", "season_label", A),
+    ("dim_match", "venue_id", "dim_venue", "venue_id", A),
+    ("dim_match", "match_date", "dim_date", "Date", A),
+    ("dim_match", "team1_id", "dim_team", "team_id", I),
+    ("dim_match", "team2_id", "dim_team", "team_id", I),
+    ("dim_match", "toss_winner_id", "dim_team", "team_id", I),
+    ("dim_match", "winner_id", "dim_team", "team_id", I),
+    ("dim_match", "bat_first_team_id", "dim_team", "team_id", I),
+    ("dim_match", "chase_team_id", "dim_team", "team_id", I),
+    ("dim_match", "player_of_match_id", "dim_player", "player_id", I),
+    # summary facts: each links to the match, plus one active team/player link
+    ("fact_team_innings", "match_id", "dim_match", "match_id", A),
+    ("fact_team_innings", "batting_team_id", "dim_team", "team_id", A),
+    ("fact_team_innings", "bowling_team_id", "dim_team", "team_id", I),
+    ("fact_batting_innings", "match_id", "dim_match", "match_id", A),
+    ("fact_batting_innings", "batting_team_id", "dim_team", "team_id", A),
+    ("fact_batting_innings", "bowling_team_id", "dim_team", "team_id", I),
+    ("fact_batting_innings", "batter_id", "dim_player", "player_id", A),
+    ("fact_batting_innings", "dismissed_by_bowler_id", "dim_player", "player_id", I),
+    ("fact_batting_innings", "batting_position", "dim_batting_position", "batting_position", A),
+    ("fact_bowling_innings", "match_id", "dim_match", "match_id", A),
+    ("fact_bowling_innings", "bowling_team_id", "dim_team", "team_id", A),
+    ("fact_bowling_innings", "batting_team_id", "dim_team", "team_id", I),
+    ("fact_bowling_innings", "bowler_id", "dim_player", "player_id", A),
+    ("fact_appearances", "match_id", "dim_match", "match_id", A),
+    ("fact_appearances", "team_id", "dim_team", "team_id", A),
+    ("fact_appearances", "player_id", "dim_player", "player_id", A),
+    ("fact_fielding", "match_id", "dim_match", "match_id", A),
+    ("fact_fielding", "bowling_team_id", "dim_team", "team_id", A),
+    ("fact_fielding", "fielder_id", "dim_player", "player_id", A),
+    ("fact_reviews", "match_id", "dim_match", "match_id", A),
+    ("fact_reviews", "reviewing_team_id", "dim_team", "team_id", A),
+    ("fact_reviews", "batter_id", "dim_player", "player_id", A),
+]
+
+SORT_BY = [
+    ("dim_date", "Month", "Month_No"), ("dim_date", "Weekday", "Weekday_No"),
+    ("dim_phase", "Phase", "phase_order"), ("dim_season", "era_group", "era_order"),
+    ("dim_batting_position", "position_group", "group_order"),
+]
+
+TEMPLATE = r'''# ==== Cell A: IPL Model data (generated by powerbi/fabric/make_build_script.py) ====
+# Then run cell B: powerbi/fabric/build_model_logic.py
+import json
+MODEL = "IPL Model"
+TABLES = __TABLES__
+RELS = json.loads(r"""__RELS__""")
+MEASURES = json.loads(r"""__MEASURES__""")
+SORT_BY = json.loads(r"""__SORT__""")
+print(len(TABLES), "tables,", len(RELS), "relationships,", len(MEASURES), "measures")
+'''
+
+
+def main() -> None:
+    measures = parse(PBI / "measures.dax") + parse(PBI / "measures_optional.dax")
+    names = [m["name"] for m in measures]
+    assert len(names) == len(set(names)), "duplicate measure names"
+    tables = sorted(p.stem for p in (PBI.parent / "data/export/web/parquet").glob("*.parquet"))
+    code = (TEMPLATE
+            .replace("__TABLES__", repr(tables))
+            .replace("__RELS__", json.dumps(RELATIONSHIPS))
+            .replace("__MEASURES__", json.dumps(measures))
+            .replace("__SORT__", json.dumps(SORT_BY)))
+    OUT.write_text(code)
+    print(f"{len(measures)} measures, {len(RELATIONSHIPS)} relationships -> {OUT.relative_to(PBI.parent)}"
+          f" ({len(code):,} chars)")
+    for m in measures:
+        print(f"  [{m['folder']}] {m['name']}  ({m['fmt']})  {m['expr'][:70]!r}")
+
+
+if __name__ == "__main__":
+    main()
