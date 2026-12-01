@@ -56,9 +56,18 @@ def build():
             m.Tables[t].Columns[c].SortByColumn = m.Tables[t].Columns[s]
         for t in m.Tables:
             for c in t.Columns:
+                if c.Name.startswith("RowNumber"):
+                    continue
                 if c.Name.endswith("_id") or c.Name in ("measure_home", "phase_order", "era_order",
                                                         "group_order", "Month_No", "Weekday_No"):
                     c.IsHidden = True
+        import Microsoft.AnalysisServices.Tabular as TOM
+        no_sum = getattr(TOM.AggregateFunction, "None")
+        for t in m.Tables:
+            if t.Name.startswith("dim_"):           # attributes (years, orders, IDs) are never summed
+                for c in t.Columns:
+                    if not c.Name.startswith("RowNumber"):
+                        c.SummarizeBy = no_sum
         m.Tables["dim_date"].DataCategory = "Time"
         m.Tables["dim_date"].Columns["Date"].IsKey = True
     return "%d relationships, %d measures" % (len(RELS), len(MEASURES))

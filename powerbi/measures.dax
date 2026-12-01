@@ -218,13 +218,14 @@ DEFINE
             LINESTX ( FILTER ( ALL ( dim_season ), dim_season[season_year] <= 2022 ), [Avg First Innings Total], dim_season[season_year] )
         VAR slope = MAXX ( fit, [Slope1] )
         VAR intercept = MAXX ( fit, [Intercept] )
-        RETURN IF ( HASONEVALUE ( dim_season[season_year] ), slope * SELECTEDVALUE ( dim_season[season_year] ) + intercept )
+        VAR yr = SELECTEDVALUE ( dim_season[season_year] )   // blank when several seasons (or the blank row) are in context
+        RETURN IF ( NOT ISBLANK ( yr ), slope * yr + intercept )
 
     // Fallback ONLY if the lab build has no LINESTX: the same line, coefficients from pandas
     // (docs/reference_numbers.md), at full precision.
     MEASURE '_Measures'[Pre-2023 Trend Forecast (fixed)] =
-        IF ( HASONEVALUE ( dim_season[season_year] ),
-            0.8771481733086316 * SELECTEDVALUE ( dim_season[season_year] ) - 1604.009266306069 )
+        VAR yr = SELECTEDVALUE ( dim_season[season_year] )
+        RETURN IF ( NOT ISBLANK ( yr ), 0.8771481733086316 * yr - 1604.009266306069 )
 
     // How far actual totals sit above the old trend. Reference: +12.5 (2023) -> +22.7 (2026).
     MEASURE '_Measures'[Above Trend] =
