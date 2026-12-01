@@ -86,6 +86,9 @@ def build() -> dict[str, pd.DataFrame]:
 
     for f in FACTS:
         t[f] = load(f)
+
+    # Home table for the measures (measures.dax writes to '_Measures'). Hide its one column.
+    t["_Measures"] = pd.DataFrame({"measure_home": [1]})
     return t
 
 
@@ -122,7 +125,34 @@ def write(t: dict[str, pd.DataFrame]) -> None:
     print(f"-> {OUT.relative_to(ROOT)}  ({OUT.stat().st_size / 1e6:.1f} MB)")
 
 
+PARQUET = OUT.parent / "parquet"
+
+
+def write_parquet(t: dict[str, pd.DataFrame]) -> None:
+    """Same tables as parquet, for a Fabric Lakehouse (Delta tables).
+
+    Delta rejects spaces in column names and Spark rejects nanosecond timestamps, so:
+    spaces -> underscores, datetimes -> plain dates. `_Measures` is written as
+    `measures_home` (rename it to _Measures in the semantic model).
+    """
+    PARQUET.mkdir(parents=True, exist_ok=True)
+    for name, df in t.items():
+        df = df.copy()
+        df.columns = [str(c).replace(" ", "_") for c in df.columns]
+        for c in df.columns:
+            if pd.api.types.is_datetime64_any_dtype(df[c]):
+                df[c] = df[c].dt.date
+        out = "measures_home" if name == "_Measures" else name
+        df.to_parquet(PARQUET / f"{out}.parquet", index=False)
+    total = sum(p.stat().st_size for p in PARQUET.glob("*.parquet"))
+    print(f"-> {PARQUET.relative_to(ROOT)}/  ({len(t)} files, {total / 1e6:.1f} MB)")
+
+
 if __name__ == "__main__":
+    import sys
+
     tables = build()
     check(tables)
-    write(tables)
+    write_parquet(tables)
+    if "--parquet-only" not in sys.argv:
+        write(tables)
