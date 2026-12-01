@@ -50,8 +50,10 @@ DEFINE
 // Folder: Impact Player.
 
     // Impact Player substitutions made. Reference: 557 (2023-26), ~140 a season.
+    // (Same count as fact_replacements filtered to reason = "impact_player"; fact_appearances is used
+    //  so the measure works in both the web and Desktop models.)
     MEASURE '_Measures'[Impact Subs] =
-        CALCULATE ( COUNTROWS ( fact_replacements ), fact_replacements[reason] = "impact_player" )
+        CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )
 
     // Times a player came on as the Impact Player.
     MEASURE '_Measures'[Impact Sub Appearances] =

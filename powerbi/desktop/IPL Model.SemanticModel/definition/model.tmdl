@@ -1,0 +1,30 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["DataFolder", "map_franchise", "map_venue", "pq_team_innings", "dim_player", "dim_wicket_kind", "dim_batting_position", "fact_deliveries", "fact_team_innings", "fact_batting_innings", "fact_bowling_innings", "fact_appearances", "fact_fielding", "fact_reviews", "dim_team", "dim_venue", "dim_match", "dim_season", "dim_phase", "dim_date", "_Measures"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table dim_player
+ref table dim_wicket_kind
+ref table dim_batting_position
+ref table fact_deliveries
+ref table fact_team_innings
+ref table fact_batting_innings
+ref table fact_bowling_innings
+ref table fact_appearances
+ref table fact_fielding
+ref table fact_reviews
+ref table dim_team
+ref table dim_venue
+ref table dim_match
+ref table dim_season
+ref table dim_phase
+ref table dim_date
+ref table _Measures
+

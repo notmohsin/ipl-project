@@ -1,0 +1,50 @@
+table dim_phase
+	lineageTag: 8e11c115-2288-53a2-98b6-24fe145ec647
+
+	column over_no
+		dataType: int64
+		lineageTag: c5832f3d-5430-516c-a0a6-3dc37185d315
+		summarizeBy: none
+		sourceColumn: over_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column Phase
+		dataType: string
+		lineageTag: bd00cfbd-5156-5337-aa97-5440b6fbe795
+		summarizeBy: none
+		sourceColumn: Phase
+		sortByColumn: phase_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column phase_order
+		dataType: int64
+		isHidden
+		lineageTag: 5a16913c-4c65-5595-b9ee-4f734f155dbf
+		summarizeBy: none
+		sourceColumn: phase_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column Over
+		dataType: int64
+		lineageTag: 7ebaf0d7-e7f1-52c0-a671-851da97e92b7
+		summarizeBy: none
+		sourceColumn: Over
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_phase = m
+		mode: import
+		source =
+				let
+				    Overs = Table.FromList({0..19}, Splitter.SplitByNothing(), {"over_no"}),
+				    Typed = Table.TransformColumnTypes(Overs, {{"over_no", Int64.Type}}),
+				    Phase = Table.AddColumn(Typed, "Phase", each if [over_no] <= 5 then "Powerplay" else if [over_no] <= 14 then "Middle" else "Death", type text),
+				    Order = Table.AddColumn(Phase, "phase_order", each if [over_no] <= 5 then 1 else if [over_no] <= 14 then 2 else 3, Int64.Type),
+				    Display = Table.AddColumn(Order, "Over", each [over_no] + 1, Int64.Type)
+				in
+				    Display
+
+	annotation PBI_ResultType = Table

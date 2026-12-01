@@ -1,0 +1,182 @@
+relationship b8c75bd1-9d03-588d-870f-02f106c28957
+	fromColumn: fact_deliveries.match_id
+	toColumn: dim_match.match_id
+
+relationship 5d708a0c-965a-5670-8812-b9fefad920ff
+	fromColumn: fact_deliveries.over_no
+	toColumn: dim_phase.over_no
+
+relationship bc8ba601-344b-5086-b77b-2d68f98aa8df
+	fromColumn: fact_deliveries.batting_team_id
+	toColumn: dim_team.team_id
+
+relationship 601fbdb9-425f-5e0d-b0af-1a22a2b34810
+	isActive: false
+	fromColumn: fact_deliveries.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship 5738eeb1-a83f-532d-ac39-4f4809d3617a
+	fromColumn: fact_deliveries.batter_id
+	toColumn: dim_player.player_id
+
+relationship bb496cc7-ff90-595b-b239-2ee101294f09
+	isActive: false
+	fromColumn: fact_deliveries.bowler_id
+	toColumn: dim_player.player_id
+
+relationship 0e4591c6-1c2e-550c-addc-041ad5f87197
+	isActive: false
+	fromColumn: fact_deliveries.player_out_id
+	toColumn: dim_player.player_id
+
+relationship 3b94f30b-5b6a-50dc-a91f-6bc71cbcf59e
+	isActive: false
+	fromColumn: fact_deliveries.non_striker_id
+	toColumn: dim_player.player_id
+
+relationship 6d4bded3-180a-5b2e-ae25-1d103c74cab6
+	fromColumn: fact_deliveries.wicket_kind
+	toColumn: dim_wicket_kind.wicket_kind
+
+relationship 675e251b-399f-5d35-b970-47261d5e0143
+	fromColumn: fact_deliveries.batting_position
+	toColumn: dim_batting_position.batting_position
+
+relationship ea84604a-d851-527c-8a00-cb7c3e9a1fb1
+	fromColumn: dim_match.season_label
+	toColumn: dim_season.season_label
+
+relationship d011956f-cbf6-5b61-9f99-864c6093ea9a
+	fromColumn: dim_match.venue_id
+	toColumn: dim_venue.venue_id
+
+relationship fd7175d2-edb4-5efc-b496-b3764cdc8946
+	fromColumn: dim_match.match_date
+	toColumn: dim_date.Date
+
+relationship 5853c95e-b7ad-589e-b1e9-1a421ca797a7
+	isActive: false
+	fromColumn: dim_match.team1_id
+	toColumn: dim_team.team_id
+
+relationship 7dbc901d-604d-5dc5-8b6f-932faa169011
+	isActive: false
+	fromColumn: dim_match.team2_id
+	toColumn: dim_team.team_id
+
+relationship c8918588-efd8-5557-b6ea-ea48052743df
+	isActive: false
+	fromColumn: dim_match.toss_winner_id
+	toColumn: dim_team.team_id
+
+relationship 7f14b929-cf50-5330-bfc0-85817bb9f488
+	isActive: false
+	fromColumn: dim_match.winner_id
+	toColumn: dim_team.team_id
+
+relationship f8e2955e-d01e-5f12-a0c3-deaf99ae08a7
+	isActive: false
+	fromColumn: dim_match.bat_first_team_id
+	toColumn: dim_team.team_id
+
+relationship 930ed53e-f0b1-5d72-be48-be288df665bf
+	isActive: false
+	fromColumn: dim_match.chase_team_id
+	toColumn: dim_team.team_id
+
+relationship ab6996cf-2969-5c54-97c6-9c4293e0cbe1
+	isActive: false
+	fromColumn: dim_match.player_of_match_id
+	toColumn: dim_player.player_id
+
+relationship c5cbca96-e145-51ec-b37a-bb0d553e6f22
+	fromColumn: fact_team_innings.match_id
+	toColumn: dim_match.match_id
+
+relationship b46dd8a4-bff8-5ab1-abdc-827e3af066cb
+	fromColumn: fact_team_innings.batting_team_id
+	toColumn: dim_team.team_id
+
+relationship e3086ee3-a263-5bf7-bef1-c3a5f7bb1869
+	isActive: false
+	fromColumn: fact_team_innings.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship d5108d29-620d-50d6-9ad2-f856da0b3021
+	fromColumn: fact_batting_innings.match_id
+	toColumn: dim_match.match_id
+
+relationship e4d09ef2-e012-54ae-a798-8750c90400a6
+	fromColumn: fact_batting_innings.batting_team_id
+	toColumn: dim_team.team_id
+
+relationship f7600889-c6bf-530e-8565-759ad684b84d
+	isActive: false
+	fromColumn: fact_batting_innings.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship 7b20607c-5d1c-5413-981a-c9e3ee494cc4
+	fromColumn: fact_batting_innings.batter_id
+	toColumn: dim_player.player_id
+
+relationship 53e78820-d70a-58b9-9e87-555e60f6c059
+	isActive: false
+	fromColumn: fact_batting_innings.dismissed_by_bowler_id
+	toColumn: dim_player.player_id
+
+relationship ed58fa88-df63-5413-a1ba-913aa489951a
+	fromColumn: fact_batting_innings.batting_position
+	toColumn: dim_batting_position.batting_position
+
+relationship 2f443c8b-1c4a-56eb-9fd3-203853731183
+	fromColumn: fact_bowling_innings.match_id
+	toColumn: dim_match.match_id
+
+relationship 04358f39-0dfc-5059-9f66-9adf6b96ee3d
+	fromColumn: fact_bowling_innings.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship b7e1e158-612e-508a-93fa-4c2ac2befcd1
+	isActive: false
+	fromColumn: fact_bowling_innings.batting_team_id
+	toColumn: dim_team.team_id
+
+relationship 3d3d1b0a-cde5-5208-b282-504ef0b4e788
+	fromColumn: fact_bowling_innings.bowler_id
+	toColumn: dim_player.player_id
+
+relationship 70dc40b0-a7ae-5bb1-b296-a5c93d986d72
+	fromColumn: fact_appearances.match_id
+	toColumn: dim_match.match_id
+
+relationship d5044fc0-a799-5be5-b9a4-b789eba3e167
+	fromColumn: fact_appearances.team_id
+	toColumn: dim_team.team_id
+
+relationship 69e5e639-3213-530b-a9bd-4bd7374362f9
+	fromColumn: fact_appearances.player_id
+	toColumn: dim_player.player_id
+
+relationship 009d9642-df3c-5c40-a611-736a3e747ef1
+	fromColumn: fact_fielding.match_id
+	toColumn: dim_match.match_id
+
+relationship 7ddcb441-b4f4-5637-afd2-ac5354966a60
+	fromColumn: fact_fielding.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship 41f51510-7ec4-56d5-8bcd-61fe7a43241f
+	fromColumn: fact_fielding.fielder_id
+	toColumn: dim_player.player_id
+
+relationship 3b4ccc04-a99d-58e9-bbcc-7fe9e878c4cd
+	fromColumn: fact_reviews.match_id
+	toColumn: dim_match.match_id
+
+relationship e0cd2b3e-4b58-5f5d-bdc9-9fbdc145b5d1
+	fromColumn: fact_reviews.reviewing_team_id
+	toColumn: dim_team.team_id
+
+relationship 0574af79-f4fb-5642-9ae5-7038d3850ac8
+	fromColumn: fact_reviews.batter_id
+	toColumn: dim_player.player_id

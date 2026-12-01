@@ -1,0 +1,100 @@
+table fact_fielding
+	lineageTag: ce9c163d-22e3-5b3e-8cc1-2ab0dc6a83ef
+
+	column fielding_id
+		dataType: int64
+		isHidden
+		lineageTag: 13d853bb-ca72-5901-900b-c4b370350f50
+		summarizeBy: none
+		sourceColumn: fielding_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column wicket_id
+		dataType: int64
+		isHidden
+		lineageTag: 4f8f1960-c66e-58b5-8dd6-4a29f75224ac
+		summarizeBy: none
+		sourceColumn: wicket_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column match_id
+		dataType: int64
+		isHidden
+		lineageTag: c6af62ee-ec83-564b-b4eb-1986f51b0c9b
+		summarizeBy: none
+		sourceColumn: match_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column innings_no
+		dataType: int64
+		lineageTag: 4def3dba-8494-5c60-af06-06341bdf5d05
+		summarizeBy: sum
+		sourceColumn: innings_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_super_over
+		dataType: boolean
+		lineageTag: a6045251-9a8e-55a3-86b0-fa6d5a085e9c
+		summarizeBy: none
+		sourceColumn: is_super_over
+
+		annotation SummarizationSetBy = Automatic
+
+	column bowling_team_id
+		dataType: int64
+		isHidden
+		lineageTag: bb14fde6-d3e7-5cba-b199-bf29f909aae3
+		summarizeBy: none
+		sourceColumn: bowling_team_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column fielder_id
+		dataType: string
+		isHidden
+		lineageTag: 38585d81-fe8f-5ee1-bbfd-7447ce3ddc6d
+		summarizeBy: none
+		sourceColumn: fielder_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_substitute
+		dataType: boolean
+		lineageTag: 87926f0e-7411-5a77-af0e-9d6dbde36b1b
+		summarizeBy: none
+		sourceColumn: is_substitute
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_bowler_as_fielder
+		dataType: boolean
+		lineageTag: 651b5c90-453f-5e6e-b512-7c9764aaa344
+		summarizeBy: none
+		sourceColumn: is_bowler_as_fielder
+
+		annotation SummarizationSetBy = Automatic
+
+	column wicket_kind
+		dataType: string
+		lineageTag: 38feb906-c7b9-5f85-9ca0-74475dddb703
+		summarizeBy: none
+		sourceColumn: wicket_kind
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_fielding = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "fact_fielding.xlsx"), null, true),
+				    Sheet = Source{[Item="fact_fielding",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"fielding_id", Int64.Type}, {"wicket_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"is_super_over", type logical}, {"bowling_team_id", Int64.Type}, {"fielder_id", type text}, {"is_substitute", type logical}, {"is_bowler_as_fielder", type logical}, {"wicket_kind", type text}})
+				in
+				    #"Set types"
+
+	annotation PBI_ResultType = Table

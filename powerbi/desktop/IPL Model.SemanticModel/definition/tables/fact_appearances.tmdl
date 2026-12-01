@@ -1,0 +1,107 @@
+table fact_appearances
+	lineageTag: ad6e8c77-171b-520a-9bf9-dc7436dc4dce
+
+	column appearance_id
+		dataType: int64
+		isHidden
+		lineageTag: 562aca7d-80b8-55ad-8e6d-988ee4e1eddf
+		summarizeBy: none
+		sourceColumn: appearance_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column match_id
+		dataType: int64
+		isHidden
+		lineageTag: f55f8ff6-dbea-5a9d-8959-65ea2e3ccaa6
+		summarizeBy: none
+		sourceColumn: match_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column team_id
+		dataType: int64
+		isHidden
+		lineageTag: 41cfb4ec-1ac9-523f-9e3a-4179ab044d07
+		summarizeBy: none
+		sourceColumn: team_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column player_id
+		dataType: string
+		isHidden
+		lineageTag: ab5f6132-9acb-534d-b65e-42397e046273
+		summarizeBy: none
+		sourceColumn: player_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_player_of_match
+		dataType: boolean
+		lineageTag: f40960f5-9aaf-5113-825f-53b37b8e87f2
+		summarizeBy: none
+		sourceColumn: is_player_of_match
+
+		annotation SummarizationSetBy = Automatic
+
+	column batted
+		dataType: boolean
+		lineageTag: 7c30c670-44df-50b2-bac9-a1e800efbe2a
+		summarizeBy: none
+		sourceColumn: batted
+
+		annotation SummarizationSetBy = Automatic
+
+	column bowled
+		dataType: boolean
+		lineageTag: 689ebf9b-09aa-5b0b-9aad-25aa1812fed9
+		summarizeBy: none
+		sourceColumn: bowled
+
+		annotation SummarizationSetBy = Automatic
+
+	column impact_sub_in
+		dataType: boolean
+		lineageTag: 9dd82d95-9bb2-5f5c-9e58-9e1847ac1338
+		summarizeBy: none
+		sourceColumn: impact_sub_in
+
+		annotation SummarizationSetBy = Automatic
+
+	column impact_sub_out
+		dataType: boolean
+		lineageTag: d8c56554-239d-5a12-b6c6-92404df4b415
+		summarizeBy: none
+		sourceColumn: impact_sub_out
+
+		annotation SummarizationSetBy = Automatic
+
+	column concussion_sub_in
+		dataType: boolean
+		lineageTag: 284c63da-9460-5338-a43b-3980724e40d3
+		summarizeBy: none
+		sourceColumn: concussion_sub_in
+
+		annotation SummarizationSetBy = Automatic
+
+	column won_match
+		dataType: boolean
+		lineageTag: cda3a80d-e2ea-59d8-a159-85568399c658
+		summarizeBy: none
+		sourceColumn: won_match
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_appearances = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "fact_appearances.xlsx"), null, true),
+				    Sheet = Source{[Item="fact_appearances",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"appearance_id", Int64.Type}, {"match_id", Int64.Type}, {"team_id", Int64.Type}, {"player_id", type text}, {"is_player_of_match", type logical}, {"batted", type logical}, {"bowled", type logical}, {"impact_sub_in", type logical}, {"impact_sub_out", type logical}, {"concussion_sub_in", type logical}, {"won_match", type logical}})
+				in
+				    #"Set types"
+
+	annotation PBI_ResultType = Table

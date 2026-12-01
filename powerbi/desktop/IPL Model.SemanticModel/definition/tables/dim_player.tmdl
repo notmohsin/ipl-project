@@ -1,0 +1,58 @@
+table dim_player
+	lineageTag: b1c2a1f3-8831-5f79-99dc-73becc9e4c77
+
+	column player_id
+		dataType: string
+		isHidden
+		lineageTag: 4051b757-f34e-5ad4-9276-6d1e3fa1a743
+		summarizeBy: none
+		sourceColumn: player_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column player_name
+		dataType: string
+		lineageTag: b1a299cd-5ffa-5cf7-90b6-23821bb36963
+		summarizeBy: none
+		sourceColumn: player_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column matches_in_squad
+		dataType: int64
+		lineageTag: 4a5db902-9c93-50cb-a5d0-66e9930337be
+		summarizeBy: none
+		sourceColumn: matches_in_squad
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_match_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 2f4b0999-e4bd-5571-b5fb-e3e9f9fe53f0
+		summarizeBy: none
+		sourceColumn: first_match_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_match_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 5f3d0870-ad04-5fca-b86f-1feb82914bbe
+		summarizeBy: none
+		sourceColumn: last_match_date
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_player = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "dim_player.xlsx"), null, true),
+				    Sheet = Source{[Item="dim_player",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"player_id", type text}, {"player_name", type text}, {"matches_in_squad", Int64.Type}, {"first_match_date", type date}, {"last_match_date", type date}})
+				in
+				    #"Set types"
+
+	annotation PBI_ResultType = Table

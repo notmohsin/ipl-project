@@ -1,0 +1,40 @@
+expression DataFolder = "C:\ipl\export\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 82dbbb15-04b9-50d8-9c67-e8ccad654914
+
+	annotation PBI_ResultType = Text
+
+expression map_franchise =
+		let
+		    Source = Excel.Workbook(File.Contents(DataFolder & "map_franchise.xlsx"), null, true),
+		    Sheet = Source{[Item="map_franchise",Kind="Sheet"]}[Data],
+		    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+		    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"team_name", type text}, {"franchise", type text}, {"short_code", type text}, {"status", type text}, {"rename_note", type text}})
+		in
+		    #"Set types"
+	lineageTag: e4f99e96-c2f4-5f72-8f68-d18430b338b2
+
+	annotation PBI_ResultType = Table
+
+expression map_venue =
+		let
+		    Source = Excel.Workbook(File.Contents(DataFolder & "map_venue.xlsx"), null, true),
+		    Sheet = Source{[Item="map_venue",Kind="Sheet"]}[Data],
+		    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+		    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"venue_name", type text}, {"venue", type text}, {"city", type text}, {"country", type text}})
+		in
+		    #"Set types"
+	lineageTag: 6d432a50-2a64-5bcc-9802-894ed66a1c2d
+
+	annotation PBI_ResultType = Table
+
+expression pq_team_innings =
+		let
+		    Source = fact_deliveries,
+		    #"Flags to numbers" = Table.AddColumn(Table.AddColumn(Table.AddColumn(Table.AddColumn(Source, "legal_n", each Number.From([is_legal]), Int64.Type), "four_n", each Number.From([is_four]), Int64.Type), "six_n", each Number.From([is_six]), Int64.Type), "out_n", each Number.From([is_dismissal]), Int64.Type),
+		    #"Aggregate to team innings" = Table.Group(#"Flags to numbers", {"match_id", "innings_no", "batting_team_id", "is_super_over"}, {{"runs", each List.Sum([runs_total]), Int64.Type}, {"wickets", each List.Sum([out_n]), Int64.Type}, {"legal_balls", each List.Sum([legal_n]), Int64.Type}, {"fours", each List.Sum([four_n]), Int64.Type}, {"sixes", each List.Sum([six_n]), Int64.Type}, {"extras", each List.Sum([runs_extras]), Int64.Type}}),
+		    #"Overs notation" = Table.AddColumn(#"Aggregate to team innings", "overs", each Text.From(Number.IntegerDivide([legal_balls], 6)) & "." & Text.From(Number.Mod([legal_balls], 6)), type text)
+		in
+		    #"Overs notation"
+	lineageTag: 4222a6e8-9b93-5772-89bc-8d1e5954bc72
+
+	annotation PBI_ResultType = Table

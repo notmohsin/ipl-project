@@ -1,0 +1,77 @@
+table dim_date
+	lineageTag: 713a4750-b8c0-52ab-ae95-fa7209d2850a
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isNameInferred
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: c9309224-565a-5a77-b06e-3d2f5489f231
+		summarizeBy: none
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		isNameInferred
+		lineageTag: 18cc1ec7-0736-5246-946f-87085e225ff6
+		summarizeBy: none
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month_No
+		dataType: int64
+		isNameInferred
+		isHidden
+		lineageTag: 08baf3fb-496e-5146-9abc-c8360f2c9eef
+		summarizeBy: none
+		sourceColumn: [Month_No]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: string
+		isNameInferred
+		lineageTag: 63abd0b1-204c-564c-b902-83de236e9364
+		summarizeBy: none
+		sourceColumn: [Month]
+		sortByColumn: Month_No
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weekday_No
+		dataType: int64
+		isNameInferred
+		isHidden
+		lineageTag: 6bc2f2d7-5c5e-59b4-9301-b9ae0d767dae
+		summarizeBy: none
+		sourceColumn: [Weekday_No]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weekday
+		dataType: string
+		isNameInferred
+		lineageTag: fa36a04f-ad7c-50f5-a44e-7233093ef8ac
+		summarizeBy: none
+		sourceColumn: [Weekday]
+		sortByColumn: Weekday_No
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = calculated
+		mode: import
+		source =
+				ADDCOLUMNS (
+				    CALENDAR ( DATE ( 2008, 1, 1 ), DATE ( 2026, 12, 31 ) ),
+				    "Year", YEAR ( [Date] ),
+				    "Month_No", MONTH ( [Date] ),
+				    "Month", FORMAT ( [Date], "MMM" ),
+				    "Weekday_No", WEEKDAY ( [Date], 2 ),
+				    "Weekday", FORMAT ( [Date], "ddd" )
+				)
+
+	annotation PBI_ResultType = Table

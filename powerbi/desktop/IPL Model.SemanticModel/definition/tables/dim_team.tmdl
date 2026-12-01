@@ -1,0 +1,59 @@
+table dim_team
+	lineageTag: 4e113d5b-7e88-56c8-a1b8-ecf74a4ebd02
+
+	column team_id
+		dataType: int64
+		isHidden
+		lineageTag: 9a304128-f48b-5275-89a1-b615fcd9005b
+		summarizeBy: none
+		sourceColumn: team_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column team_name
+		dataType: string
+		lineageTag: 2b0a9797-20ba-56a5-8679-2a5e3a2c45ef
+		summarizeBy: none
+		sourceColumn: team_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Franchise
+		dataType: string
+		lineageTag: 862bfd3f-8cdf-515b-a31d-797833d824ff
+		summarizeBy: none
+		sourceColumn: Franchise
+
+		annotation SummarizationSetBy = Automatic
+
+	column short_code
+		dataType: string
+		lineageTag: f0992d49-5fc7-58f5-a08c-155405cedaa6
+		summarizeBy: none
+		sourceColumn: short_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: c782d6ad-19cf-5ffd-82b9-83b380e26e53
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_team = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "dim_team.xlsx"), null, true),
+				    Sheet = Source{[Item="dim_team",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"team_id", Int64.Type}, {"team_name", type text}}),
+				    #"Merge franchise mapping" = Table.NestedJoin(#"Set types", {"team_name"}, map_franchise, {"team_name"}, "map", JoinKind.LeftOuter),
+				    #"Expand franchise" = Table.ExpandTableColumn(#"Merge franchise mapping", "map", {"franchise", "short_code", "status"}, {"franchise", "short_code", "status"}),
+				    #"Rename for report" = Table.RenameColumns(#"Expand franchise", {{"franchise", "Franchise"}})
+				in
+				    #"Rename for report"
+
+	annotation PBI_ResultType = Table

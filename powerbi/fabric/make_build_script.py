@@ -41,7 +41,7 @@ FORMATS = {
 }
 
 # fact_replacements is not in the web model; the same count comes from fact_appearances (557).
-OVERRIDES = {
+OVERRIDES = {  # (now identical to measures_optional.dax; kept for safety)
     "Impact Subs": 'CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )',
 }
 

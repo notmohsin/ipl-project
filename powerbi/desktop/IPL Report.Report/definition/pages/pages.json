@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+  "pageOrder": [
+    "p1_overview",
+    "p2_scoring",
+    "p3_impact",
+    "p4_toss",
+    "p5_venues",
+    "p6_teams",
+    "p7_players",
+    "p8_data",
+    "dt_team",
+    "dt_player",
+    "tt_season"
+  ],
+  "activePageName": "p1_overview"
+}

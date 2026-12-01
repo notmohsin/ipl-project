@@ -1,0 +1,49 @@
+table dim_batting_position
+	lineageTag: f8a4e0e0-652a-5bab-9096-dc82cd9bdc79
+
+	column batting_position
+		dataType: int64
+		lineageTag: 58a16441-57de-5816-9f3d-ba1b1182587a
+		summarizeBy: none
+		sourceColumn: batting_position
+
+		annotation SummarizationSetBy = Automatic
+
+	column position_group
+		dataType: string
+		lineageTag: 812bf180-18e6-551d-911e-7964706ce91b
+		summarizeBy: none
+		sourceColumn: position_group
+		sortByColumn: group_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column group_order
+		dataType: int64
+		isHidden
+		lineageTag: ba404ca6-fc81-556a-89e8-ad5d70694541
+		summarizeBy: none
+		sourceColumn: group_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_opener
+		dataType: boolean
+		lineageTag: 925b4a95-1ba5-5731-ad6f-9bd01f4a7b9b
+		summarizeBy: none
+		sourceColumn: is_opener
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_batting_position = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "dim_batting_position.xlsx"), null, true),
+				    Sheet = Source{[Item="dim_batting_position",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"batting_position", Int64.Type}, {"position_group", type text}, {"group_order", Int64.Type}, {"is_opener", type logical}})
+				in
+				    #"Set types"
+
+	annotation PBI_ResultType = Table

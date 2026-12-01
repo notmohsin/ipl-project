@@ -1,0 +1,59 @@
+table dim_venue
+	lineageTag: ba41d03c-4cf3-5a4a-9cb7-bc110044db81
+
+	column venue_id
+		dataType: int64
+		isHidden
+		lineageTag: 030decd5-c517-5086-95f9-ec0d11e8305c
+		summarizeBy: none
+		sourceColumn: venue_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column venue_name
+		dataType: string
+		lineageTag: 17129c96-949e-58d1-98ef-c3811dc455eb
+		summarizeBy: none
+		sourceColumn: venue_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Venue
+		dataType: string
+		lineageTag: 2740f856-da9a-5991-a6a4-9a97ae03cabd
+		summarizeBy: none
+		sourceColumn: Venue
+
+		annotation SummarizationSetBy = Automatic
+
+	column City
+		dataType: string
+		lineageTag: 770032c3-b8a7-5345-a59f-d7bc62ff54a5
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = Automatic
+
+	column Country
+		dataType: string
+		lineageTag: e3d049e7-0702-5749-bdde-79f65761c833
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_venue = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "dim_venue.xlsx"), null, true),
+				    Sheet = Source{[Item="dim_venue",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"venue_id", Int64.Type}, {"venue_name", type text}, {"city_name", type text}}),
+				    #"Merge venue mapping" = Table.NestedJoin(#"Set types", {"venue_name"}, map_venue, {"venue_name"}, "map", JoinKind.LeftOuter),
+				    #"Expand venue" = Table.ExpandTableColumn(#"Merge venue mapping", "map", {"venue", "city", "country"}, {"Venue", "City", "Country"}),
+				    #"Remove raw city" = Table.RemoveColumns(#"Expand venue", {"city_name"})
+				in
+				    #"Remove raw city"
+
+	annotation PBI_ResultType = Table

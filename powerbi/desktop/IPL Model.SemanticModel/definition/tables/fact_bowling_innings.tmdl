@@ -1,0 +1,180 @@
+table fact_bowling_innings
+	lineageTag: b3c88621-8847-51a3-ba33-9e9a00d81753
+
+	column bowling_innings_id
+		dataType: int64
+		isHidden
+		lineageTag: 684a28da-aa2b-5fcc-977c-6b7a7947bdc7
+		summarizeBy: none
+		sourceColumn: bowling_innings_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column match_id
+		dataType: int64
+		isHidden
+		lineageTag: 66f406ec-84b5-5b50-8ca0-ff9afb1aa9b9
+		summarizeBy: none
+		sourceColumn: match_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column innings_no
+		dataType: int64
+		lineageTag: ebbb5b2e-eae9-5804-a9c4-72cb9a944eb2
+		summarizeBy: sum
+		sourceColumn: innings_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_super_over
+		dataType: boolean
+		lineageTag: f7c2018a-584f-524f-9eab-f8a150edf039
+		summarizeBy: none
+		sourceColumn: is_super_over
+
+		annotation SummarizationSetBy = Automatic
+
+	column bowling_team_id
+		dataType: int64
+		isHidden
+		lineageTag: 404e101b-c698-5d8c-b73f-4a4010fa062a
+		summarizeBy: none
+		sourceColumn: bowling_team_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column batting_team_id
+		dataType: int64
+		isHidden
+		lineageTag: 34a51f4f-13a8-569c-9b31-0e8d8133aee0
+		summarizeBy: none
+		sourceColumn: batting_team_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column bowler_id
+		dataType: string
+		isHidden
+		lineageTag: 173a4570-a21b-509c-aac7-296b4fefed15
+		summarizeBy: none
+		sourceColumn: bowler_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column bowling_order
+		dataType: int64
+		lineageTag: aad77f2b-cd16-5de3-aa04-12cdc4013339
+		summarizeBy: sum
+		sourceColumn: bowling_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column overs
+		dataType: string
+		lineageTag: 56f0068f-65b1-533a-8b9e-caeafb44e84f
+		summarizeBy: none
+		sourceColumn: overs
+
+		annotation SummarizationSetBy = Automatic
+
+	column legal_balls
+		dataType: int64
+		lineageTag: 85314924-3f97-50e7-82e5-bda1659ec7ec
+		summarizeBy: sum
+		sourceColumn: legal_balls
+
+		annotation SummarizationSetBy = Automatic
+
+	column maidens
+		dataType: int64
+		lineageTag: f128aa12-b277-57be-adf7-91768895d3a0
+		summarizeBy: sum
+		sourceColumn: maidens
+
+		annotation SummarizationSetBy = Automatic
+
+	column runs_conceded
+		dataType: int64
+		lineageTag: 5c138ffc-13e2-5ac7-8573-ba0eae0e756a
+		summarizeBy: sum
+		sourceColumn: runs_conceded
+
+		annotation SummarizationSetBy = Automatic
+
+	column wickets
+		dataType: int64
+		lineageTag: 365241c2-4dda-5561-ac30-c88d7cf0d608
+		summarizeBy: sum
+		sourceColumn: wickets
+
+		annotation SummarizationSetBy = Automatic
+
+	column figures
+		dataType: string
+		lineageTag: 1fc63fc3-de80-571b-a84d-d83347e8891a
+		summarizeBy: none
+		sourceColumn: figures
+
+		annotation SummarizationSetBy = Automatic
+
+	column dots
+		dataType: int64
+		lineageTag: 2964321a-bfd9-5753-ade7-a905e0fa834e
+		summarizeBy: sum
+		sourceColumn: dots
+
+		annotation SummarizationSetBy = Automatic
+
+	column fours_conceded
+		dataType: int64
+		lineageTag: 229f9dab-865a-515c-bcad-f1a63a09643e
+		summarizeBy: sum
+		sourceColumn: fours_conceded
+
+		annotation SummarizationSetBy = Automatic
+
+	column sixes_conceded
+		dataType: int64
+		lineageTag: 7c79fd9c-1b10-55f5-a382-44b63704fd96
+		summarizeBy: sum
+		sourceColumn: sixes_conceded
+
+		annotation SummarizationSetBy = Automatic
+
+	column wides
+		dataType: int64
+		lineageTag: b38c53f4-8d5a-5b78-835f-10826fc8255c
+		summarizeBy: sum
+		sourceColumn: wides
+
+		annotation SummarizationSetBy = Automatic
+
+	column noballs
+		dataType: int64
+		lineageTag: f066dc9e-26e1-5517-b5ea-15e6d65ce395
+		summarizeBy: sum
+		sourceColumn: noballs
+
+		annotation SummarizationSetBy = Automatic
+
+	column won_match
+		dataType: boolean
+		lineageTag: 9a0679c3-742c-5dff-85bc-85af0e5b3bd7
+		summarizeBy: none
+		sourceColumn: won_match
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_bowling_innings = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "fact_bowling_innings.xlsx"), null, true),
+				    Sheet = Source{[Item="fact_bowling_innings",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"bowling_innings_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"is_super_over", type logical}, {"bowling_team_id", Int64.Type}, {"batting_team_id", Int64.Type}, {"bowler_id", type text}, {"bowling_order", Int64.Type}, {"overs", type text}, {"legal_balls", Int64.Type}, {"maidens", Int64.Type}, {"runs_conceded", Int64.Type}, {"wickets", Int64.Type}, {"figures", type text}, {"dots", Int64.Type}, {"fours_conceded", Int64.Type}, {"sixes_conceded", Int64.Type}, {"wides", Int64.Type}, {"noballs", Int64.Type}, {"won_match", type logical}})
+				in
+				    #"Set types"
+
+	annotation PBI_ResultType = Table

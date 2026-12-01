@@ -1,0 +1,78 @@
+table dim_season
+	lineageTag: 791750af-f383-5ef3-957d-a08601d59bfe
+
+	column season_label
+		dataType: string
+		lineageTag: c341de9b-1b14-539e-8c5d-265c2c682667
+		summarizeBy: none
+		sourceColumn: season_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_match_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 3b0e62d5-e0c7-57e0-a885-0915b48f484a
+		summarizeBy: none
+		sourceColumn: first_match_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column season_year
+		dataType: int64
+		lineageTag: b0f95a69-4206-5167-b9f5-2764ae2b87da
+		summarizeBy: none
+		sourceColumn: season_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column edition
+		dataType: int64
+		lineageTag: 78a29a2c-8ff1-507e-a4f5-d64d0cc4449b
+		summarizeBy: none
+		sourceColumn: edition
+
+		annotation SummarizationSetBy = Automatic
+
+	column era
+		dataType: string
+		lineageTag: 1d742bff-664d-58af-a855-6167412e92ca
+		summarizeBy: none
+		sourceColumn: era
+
+		annotation SummarizationSetBy = Automatic
+
+	column era_group
+		dataType: string
+		lineageTag: 6b3e81ef-4540-54c5-8623-9c67595833d1
+		summarizeBy: none
+		sourceColumn: era_group
+		sortByColumn: era_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column era_order
+		dataType: int64
+		isHidden
+		lineageTag: b89d6211-6155-58b8-a4a5-f90462f0ada4
+		summarizeBy: none
+		sourceColumn: era_order
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_season = m
+		mode: import
+		source =
+				let
+				    Source = dim_match,
+				    #"Group by season" = Table.Group(Source, {"season_label"}, {{"first_match_date", each List.Min([match_date]), type date}}),
+				    #"Season year from first match" = Table.AddColumn(#"Group by season", "season_year", each Date.Year([first_match_date]), Int64.Type),
+				    #"Sort by year" = Table.Sort(#"Season year from first match", {{"season_year", Order.Ascending}}),
+				    #"Edition number" = Table.AddIndexColumn(#"Sort by year", "edition", 1, 1, Int64.Type),
+				    #"Impact Player era flag" = Table.AddColumn(#"Edition number", "era", each if [season_year] >= 2023 then "Impact Player era" else "Pre-Impact Player", type text),
+				    #"Three-era grouping" = Table.AddColumn(#"Impact Player era flag", "era_group", each if [season_year] >= 2023 then "2023–26 Impact Player" else if [season_year] >= 2018 then "2018–22" else "2008–17", type text),
+				    #"Era order" = Table.AddColumn(#"Three-era grouping", "era_order", each if [season_year] >= 2023 then 3 else if [season_year] >= 2018 then 2 else 1, Int64.Type)
+				in
+				    #"Era order"
+
+	annotation PBI_ResultType = Table
