@@ -310,11 +310,25 @@ class Page:
 
     def back_button(self, x=10, y=10, w=120, h=40):
         return self.add("actionButton", x, y, w, h,
-                        objects={"icon": [{"properties": {"shapeType": lit("back")}}],
-                                 "text": [{"properties": {"show": lit(True), "text": lit("Back"),
-                                                          "fontColor": color_expr(INK)}}],
-                                 "fill": [{"properties": {"show": lit(True), "fillColor": color_expr("#EFE7D2")}}]},
+                        objects={"icon": [{"properties": {"shapeType": lit("back")}, "selector": {"id": "default"}}],
+                                 "text": [{"properties": {"show": lit(True)}},
+                                          {"properties": {"text": lit("← Back"), "fontColor": color_expr(INK)},
+                                           "selector": {"id": "default"}}],
+                                 "fill": [{"properties": {"show": lit(True)}},
+                                          {"properties": {"fillColor": color_expr("#EFE7D2")}, "selector": {"id": "default"}}]},
                         vco={"visualLink": [{"properties": {"show": lit(True), "type": lit("Back")}}],
+                             "title": [{"properties": {"show": lit(False)}}]})
+
+    def bookmark_button(self, x, y, w, h, text, bookmark):
+        return self.add("actionButton", x, y, w, h,
+                        objects={"text": [{"properties": {"show": lit(True)}},
+                                          {"properties": {"text": lit(text), "fontSize": lit(9.0),
+                                                          "fontColor": color_expr(INK)}, "selector": {"id": "default"}}],
+                                 "fill": [{"properties": {"show": lit(True)}},
+                                          {"properties": {"fillColor": color_expr("#EFE7D2")}, "selector": {"id": "default"}}],
+                                 "icon": [{"properties": {"show": lit(False)}}]},
+                        vco={"visualLink": [{"properties": {"show": lit(True), "type": lit("Bookmark"),
+                                                            "bookmark": lit(bookmark)}}],
                              "title": [{"properties": {"show": lit(False)}}]})
 
     def drillthrough(self, field):
@@ -497,17 +511,34 @@ def build() -> list[Page]:
             "Chasing win %: an edge that has narrowed since 2023",
             category="dim_season.season_year", y_=["Chasing Win %"],
             objects={**gold_era, **cat_axis, **ref_line("y1", 0.5, "50%")})
-    p.matrix(X0 + 532, Y0 + 316, 536, 316, "By venue (20+ matches): toss and chase win rates",
-             rows=["dim_venue.Venue"], columns=None,
-             values=["Matches", "Toss Winner Win %", "Chasing Win %"],
-             filters=[flt_compare(mea("Matches"), 2, "20L")],
-             gradient=("Chasing Win %", CRIMSON, "#EFEAE0", BLUE))
+    p.add("keyDriversVisual", X0 + 532, Y0 + 316, 536, 316,
+          query={"Target": ["dim_match.chasing_won"],
+                 "ExplainBy": ["dim_match.toss_decision", "dim_season.era_group", "dim_match.stage"]},
+          objects={"keyDrivers": [{"properties": {"targetValue": lit(True)}}]},
+          title="AI check (Key influencers): toss call, era and stage do not significantly change chase success",
+          alt="Key influencers visual explaining whether the chasing team won")
+    # "How to read this" help: a text box hidden by default, toggled by two bookmark buttons
+    help_box = p.text(X0 + 532, Y0 + 4, 536, 300, [
+        [("How to read this page", {"font": "Georgia", "size": 13, "bold": True})],
+        "Each bar is one season. The dashed line is a coin flip (50%).",
+        "Toss winner win %: if winning the toss helped, bars would sit clearly above the line. They do not: "
+        "51.4% over 1,234 matches, within ±2.8 points of 50%.",
+        "Chasing win %: the share of matches won by the side batting second. Gold = Impact Player seasons.",
+        "Key influencers (bottom right) is Power BI's AI visual: it tests which factors raise the chance that "
+        "the chasing side wins. Treat small groups with care.",
+    ], bg="#FFFDF7", border=GOLD)
+    help_box["isHidden"] = True
+    help_name = help_box["name"]
+    p.bookmarks = [("bm_help_on", "Help on", help_name, False), ("bm_help_off", "Help off", help_name, True)]
+    p.bookmark_button(10, 426, 84, 36, "Help", "bm_help_on")
+    p.bookmark_button(102, 426, 84, 36, "Hide help", "bm_help_off")
     pages.append(p)
 
     # 5 Venues --------------------------------------------------------------------------
     p = Page("p5_venues", "5 Venues",
-             "Since 2023, par is 173 at Chepauk and 197 at Eden Gardens; Jaipur favours the chase",
-             "Bars: average first-innings total since 2023 (grounds with 12+ matches). Scatter and heatmap: 20+ matches.",
+             "Since 2023, par is 173 at Chepauk and 197 at Eden Gardens",
+             "Bars: average first-innings total since 2023 (12+ matches). Scatter and heatmap: 20+ matches. "
+             "Jaipur is the most chase-friendly ground (65.7%).",
              so_what="Set targets and team balance per ground: a 180 is above par in Chennai and below par in Kolkata.")
     m20 = flt_compare(mea("Matches"), 2, "20L")
     p.chart("clusteredBarChart", X0, Y0 + 4, 420, 628, "Par score by ground, 2023–26",
@@ -682,6 +713,21 @@ def write(pages: list[Page]) -> dict[str, str]:
     files["StaticResources/RegisteredResources/ipl_theme.json"] = theme
     files["definition/pages/pages.json"] = {"$schema": f"{SCHEMA}/pagesMetadata/1.1.0/schema.json",
                                             "pageOrder": [p.name for p in pages], "activePageName": pages[0].name}
+    bms = [(p, b) for p in pages for b in getattr(p, "bookmarks", [])]
+    if bms:
+        files["definition/bookmarks/bookmarks.json"] = {
+            "$schema": f"{SCHEMA}/bookmarksMetadata/1.0.0/schema.json", "items": [{"name": b[0]} for _, b in bms]}
+        for p, (name, display, target, hidden) in bms:
+            vtype = next(v["visual"]["visualType"] for v in p.visuals if v["name"] == target)
+            sv = {"visualType": vtype, "objects": {}}
+            if hidden:
+                sv["display"] = {"mode": "hidden"}
+            files[f"definition/bookmarks/{name}.bookmark.json"] = {
+                "$schema": f"{SCHEMA}/bookmark/2.2.0/schema.json", "displayName": display, "name": name,
+                "options": {"targetVisualNames": [target], "suppressData": True},
+                "explorationState": {"version": "1.3", "activeSection": p.name,
+                                     "sections": {p.name: {"visualContainers": {target: {"singleVisual": sv}}}},
+                                     "objects": {}}}
     for p in pages:
         files[f"definition/pages/{p.name}/page.json"] = p.to_json()
         for v in p.visuals:

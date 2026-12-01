@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Bars: average first-innings total since 2023 (grounds with 12+ matches). Scatter and heatmap: 20+ matches.",
+                    "value": "Bars: average first-innings total since 2023 (12+ matches). Scatter and heatmap: 20+ matches. Jaipur is the most chase-friendly ground (65.7%).",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "11pt",
