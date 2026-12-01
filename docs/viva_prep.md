@@ -22,7 +22,7 @@ It's a multi-billion-rupee league where franchises spend auction budgets on play
 Cricsheet (cricsheet.org): ball-by-ball records of every IPL match, released under an open attribution licence. We checked it three ways:
 - **Published scorecards:** the 2008 opener KKR 222/3 with McCullum 158* off 73; the 2016 and 2019 finals; Gayle's 175*.
 - **Internal consistency:** in every non-rain match, the recorded chase target equals the first-innings total + 1.
-- **Pipeline tests:** 21 automated tests pass.
+- **Pipeline tests:** 22 automated tests pass.
 
 **How big is it? What did you exclude?**
 1,243 matches, 19 seasons, 295,732 deliveries. Nothing was deleted; exclusions are flags filtered in DAX:
@@ -60,7 +60,7 @@ Toss and chasing are properties of matches, not of one team, and the match-to-te
 
 **Why use Python at all? What did Python do versus Power Query?**
 The source is about 1,200 deeply nested JSON files (match → innings → overs → deliveries → wickets → fielders). Power Query handles that badly at this scale.
-- **Python:** unnested the files, gave every player a unique registry ID, computed per-ball flags (legal, four, six, dot, bowler wicket), and built convenience summary tables. 21 tests check them against each other and against real scorecards.
+- **Python:** unnested the files, gave every player a unique registry ID, computed per-ball flags (legal, four, six, dot, bowler wicket), and built convenience summary tables. 22 tests check them against each other and against real scorecards.
 - **Power Query:** all the naming and meaning: franchise names, venue names, season years, phases, labelling league matches. It also rebuilds the team-innings table from deliveries with Group By, and the totals match Python's exactly.
 
 **Show us the Applied Steps for `dim_team`.**

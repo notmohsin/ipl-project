@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IPL Scoring Abstract</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 14mm 16mm; }
+  :root { --ink: #14130F; --quiet: #5F5A4E; --gold: #A57A1C; --rule: #E6DFCD; --tint: #F5F0E3; }
+  body { font-family: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.38; margin: 0; background: #fff; }
+  h1 { font-family: Georgia, serif; font-size: 18pt; line-height: 1.2; margin: 0 0 2pt; }
+  .meta { color: var(--quiet); font-size: 8.8pt; margin-bottom: 8pt; }
+  .thesis { background: var(--tint); border-left: 3pt solid var(--gold); padding: 7pt 10pt; margin: 0 0 9pt; font-size: 10.2pt; }
+  h2 { font-family: Georgia, serif; font-size: 11pt; margin: 9pt 0 3pt; color: var(--ink); border-bottom: 0.6pt solid var(--rule); padding-bottom: 2pt; }
+  p { margin: 0 0 5pt; }
+  ul, ol { margin: 0 0 5pt; padding-left: 15pt; }
+  li { margin: 0 0 2.5pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 2pt 0 4pt; }
+  th, td { text-align: left; padding: 3pt 5pt; border-bottom: 0.5pt solid var(--rule); vertical-align: top; }
+  th { color: var(--quiet); font-weight: 600; }
+  td.n { white-space: nowrap; font-weight: 600; }
+  .cols { display: flex; gap: 14pt; }
+  .cols > div { flex: 1; }
+  .foot { color: var(--quiet); font-size: 8pt; margin-top: 8pt; border-top: 0.5pt solid var(--rule); padding-top: 4pt; }
+</style>
+</head>
+<body>
+<h1>Fifteen seasons of creep, then a jump: what the Impact Player era means for IPL franchises</h1>
+<div class="meta">Executive abstract · BUAN 301 Statistical Data Analysis and Visualizations · FLAME University · Sheikh Mohsin · December 2026</div>
+
+<div class="thesis"><b>Answer.</b> IPL scoring rose slowly from 2008 to 2022, then broke its trend. Since 2023, average first-innings totals run about 20 runs above the 2008–22 trend line (+22.7 in 2026), and half of all first innings now pass 200. The new runs come early in the innings; death bowling has become the scarcest skill.</div>
+
+<h2>Question and data</h2>
+<p><b>Business question:</b> the game has changed, so where should a franchise put its auction money and its match strategy? <b>Data:</b> Cricsheet ball-by-ball records of all 1,243 IPL matches, 2008–2026 (295,732 deliveries; ODC-By licence). <b>Method:</b> Python flattened one nested JSON file per match into tables (22 automated tests against published scorecards); Power Query cleaned them (19 team names into 15 franchises, 41 grounds into 36, season years, phases); a Power BI star schema with role-playing team and player dimensions carries 62 DAX measures. Every reported figure was re-computed independently in pandas: 543 values, all equal. Super overs, no-results and rain-affected matches are excluded inside the measures, never deleted.</p>
+
+<h2>Findings</h2>
+<table>
+  <tr><th>Finding</th><th>Evidence</th></tr>
+  <tr><td>Scoring broke its trend in 2023</td><td class="n">Run rate 8.54 (2022) → 9.88 (2026); 200+ first innings 15.2% (2018–22) → 52.1% (2026)</td></tr>
+  <tr><td>The gain is early, not at the death</td><td class="n">Run-rate change 2018–22 → 2023–26: powerplay +1.52, middle +1.05, death +0.76</td></tr>
+  <tr><td>The top order now attacks</td><td class="n">Openers' strike rate 134.5 → 155.2</td></tr>
+  <tr><td>The toss is a coin flip</td><td class="n">Toss winners win 51.4% of 1,234 matches (±2.8 points); chasing edge 52.5% since 2023 (±5.8)</td></tr>
+  <tr><td>Par depends on the ground</td><td class="n">Since 2023: Chepauk 172.7, Eden Gardens 197.3; Jaipur chases win 65.7%</td></tr>
+  <tr><td>Death bowling is scarce</td><td class="n">League death economy 10.70 since 2023; Bumrah 7.13; no one else with 200+ balls under 9</td></tr>
+</table>
+
+<div class="cols">
+<div>
+<h2>Recommendations</h2>
+<ol>
+  <li><b>Pay for death bowling:</b> saving ~3.5 runs an over at the death is worth ~7 runs a match.</li>
+  <li><b>Pick top-order strike rate over anchors:</b> the extra batter removes collapse risk.</li>
+  <li><b>Set par by ground:</b> a 180 is above par in Chennai and below par in Kolkata.</li>
+  <li><b>Stop fielding first by default:</b> captains choose it 77% of the time; its edge is within noise.</li>
+</ol>
+</div>
+<div>
+<h2>Limits</h2>
+<ul>
+  <li>Four Impact Player seasons, with flatter pitches, power-hitting squads and a two-bouncer rule arriving at the same time: a break in the trend, not proof of cause.</li>
+  <li>Small per-ground and per-player samples, so visuals apply minimums (20+ matches, 200+ balls).</li>
+  <li>No auction prices: value is argued in runs, not rupees.</li>
+</ul>
+</div>
+</div>
+
+<div class="foot">Report: 8 Power BI pages (overview, scoring, Impact Player era, toss and chasing, venues, teams, players, data and model) with drill-through, tooltips, bookmarks and a Key influencers AI visual. Data: cricsheet.org.</div>
+</body>
+</html>
