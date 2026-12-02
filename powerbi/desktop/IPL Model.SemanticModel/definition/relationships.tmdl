@@ -188,3 +188,7 @@ relationship e1848bb6-d51c-53aa-8a79-ad59d5ee356d
 relationship 7148b9d8-5db5-563a-8a47-4aa5a27e2654
 	fromColumn: elo_season.Franchise
 	toColumn: pred_2027.Franchise
+
+relationship aac4d969-c477-5d71-b52c-dbbc748ef9f5
+	fromColumn: team_season.season_year
+	toColumn: dim_season.season_year

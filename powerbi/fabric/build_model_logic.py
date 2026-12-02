@@ -83,6 +83,6 @@ HEAD = """EVALUATE ROW("Matches",[Matches],"Seasons",[Seasons],"Run Rate",ROUND(
 step("model", ensure_model)
 step("build", build)
 step("refresh", lambda: fabric.refresh_dataset(MODEL))
-time.sleep(20)
+time.sleep(75)
 print(step("headline", lambda: fabric.evaluate_dax(MODEL, HEAD)).to_string())
 print("expect: 1243 | 19 | 8.47 | 169.6 | 51.4 | 54.2 | 125 | 175 | 557 | 9720")

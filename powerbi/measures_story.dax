@@ -161,5 +161,35 @@ DEFINE
     MEASURE '_Measures'[Picks Winner CI High] = AVERAGE ( model_scorecard[CI High] )
     MEASURE '_Measures'[Scorecard Matches] = SUM ( model_scorecard[Matches] )
 
+// ----------------------------------------------------------------- Winning
+// Folder: Winning. The grand question: what makes a winning team? match_factors compares the winner
+// with the loser of every full-length decided match; team_season holds one row per franchise-season.
+
+    // When a side had the edge on a factor (more boundaries, fewer wickets, ...), the share of those
+    // matches it won. Format: percentage. Reference: higher boundary % = 84.8% (all seasons).
+    MEASURE '_Measures'[Factor Win %] = AVERAGE ( match_factors[Win % With Edge] )
+
+    MEASURE '_Measures'[Run Rate Gap] = AVERAGE ( team_season[Run Rate Gap] )
+    MEASURE '_Measures'[Season Win %] = AVERAGE ( team_season[Season Win %] )
+
+    // Pearson correlation between run-rate gap and win % across the franchise-seasons in context,
+    // written out: covariance / (spread of x * spread of y). Format: 0.00. Reference: 0.76.
+    MEASURE '_Measures'[Gap Win Correlation] =
+        VAR mx = AVERAGE ( team_season[Run Rate Gap] )
+        VAR my = AVERAGE ( team_season[Season Win %] )
+        VAR cov = SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) * ( team_season[Season Win %] - my ) )
+        VAR sx = SQRT ( SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) ^ 2 ) )
+        VAR sy = SQRT ( SUMX ( team_season, ( team_season[Season Win %] - my ) ^ 2 ) )
+        RETURN DIVIDE ( cov, sx * sy )
+
+    // "16 of 19": champions whose run-rate gap ranked 1st or 2nd that season.
+    MEASURE '_Measures'[Champions With Top Gap] =
+        FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () && team_season[Gap Rank] <= 2 ) ), "0" )
+            & " of " & FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () ) ), "0" )
+
+    // Yellow for champions on the franchise-season scatter.
+    MEASURE '_Measures'[Champion Colour] =
+        IF ( CALCULATE ( COUNTROWS ( team_season ), team_season[Champion] = TRUE () ) > 0, "#E8A800", "#7FA6CC" )
+
 EVALUATE
 ROW ( "Title odds, all teams", [Title Odds], "Favourite", [Predicted Champion], "Favourite odds", [Champion Title Odds] )

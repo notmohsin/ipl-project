@@ -92,7 +92,7 @@ TABLES = {"dim_season", "dim_phase", "dim_team", "dim_player", "dim_venue", "dim
           "dim_batting_position", "dim_wicket_kind", "fact_deliveries", "fact_appearances",
           "fact_team_innings", "fact_batting_innings", "fact_bowling_innings", "fact_fielding",
           "fact_reviews", "pred_2027", "pred_2027_path", "dim_opponent", "elo_season", "model_scorecard",
-          "dim_score_band"}
+          "dim_score_band", "match_factors", "team_season"}
 
 
 def title_objs(text, size=12):
@@ -496,66 +496,78 @@ def build() -> list[Page]:
     heat = lambda m: (m, *HEAT)                       # noqa: E731
     head = {"font": FONT_B, "size": 12, "color": NAVY}
 
-    # 1 Overview -------------------------------------------------------------------------
-    p = Page("p1_overview", "1 Overview",
-             "IPL scoring crept for 15 seasons, then jumped: run rate 8.5 → 9.9 since 2022",
-             "Every ball of every IPL match, 2008–2026 (1,243 matches, 295,732 deliveries). Super overs excluded. "
-             "Hover a season for its numbers.",
-             so_what="Scoring has changed faster since 2023 than in the previous 15 seasons combined. "
-                     "Plans built on pre-2023 par scores are out of date.", franchise=True)
+    summary = json.loads((ROOT / "data" / "export" / "model_extras_summary.json").read_text())
+    era_q = lambda e: flt_in(col("match_factors", "Era"), e)            # noqa: E731
+    boundary = [flt_in(col("match_factors", "Factor"), ["Higher boundary %"]), era_q(["All seasons"])]
+
+    # 1 The question ---------------------------------------------------------------------
+    p = Page("p1_overview", "1 The question",
+             "What makes a winning IPL team? Seven questions, one page each",
+             "Every ball of every IPL match, 2008–2026 (1,243 matches, 295,732 deliveries). Each page answers one "
+             "research question; together they answer the big one.",
+             so_what="Winners out-hit and out-bowl the other side per over. The toss and last season's table "
+                     "matter far less.",
+             franchise=False)
     kpis = [("Matches (balls)", "Matches"), ("Seasons", None), ("Total Runs", "Runs"), ("Sixes", None),
             ("Run Rate", "Runs per over"), ("Avg First Innings Total", "Avg 1st-innings total")]
     for i, (m, lab) in enumerate(kpis):
         p.card(X0 + i * 179, Y0, 169, 80, m, lab)
-    p.matrix(X0, Y0 + 92, 640, 532,
+    q = {"font": FONT_B, "size": 12, "color": BLUE}
+    a = {"size": 11, "color": NAVY}
+    pg = {"size": 9, "color": SLATE, "italic": True}
+    p.text(X0, Y0 + 92, 640, 532, [
+        [("The grand question: what makes a winning IPL team?", {"font": FONT_B, "size": 14, "color": NAVY})],
+        "",
+        [("Q1  How has the game changed?  ", q), ("pages 2–3", pg)],
+        [("Scoring broke its trend in 2023 (+22.7 runs a first innings by 2026), and the new runs come early.", a)],
+        [("Q2  What wins a single match?  ", q), ("page 4", pg)],
+        [("Out-hitting the opponent: the side with the higher boundary % wins 85% of matches.", a)],
+        [("Q3  Do the toss and the batting order decide it?  ", q), ("page 5", pg)],
+        [("No: toss winners win 51%, chasing sides 54%. The call after the toss matters a little more.", a)],
+        [("Q4  Does the ground change the plan?  ", q), ("page 6", pg)],
+        [("Yes: par runs from 173 (Chepauk) to 197 (Eden Gardens) since 2023.", a)],
+        [("Q5  What separates winning franchises over a season?  ", q), ("page 7", pg)],
+        [("The run-rate gap (scored minus conceded per over): it tracks win % (r = 0.76), and 16 of 19 champions "
+          "ranked first or second on it.", a)],
+        [("Q6  Which players deliver that gap?  ", q), ("page 8", pg)],
+        [("Fast top-order hitters and death bowlers: the death over costs 10.7, Bumrah's 7.1.", a)],
+        [("Q7  Can we predict the next champion?  ", q), ("pages 9–10", pg)],
+        [("Barely: since 2022 nothing beats a coin flip. 2027: RCB narrow favourites at 16.5%.", a)],
+    ], bg=WHITE)
+    p.card(X0 + 652, Y0 + 92, 412, 168, "Factor Win %", "Matches won by the side with the higher boundary %",
+           size=34, filters=boundary)
+    p.card(X0 + 652, Y0 + 274, 412, 168, "Champions With Top Gap",
+           "Champions who ranked 1st or 2nd on run-rate gap that season", size=34)
+    p.card(X0 + 652, Y0 + 456, 412, 168, "Toss Winner Win %", "Matches won by the toss winner (a coin flip)",
+           size=34, colour=SLATE)
+    pages.append(p)
+
+    # 2 Q1 Scoring depth ---------------------------------------------------------------------
+    p = Page("p2_scoring", "2 Q1 Scoring",
+             "Q1 · How has the game changed? Every over got dearer, the first overs most",
+             "Comparable first innings only (no-result, rain-rule and reduced-overs matches out). "
+             "Powerplay = overs 1–6, middle = 7–15, death = 16–20. Hover a season for its numbers.",
+             so_what="A 'good' total is a moving target; winners now need hitters from ball one.", franchise=True)
+    p.matrix(X0, Y0, 640, 624,
              "Runs per over, every season × every over. The colour climbs into the first overs: over 1 cost 6.1 in "
              "2023, 9.0 in 2026",
              rows=["dim_season.season_year"], columns=["dim_phase.Over"], values=[("Runs per Over", "Runs/over")],
-             gradient=heat("Runs per Over"), font=7.0,
+             gradient=heat("Runs per Over"), font=8.0,
              alt="Heatmap of run rate by season (rows) and over number (columns)")
-    p.chart("clusteredColumnChart", X0 + 652, Y0 + 92, 412, 256,
-            "First innings reaching 200: 15% (2018–22) → 52% (2026). Yellow = Impact Player seasons",
-            category="dim_season.season_year", y_=["200+ Innings %"], objects=gold_era,
-            vco=tooltip_ref())
-    p.chart("hundredPercentStackedColumnChart", X0 + 652, Y0 + 360, 412, 264,
-            "Where the runs come from: sixes were 21% of runs in 2008, 31% in 2026",
-            category="dim_season.season_year",
-            y_=[("Runs Run", "Run (1s, 2s, 3s)"), ("Runs from Fours", "Fours"), ("Runs from Sixes", "Sixes"),
-                ("Runs from Extras", "Extras")],
-            objects={**cat_axis, **legend_top,
-                     "dataPoint": measure_colours({"Runs Run": MIST, "Runs from Fours": BLUE,
-                                                   "Runs from Sixes": GOLD, "Runs from Extras": "#D5DEE8"})})
-    pages.append(p)
-
-    # 2 Scoring depth --------------------------------------------------------------------
-    p = Page("p2_scoring", "2 Scoring depth",
-             "The whole distribution moved: one first innings in five now passes 220",
-             "Comparable first innings only (no-result, rain-rule and reduced-overs matches out). "
-             "Powerplay = overs 1–6, middle = 7–15, death = 16–20.",
-             so_what="A 'good' total is a moving target. The extra runs come early: buy and pick top-order hitters "
-                     "for the powerplay.", franchise=True)
-    p.chart("clusteredColumnChart", X0, Y0, 526, 306,
-            "First-innings totals by band: 220+ went from 3% of innings (2018–22) to 20% (2023–26)",
+    p.chart("clusteredColumnChart", X0 + 652, Y0, 412, 306,
+            "First-innings totals by band: 220+ went from 3% (2018–22) to 20% (2023–26)",
             category="dim_score_band.Score Band", y_=["First Innings in Band %"], series="dim_season.era_group",
-            labels=True, objects={**legend_top, **era_fill},
+            labels=False, objects={**legend_top, **era_fill},
             alt="Histogram of first-innings totals by score band, one bar per era")
-    p.waterfall(X0 + 538, Y0, 526, 306,
-                "Bridge: 168 (2018–22) → 190 (2023–26) runs a first innings. Powerplay +9.6, middle +8.9, death +3.6",
+    p.waterfall(X0 + 652, Y0 + 318, 412, 306,
+                "Bridge 168 → 190 runs a first innings: powerplay +9.6, middle +8.9, death +3.6",
                 category="dim_season.era_group", breakdown="dim_phase.Phase", y_="First Innings Runs per Match",
                 filters=[yr18])
-    p.chart("clusteredColumnChart", X0, Y0 + 318, 526, 306,
-            "Per over, every phase rose; the powerplay most (+1.5), the death least (+0.8)",
-            category="dim_phase.Phase", y_=["Run Rate"], series="dim_season.era_group", labels=True,
-            objects={**legend_top, **era_fill})
-    p.chart("clusteredColumnChart", X0 + 538, Y0 + 318, 526, 306,
-            "Sixes per match: 14.4 (2022) → 19.3 (2026)",
-            category="dim_season.season_year", y_=["Sixes per Match"], objects={**gold_era, **cat_axis},
-            vco=tooltip_ref())
     pages.append(p)
 
-    # 3 Impact Player era ----------------------------------------------------------------
-    p = Page("p3_impact", "3 Impact Player era",
-             "Totals now run ~20 runs above the pre-2023 trend",
+    # 3 Q1 Impact Player era ----------------------------------------------------------------
+    p = Page("p3_impact", "3 Q1 Impact era",
+             "Q1 · A break, not a trend: totals now run ~20 runs above the pre-2023 line",
              "Dashed line: a straight line fitted to 2008–2022 average first-innings totals (LINESTX), projected "
              "forward. The gap is the Impact Player era's extra scoring.",
              so_what="The extra batter lets the top order attack without collapse risk. Value top-order strike "
@@ -592,40 +604,70 @@ def build() -> list[Page]:
               group="dim_team.Franchise", values="Impact Sub Appearances", filters=[yr23], members=FRANCHISES)
     pages.append(p)
 
-    # 4 Toss and chasing -----------------------------------------------------------------
-    p = Page("p4_toss", "4 Toss & chasing",
-             "The toss is a coin flip, and 200 is no longer a safe total",
+    # 4 Q2 What wins a match -----------------------------------------------------------------
+    p = Page("p4_winners", "4 Q2 What wins",
+             "Q2 · What wins a match? Out-hitting the other side: a higher boundary % wins 85%",
+             "Every full-length decided match (1,201): compare the winner with the loser on each factor. "
+             "50% = the factor tells you nothing; 100% = the side with the edge always wins.",
+             so_what="Build for boundaries at both ends: hit more, concede fewer. Sixes matter more since 2023.",
+             season=False)
+    p.chart("clusteredBarChart", X0, Y0, 640, 624,
+            "When a side had the edge on this factor, how often did it win? (blue 2008–22, yellow 2023–26)",
+            category="match_factors.Factor", y_=["Factor Win %"], series="match_factors.Era", labels=True,
+            filters=[era_q(["2008–22", "2023–26"])], sort=("match_factors.Factor", "Ascending"),
+            objects={**legend_top, **ref_line("y1", 0.5, "Coin flip", CORAL),
+                     "dataPoint": series_colors("match_factors.Era", {"2008–22": BLUE, "2023–26": GOLD})},
+            alt="Bar chart: share of matches won by the side with the edge on each factor, by era")
+    p.card(X0 + 652, Y0, 412, 150, "Factor Win %", "Matches won by the side with the higher boundary %",
+           size=34, filters=boundary)
+    p.text(X0 + 652, Y0 + 162, 412, 180, [
+        [("How to read it", {"font": FONT_B, "size": 12})],
+        "Batting factors (top) all sit far above 50%: whoever hits more boundaries, loses fewer wickets or "
+        "scores faster in a phase usually wins.",
+        "The toss and batting second (bottom) sit near 50%: they are luck, not strategy.",
+    ], bg=WHITE)
+    p.chart("clusteredColumnChart", X0 + 652, Y0 + 354, 412, 270,
+            "Since 2023 sixes matter more (66% → 72%), fours less (70% → 66%)",
+            category="match_factors.Factor", y_=["Factor Win %"], series="match_factors.Era", labels=True,
+            filters=[era_q(["2008–22", "2023–26"]), flt_in(col("match_factors", "Factor"), ["More sixes", "More fours"])],
+            objects={**legend_top, "dataPoint": series_colors("match_factors.Era", {"2008–22": BLUE, "2023–26": GOLD}),
+                     "valueAxis": [{"properties": {"start": lit(0.5), "end": lit(0.8)}}]})
+    pages.append(p)
+
+    # 5 Q3 Toss and chasing ------------------------------------------------------------------
+    p = Page("p4_toss", "5 Q3 Toss",
+             "Q3 · Do the toss and batting order decide it? No: the toss is a coin flip",
              "Toss winners win 51.4% of 1,234 decided matches (±2.8 points). Chasing won 54.2% overall, "
              "52.5% since 2023 (±5.8). Use the Help button for how to read the page.",
-             so_what="'Field first' is a habit, not an edge. And raise the target: 200–219 is now chased down "
-                     "2 times in 5.")
+             so_what="'Field first' is a habit with only a small edge. And raise the target: 200–219 is now "
+                     "chased down 2 times in 5.")
     p.chart("clusteredColumnChart", X0, Y0, 640, 306,
             "Chasing side's win % by first-innings total: chases of 200–219 won 16% (2018–22) and 40% (2023–26)",
             category="dim_score_band.Score Band", y_=["Chase Win % by Band"], series="dim_season.era_group",
             labels=True, filters=[yr18], objects={**legend_top, **era_fill, **ref_line("y1", 0.5, "50%")},
             alt="Chase success by first-innings score band, by era")
-    toss = p.chart("clusteredColumnChart", X0 + 652, Y0, 412, 306,
-                   "Toss winners win about half the time, season after season",
-                   category="dim_season.season_year", y_=["Toss Winner Win %"],
-                   objects={"dataPoint": [{"properties": {"fill": color_expr(STEEL)}}],
-                            **ref_line("y1", 0.5, "Coin flip (50%)")})
+    p.chart("clusteredColumnChart", X0 + 652, Y0, 412, 306,
+            "Toss winners win about half the time, season after season",
+            category="dim_season.season_year", y_=["Toss Winner Win %"],
+            objects={"dataPoint": [{"properties": {"fill": color_expr(STEEL)}}],
+                     **ref_line("y1", 0.5, "Coin flip (50%)")})
     p.chart("hundredPercentStackedColumnChart", X0, Y0 + 318, 640, 306,
             "The captain's call after winning the toss: field first 77% of the time since 2016",
             category="dim_season.season_year", y_=["Matches"], series="dim_match.toss_decision",
             objects={**cat_axis, **legend_top,
                      "dataPoint": series_colors("dim_match.toss_decision", {"field": BLUE, "bat": GOLD})})
-    p.add("keyDriversVisual", X0 + 652, Y0 + 318, 412, 306,
-          query={"Target": ["dim_match.chasing_won"],
-                 "ExplainBy": ["dim_match.toss_decision", "dim_season.era_group", "dim_match.stage"]},
-          objects={"keyDrivers": [{"properties": {"targetValue": lit(True)}}]},
-          title="AI check (Key influencers): toss call, era and stage do not significantly change chase success",
-          alt="Key influencers visual explaining whether the chasing team won")
+    p.chart("clusteredColumnChart", X0 + 652, Y0 + 318, 412, 306,
+            "Does the call matter? Toss winners who fielded won 54% (52% since 2023); who batted, 45%",
+            category="dim_match.toss_decision", y_=["Toss Winner Win %"], series="dim_season.era_group",
+            labels=True, objects={**legend_top, **era_fill, **ref_line("y1", 0.5, "50%", CORAL)},
+            alt="Toss winner's win % by the decision they made, by era")
     help_box = p.text(X0 + 652, Y0, 412, 306, [
         [("How to read this page", {"font": FONT_B, "size": 12})],
         "Top left: for each first-innings total, how often the side batting second won. The jump in the "
         "yellow bars is the Impact Player era making big totals chaseable.",
         "Top right: if winning the toss helped, bars would sit clearly above the dashed 50% line. They do not.",
-        "Bottom right: Power BI's AI visual tests which factors raise the chance that the chasing side wins.",
+        "Bottom right: what the toss winner then chose. Fielding first has won a little more often, but the "
+        "edge has shrunk to 52% since 2023.",
     ], bg=WHITE, border=GOLD)
     help_box["isHidden"] = True
     p.bookmarks = [("bm_help_on", "Help on", help_box["name"], False),
@@ -634,9 +676,9 @@ def build() -> list[Page]:
     p.bookmark_button(100, 512, 82, 34, "Hide help", "bm_help_off")
     pages.append(p)
 
-    # 5 Venues ---------------------------------------------------------------------------
-    p = Page("p5_venues", "5 Venues",
-             "Since 2023, par is 173 at Chepauk and 197 at Eden Gardens",
+    # 6 Q4 Venues ----------------------------------------------------------------------------
+    p = Page("p5_venues", "6 Q4 Venues",
+             "Q4 · Does the ground change the plan? Yes: par is 173 at Chepauk and 197 at Eden Gardens",
              "Bars: average first-innings total since 2023 (12+ matches). Scatter and heatmap: 20+ matches, all "
              "seasons in the slicer. Jaipur is the most chase-friendly ground (65.7%).",
              so_what="Set targets and team balance per ground: a 180 is above par in Chennai and below par "
@@ -659,37 +701,35 @@ def build() -> list[Page]:
              filters=[m20], gradient=heat("Run Rate"))
     pages.append(p)
 
-    # 6 Teams ----------------------------------------------------------------------------
-    p = Page("p6_teams", "6 Teams",
-             "5 titles each for CSK and MI; the rest of the table reshuffles every season",
-             "Win % excludes no-results. Right-click a franchise → Drill through → Team detail. "
-             "The head-to-head grid uses a second copy of the franchise list (dim_opponent) with TREATAS.",
-             so_what="Consistency wins titles: CSK and MI reached the playoffs in 12 and 11 seasons. "
-                     "GT (61% since 2022) show it can be bought fast.",
-             franchise=True)
-    team_cols = {"Chennai Super Kings": GOLD, "Mumbai Indians": BLUE}
-    others = {f: "#C5D3E3" for f in ["Delhi Capitals", "Gujarat Titans", "Kolkata Knight Riders",
-                                     "Lucknow Super Giants", "Punjab Kings", "Rajasthan Royals",
-                                     "Royal Challengers Bengaluru", "Sunrisers Hyderabad"]}
-    p.chart("ribbonChart", X0, Y0, CW, 306,
-            "Wins per season, ranked (the higher ribbon won more). CSK (yellow) and MI (blue) against the field",
-            category="dim_season.season_year", y_=["Wins"], series="dim_team.Franchise", filters=[active],
-            objects={**cat_axis, "legend": [{"properties": {"show": lit(False)}}],
-                     "dataPoint": series_colors("dim_team.Franchise", {**others, **team_cols})},
-            alt="Ribbon chart of wins per season for the ten current franchises")
-    p.matrix(X0, Y0 + 318, 640, 306,
-             "Head to head (8+ meetings): row team's win % against the column team. Blue = row team leads",
-             rows=["dim_team.short_code"], columns=["dim_opponent.Opponent Short"], values=["H2H Win %"],
-             filters=[active], gradient=("H2H Win %", *DIVERGE, 0.5),
-             alt="Head-to-head win percentage grid between current franchises")
-    p.treemap(X0 + 652, Y0 + 318, 412, 306, "19 titles: CSK 5, MI 5, KKR 3, RCB 2",
+    # 7 Q5 Teams -----------------------------------------------------------------------------
+    p = Page("p6_teams", "7 Q5 Teams",
+             "Q5 · What separates winning franchises? The run-rate gap",
+             "Run-rate gap = runs per over scored minus runs per over conceded, over a season. Win % excludes "
+             "no-results. Right-click a franchise in the grid → Drill through → Team detail.",
+             so_what="Neither batting nor bowling alone wins titles; the balance does.")
+    p.scatter(X0, Y0, 640, 306,
+              "Each dot is one franchise-season (166). Further right = bigger run-rate gap; yellow = champion",
+              details="team_season.Team Season", x_="Run Rate Gap", y_="Season Win %",
+              lines=[ref_line("x", 0.0, "No gap", SLATE), ref_line("y", 0.5, "50%", SLATE),
+                     {"categoryLabels": [{"properties": {"show": lit(False)}}],
+                      "dataPoint": [{"properties": {"fill": {"solid": {"color": {"expr": mea("Champion Colour")}}}},
+                                     "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}]}],
+              alt="Scatter of season win % against run-rate gap for every franchise-season, champions highlighted")
+    p.card(X0 + 652, Y0, 200, 150, "Gap Win Correlation", "Correlation: run-rate gap vs win %", size=30)
+    p.card(X0 + 864, Y0, 200, 150, "Champions With Top Gap", "Champions ranked 1st/2nd on gap", size=30)
+    p.treemap(X0 + 652, Y0 + 162, 412, 144, "19 titles: CSK 5, MI 5, KKR 3, RCB 2",
               group="dim_team.Franchise", values="Titles", filters=[flt_compare(mea("Titles"), 1, "0L")],
-              members=FRANCHISES, base=MIST, colours=team_cols)
+              members=FRANCHISES, base=MIST, colours={"Chennai Super Kings": GOLD, "Mumbai Indians": BLUE})
+    p.matrix(X0, Y0 + 318, CW, 306,
+             "Win % by franchise and season, best overall at the top (blue = winning season, coral = losing)",
+             rows=["dim_team.Franchise"], columns=["dim_season.season_year"], values=["Win %"],
+             filters=[active], gradient=("Win %", *DIVERGE, 0.5), sort=("Win %", "Descending"), font=8.0,
+             alt="Heatmap of win percentage by franchise and season")
     pages.append(p)
 
     # 7 Players --------------------------------------------------------------------------
-    p = Page("p7_players", "7 Players",
-             "Since 2023 the death over costs 10.7; Bumrah's costs 7.1",
+    p = Page("p7_players", "8 Q6 Players",
+             "Q6 · Which players deliver it? Fast top-order hitters and death bowlers",
              "All panels: 2023–26 unless the slicer says otherwise. Right-click a player → Drill through → "
              "Player profile.",
              so_what="A bowler who saves ~3.5 runs an over at the death is worth ~7 runs a match: "
@@ -716,46 +756,10 @@ def build() -> list[Page]:
                          "dim_player.player_name"], filters=[yr23])
     pages.append(p)
 
-    # 8 Data & model ---------------------------------------------------------------------
-    p = Page("p8_data", "8 Data & model",
-             "Where the numbers come from, and what was left out",
-             "Source: Cricsheet (cricsheet.org), ODC-By licence. 1,243 matches, 2008–2026, downloaded 25 Nov 2026.")
-    for i, (m, lab) in enumerate([("No-Result Matches", "No result"), ("DLS Matches", "Rain rule (DLS)"),
-                                  ("Reduced-Overs Matches", "Reduced overs"), ("Tied Matches", "Tied"),
-                                  ("Super Over Matches", "Super over")]):
-        p.card(X0 + i * 215, Y0, 205, 84, m, lab)
-    p.text(X0, Y0 + 96, 526, 528, [
-        [("The pipeline, in four steps", head)],
-        "1. Cricsheet JSON: one nested file per match (match → innings → overs → deliveries → wickets).",
-        "2. Python flattens it into tables, gives every player a registry ID and flags each ball "
-        "(legal, four, six, dot, bowler wicket). 22 automated tests check it against real scorecards.",
-        "3. Power Query cleans: franchise renames (19 names → 15 franchises), venue renames (41 → 36 grounds), "
-        "season year from the first match date, phases, the 'League' stage label.",
-        "4. Star schema: fact_deliveries (one row per ball) with role-playing dimensions for team and player; "
-        "inactive relationships switched on with USERELATIONSHIP. Two disconnected tables (score bands, "
-        "opponents) are read inside measures.",
-        "",
-        [("What was excluded, and where", head)],
-        "Nothing was deleted. Super overs are left out of rates; no-results out of win and toss figures; "
-        "DLS and reduced-overs matches out of totals. Each is a flag filtered inside the measure.",
-        "",
-        [("Checked", head)],
-        "Every measure was compared with independent pandas numbers in a notebook check.",
-    ], bg=WHITE)
-    p.chart("clusteredColumnChart", X0 + 538, Y0 + 96, 526, 300,
-            "Matches by calendar month: April–May, except 2020 (Sep–Nov, in the UAE)",
-            category="dim_date.Month", y_=["Matches"], labels=True,
-            objects={"dataPoint": [{"properties": {"fill": color_expr(BLUE)}}]})
-    p.treemap(X0 + 538, Y0 + 408, 526, 216, "How batters were dismissed (all seasons)",
-              group="dim_wicket_kind.wicket_kind", values="Dismissals", members=WICKET_KINDS,
-              colours={"caught": BLUE, "bowled": GOLD})
-    pages.append(p)
-
     # 9 Power rankings -------------------------------------------------------------------
-    summary = json.loads((ROOT / "data" / "export" / "model_extras_summary.json").read_text())
     test = summary["test_2022_2026"]
-    p = Page("p9_power", "9 Power rankings",
-             "No team stays on top, and since 2022 nothing beats a coin flip at picking winners",
+    p = Page("p9_power", "9 Q7 Rankings",
+             "Q7 · Can we predict winners? Since 2022 nothing beats a coin flip",
              f"Elo ratings: every team starts at 1500 and gains or loses points after each match (K = {summary['k']}, "
              f"tuned on 2009–21). Tested on 2022–26 ({test['matches']} matches) it picked "
              f"{test['accuracy']:.1%} of winners.",
@@ -786,8 +790,8 @@ def build() -> list[Page]:
 
     # 10 Forecast 2027 -------------------------------------------------------------------
     fav = summary["favourite"]
-    p = Page("p10_forecast", "10 Forecast 2027",
-             f"IPL 2027: RCB are narrow favourites ({fav['Title %']:.1%}), but the title is anyone's",
+    p = Page("p10_forecast", "10 Q7 Forecast 2027",
+             f"Q7 · Who wins IPL 2027? RCB are narrow favourites ({fav['Title %']:.1%}), but it is open",
              "20,000 simulated seasons on the 2026 fixtures from end-of-2026 Elo ratings. "
              "Results only: no squads, auctions or injuries.",
              so_what="The favourite wins only about one simulated season in six. Distrust any confident IPL "
@@ -820,6 +824,41 @@ def build() -> list[Page]:
     ], bg=WHITE)
     p.no_filter(a, [bars, grid, champ, odds])
     p.no_filter(b, [bars, grid, champ, odds])
+    pages.append(p)
+
+    # 8 Data & model ---------------------------------------------------------------------
+    p = Page("p8_data", "11 Data & model",
+             "Where the numbers come from, and what was left out",
+             "Source: Cricsheet (cricsheet.org), ODC-By licence. 1,243 matches, 2008–2026, downloaded 25 Nov 2026.")
+    for i, (m, lab) in enumerate([("No-Result Matches", "No result"), ("DLS Matches", "Rain rule (DLS)"),
+                                  ("Reduced-Overs Matches", "Reduced overs"), ("Tied Matches", "Tied"),
+                                  ("Super Over Matches", "Super over")]):
+        p.card(X0 + i * 215, Y0, 205, 84, m, lab)
+    p.text(X0, Y0 + 96, 526, 528, [
+        [("The pipeline, in four steps", head)],
+        "1. Cricsheet JSON: one nested file per match (match → innings → overs → deliveries → wickets).",
+        "2. Python flattens it into tables, gives every player a registry ID and flags each ball "
+        "(legal, four, six, dot, bowler wicket). 22 automated tests check it against real scorecards.",
+        "3. Power Query cleans: franchise renames (19 names → 15 franchises), venue renames (41 → 36 grounds), "
+        "season year from the first match date, phases, the 'League' stage label.",
+        "4. Star schema: fact_deliveries (one row per ball) with role-playing dimensions for team and player; "
+        "inactive relationships switched on with USERELATIONSHIP. Two disconnected tables (score bands, "
+        "opponents) are read inside measures.",
+        "",
+        [("What was excluded, and where", head)],
+        "Nothing was deleted. Super overs are left out of rates; no-results out of win and toss figures; "
+        "DLS and reduced-overs matches out of totals. Each is a flag filtered inside the measure.",
+        "",
+        [("Checked", head)],
+        "Every measure was compared with independent pandas numbers in a notebook check.",
+    ], bg=WHITE)
+    p.chart("clusteredColumnChart", X0 + 538, Y0 + 96, 526, 300,
+            "Matches by calendar month: April–May, except 2020 (Sep–Nov, in the UAE)",
+            category="dim_date.Month", y_=["Matches"], labels=True,
+            objects={"dataPoint": [{"properties": {"fill": color_expr(BLUE)}}]})
+    p.treemap(X0 + 538, Y0 + 408, 526, 216, "How batters were dismissed (all seasons)",
+              group="dim_wicket_kind.wicket_kind", values="Dismissals", members=WICKET_KINDS,
+              colours={"caught": BLUE, "bowled": GOLD})
     pages.append(p)
 
     # Team detail (drill-through, hidden) ---------------------------------------------------

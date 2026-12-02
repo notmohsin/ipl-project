@@ -583,6 +583,42 @@ table _Measures
 		displayFolder: Forecast
 		lineageTag: d377a8cb-8e1b-55b3-b4e2-2261465960b1
 
+	measure 'Factor Win %' = AVERAGE ( match_factors[Win % With Edge] )
+		formatString: 0.0%
+		displayFolder: Winning
+		lineageTag: f407dc90-83de-5873-9561-fa3e89ed83b5
+
+	measure 'Run Rate Gap' = AVERAGE ( team_season[Run Rate Gap] )
+		formatString: +0.00;-0.00;0.00
+		displayFolder: Winning
+		lineageTag: 9afd141f-02fe-5cec-8d6b-0d7bd4216510
+
+	measure 'Season Win %' = AVERAGE ( team_season[Season Win %] )
+		formatString: 0.0%
+		displayFolder: Winning
+		lineageTag: e7305b86-5df5-5e82-92cc-8d58b4f6b7f7
+
+	measure 'Gap Win Correlation' =
+			VAR mx = AVERAGE ( team_season[Run Rate Gap] )
+			        VAR my = AVERAGE ( team_season[Season Win %] )
+			        VAR cov = SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) * ( team_season[Season Win %] - my ) )
+			        VAR sx = SQRT ( SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) ^ 2 ) )
+			        VAR sy = SQRT ( SUMX ( team_season, ( team_season[Season Win %] - my ) ^ 2 ) )
+			        RETURN DIVIDE ( cov, sx * sy )
+		formatString: 0.00
+		displayFolder: Winning
+		lineageTag: 507b387e-45cc-5c51-bdfb-279550e2c2e3
+
+	measure 'Champions With Top Gap' =
+			FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () && team_season[Gap Rank] <= 2 ) ), "0" )
+			            & " of " & FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () ) ), "0" )
+		displayFolder: Winning
+		lineageTag: b6b14539-a933-5bc4-ad7b-46986ad468eb
+
+	measure 'Champion Colour' = IF ( CALCULATE ( COUNTROWS ( team_season ), team_season[Champion] = TRUE () ) > 0, "#E8A800", "#7FA6CC" )
+		displayFolder: Winning
+		lineageTag: 6863ef0c-43d0-58fd-92ea-128f030570d7
+
 	column measure_home
 		dataType: int64
 		isHidden

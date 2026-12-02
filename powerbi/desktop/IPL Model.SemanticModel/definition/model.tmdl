@@ -6,7 +6,7 @@ model Model
 		legacyRedirects
 		returnErrorValuesAsNull
 
-annotation PBI_QueryOrder = ["DataFolder", "map_franchise", "map_venue", "pq_team_innings", "dim_player", "dim_wicket_kind", "dim_batting_position", "fact_deliveries", "fact_team_innings", "fact_batting_innings", "fact_bowling_innings", "fact_appearances", "fact_fielding", "fact_reviews", "dim_team", "dim_venue", "dim_match", "dim_season", "dim_phase", "dim_date", "pred_2027", "pred_2027_path", "dim_opponent", "elo_season", "model_scorecard", "dim_score_band", "_Measures"]
+annotation PBI_QueryOrder = ["DataFolder", "map_franchise", "map_venue", "pq_team_innings", "dim_player", "dim_wicket_kind", "dim_batting_position", "fact_deliveries", "fact_team_innings", "fact_batting_innings", "fact_bowling_innings", "fact_appearances", "fact_fielding", "fact_reviews", "dim_team", "dim_venue", "dim_match", "dim_season", "dim_phase", "dim_date", "pred_2027", "pred_2027_path", "dim_opponent", "elo_season", "model_scorecard", "dim_score_band", "match_factors", "team_season", "_Measures"]
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
@@ -32,5 +32,7 @@ ref table dim_opponent
 ref table elo_season
 ref table model_scorecard
 ref table dim_score_band
+ref table match_factors
+ref table team_season
 ref table _Measures
 

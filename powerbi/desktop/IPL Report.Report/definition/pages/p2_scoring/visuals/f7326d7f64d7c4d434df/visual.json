@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Comparable first innings only (no-result, rain-rule and reduced-overs matches out). Powerplay = overs 1–6, middle = 7–15, death = 16–20.",
+                    "value": "Comparable first innings only (no-result, rain-rule and reduced-overs matches out). Powerplay = overs 1–6, middle = 7–15, death = 16–20. Hover a season for its numbers.",
                     "textStyle": {
                       "fontFamily": "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif",
                       "fontSize": "10pt",

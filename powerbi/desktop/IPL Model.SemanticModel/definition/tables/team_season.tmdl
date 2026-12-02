@@ -1,0 +1,103 @@
+table team_season
+	lineageTag: 9320fee3-b1e0-5961-8951-15e087f3a510
+
+	column Franchise
+		dataType: string
+		lineageTag: 6b6e8c72-26ea-5ef9-b4a7-7c3aa8705947
+		summarizeBy: none
+		sourceColumn: Franchise
+
+		annotation SummarizationSetBy = Automatic
+
+	column season_year
+		dataType: int64
+		lineageTag: e6d4b15f-1ebd-5fdd-8149-9b0ecc7c8ee1
+		summarizeBy: sum
+		sourceColumn: season_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Run Rate For'
+		dataType: double
+		lineageTag: 82be3864-09e8-53ec-a1b0-d21c2ace509e
+		summarizeBy: sum
+		sourceColumn: Run Rate For
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Run Rate Against'
+		dataType: double
+		lineageTag: 0ab92b53-60b5-52a8-b527-8d61a8454a33
+		summarizeBy: sum
+		sourceColumn: Run Rate Against
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Run Rate Gap'
+		dataType: double
+		lineageTag: e3affc11-b01b-5dc5-bfd5-d542df69fcd8
+		summarizeBy: sum
+		sourceColumn: Run Rate Gap
+
+		annotation SummarizationSetBy = Automatic
+
+	column Matches
+		dataType: int64
+		lineageTag: 67c4466f-69bc-5897-9974-79c836574298
+		summarizeBy: sum
+		sourceColumn: Matches
+
+		annotation SummarizationSetBy = Automatic
+
+	column Wins
+		dataType: int64
+		lineageTag: c136f685-b351-5835-8476-fbf65aedfb0d
+		summarizeBy: sum
+		sourceColumn: Wins
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Season Win %'
+		dataType: double
+		lineageTag: e3281624-8db8-54df-bb84-598d382e9782
+		summarizeBy: sum
+		sourceColumn: Season Win %
+
+		annotation SummarizationSetBy = Automatic
+
+	column Champion
+		dataType: boolean
+		lineageTag: 112e194a-973e-56d9-a547-89f32b9a152f
+		summarizeBy: none
+		sourceColumn: Champion
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Team Season'
+		dataType: string
+		lineageTag: 1bbec569-191d-5d69-b333-e99d6a6ecccb
+		summarizeBy: none
+		sourceColumn: Team Season
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Gap Rank'
+		dataType: int64
+		lineageTag: e87b126f-4a30-5361-acd0-eb44a3fe8b98
+		summarizeBy: sum
+		sourceColumn: Gap Rank
+
+		annotation SummarizationSetBy = Automatic
+
+	partition team_season = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+				    Sheet = Source{[Item="team_season",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Franchise", type text}, {"season_year", Int64.Type}, {"Run Rate For", type number}, {"Run Rate Against", type number}, {"Run Rate Gap", type number}, {"Matches", Int64.Type}, {"Wins", Int64.Type}, {"Season Win %", type number}, {"Champion", type logical}, {"Team Season", type text}, {"Gap Rank", Int64.Type}})
+				in
+				    #"Set types"
+
+	annotation PBI_ResultType = Table

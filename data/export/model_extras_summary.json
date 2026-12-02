@@ -25,5 +25,8 @@
     "Franchise": "Royal Challengers Bengaluru",
     "Title %": 0.165,
     "Playoffs %": 0.5319
-  }
+  },
+  "gap_win_corr": 0.76,
+  "champions_gap_top2": 16,
+  "champions": 19
 }

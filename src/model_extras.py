@@ -250,6 +250,87 @@ def scorecard(m: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
                                        "CI Low", "CI High"])
 
 
+# ----------------------------------------------------------------------------- what wins matches and seasons
+def match_factors() -> pd.DataFrame:
+    """For each decided, full-length match: did the side that was better on X win? (winner vs loser)."""
+    m = load_matches()
+    ok = m[~m.is_no_result & ~m.is_dls & ~m.is_reduced & m.winner_id.notna()]
+    d = pd.read_parquet(PQ / "fact_deliveries.parquet")
+    d = d[~d.is_super_over & d.match_id.isin(ok.match_id)]
+    d = d.merge(pd.read_parquet(PQ / "dim_phase.parquet")[["over_no", "Phase"]], on="over_no")
+    g = d.groupby(["match_id", "batting_team_id"])
+    t = pd.DataFrame({"sixes": g.is_six.sum(), "fours": g.is_four.sum(), "dots": g.is_dot.sum(),
+                      "balls": g.is_legal.sum(), "bnd": g.is_six.sum() + g.is_four.sum()})
+    for ph in ("Powerplay", "Middle", "Death"):
+        gp = d[d.Phase == ph].groupby(["match_id", "batting_team_id"])
+        t[ph + "_rr"] = gp.runs_total.sum() / gp.is_legal.sum() * 6
+        t[ph + "_wk"] = gp.is_dismissal.sum()
+    t["dot_pct"], t["bnd_pct"] = t.dots / t.balls, t.bnd / t.balls
+    t = t.reset_index().merge(ok[["match_id", "winner_id", "season_year"]], on="match_id")
+    w = t[t.batting_team_id == t.winner_id].set_index("match_id")
+    lo = t[t.batting_team_id != t.winner_id].set_index("match_id")
+    both = w.index.intersection(lo.index)
+    w, lo = w.loc[both], lo.loc[both]
+    spec = [("Higher boundary %", "bnd_pct", True, "Batting"),
+            ("Fewer middle-overs wickets", "Middle_wk", False, "Batting"),
+            ("Higher middle-overs run rate", "Middle_rr", True, "Batting"),
+            ("Higher death-overs run rate", "Death_rr", True, "Batting"),
+            ("Fewer powerplay wickets", "Powerplay_wk", False, "Batting"),
+            ("Lower dot-ball %", "dot_pct", False, "Batting"),
+            ("More fours", "fours", True, "Batting"),
+            ("More sixes", "sixes", True, "Batting"),
+            ("Higher powerplay run rate", "Powerplay_rr", True, "Batting")]
+    rows = []
+    for order, (name, c, higher, grp) in enumerate(spec, 1):
+        a, b = w[c], lo[c]
+        valid = (a != b) & a.notna() & b.notna()
+        good = (a > b) if higher else (a < b)
+        for era, mask in (("All seasons", valid), ("2008–22", valid & (w.season_year <= 2022)),
+                          ("2023–26", valid & (w.season_year >= 2023))):
+            rows.append((name, order, grp, era, round(float(good[mask].mean()), 4), int(mask.sum())))
+    # the "luck" factors, same matches
+    okm = ok[ok.match_id.isin(both)]
+    for order, (name, hit) in enumerate((("Won the toss", okm.toss_winner_id == okm.winner_id),
+                                         ("Batted second (chased)", okm.chase_team_id == okm.winner_id)),
+                                        len(spec) + 1):
+        for era, mask in (("All seasons", okm.season_year > 0), ("2008–22", okm.season_year <= 2022),
+                          ("2023–26", okm.season_year >= 2023)):
+            rows.append((name, order, "Toss & order", era, round(float(hit[mask].mean()), 4), int(mask.sum())))
+    return pd.DataFrame(rows, columns=["Factor", "Factor Order", "Factor Group", "Era", "Win % With Edge",
+                                       "Matches"])
+
+
+def team_seasons() -> pd.DataFrame:
+    """One row per franchise-season: run rate scored and conceded, the gap, win %, champion flag."""
+    m = load_matches()
+    fr = pd.read_parquet(PQ / "dim_team.parquet")
+    short = fr.drop_duplicates("Franchise").set_index("Franchise").short_code
+    fr = fr.set_index("team_id").Franchise
+    d = pd.read_parquet(PQ / "fact_deliveries.parquet")
+    d = d[~d.is_super_over].merge(m[["match_id", "season_year"]], on="match_id")
+    d["fb"], d["fw_"] = d.batting_team_id.map(fr), d.bowling_team_id.map(fr)
+    bat = d.groupby(["season_year", "fb"]).agg(r=("runs_total", "sum"), b=("is_legal", "sum"))
+    bowl = d.groupby(["season_year", "fw_"]).agg(rc=("runs_total", "sum"), bc=("is_legal", "sum"))
+    ts = bat.join(bowl.rename_axis(["season_year", "fb"]))
+    dm = m[~m.is_no_result]
+    played = pd.concat([dm[["season_year", "f1"]].rename(columns={"f1": "fb"}),
+                        dm[["season_year", "f2"]].rename(columns={"f2": "fb"})]).value_counts()
+    wins = dm[["season_year", "fw"]].rename(columns={"fw": "fb"}).value_counts()
+    champs = set(map(tuple, m[m.stage == "Final"][["season_year", "fw"]].to_numpy()))
+    out = pd.DataFrame({
+        "Franchise": ts.index.get_level_values(1), "season_year": ts.index.get_level_values(0).astype(int),
+        "Run Rate For": (ts.r / ts.b * 6).round(3).values, "Run Rate Against": (ts.rc / ts.bc * 6).round(3).values})
+    out["Run Rate Gap"] = (out["Run Rate For"] - out["Run Rate Against"]).round(3)
+    key = list(zip(out.season_year, out.Franchise))
+    out["Matches"] = [int(played.get(k, 0)) for k in key]
+    out["Wins"] = [int(wins.get(k, 0)) for k in key]
+    out["Season Win %"] = (out.Wins / out.Matches).round(4)
+    out["Champion"] = [k in champs for k in key]
+    out["Team Season"] = [f"{short.get(f, f)} {y}" for y, f in key]
+    out["Gap Rank"] = out.groupby("season_year")["Run Rate Gap"].rank(ascending=False, method="min").astype(int)
+    return out
+
+
 # ----------------------------------------------------------------------------- tables
 def build():
     m = load_matches()
@@ -296,6 +377,8 @@ def build():
     elo_season["Active 2027"] = elo_season.Franchise.isin(active)
 
     card = scorecard(m, p)
+    factors = match_factors()
+    seasons = team_seasons()
 
     band = pd.DataFrame({"Score Band": ["<140", "140–159", "160–179", "180–199", "200–219", "220+"],
                          "Band Order": range(1, 7),
@@ -303,10 +386,14 @@ def build():
                          "Band Max": [140, 160, 180, 200, 220, 999]})
 
     tables = {"pred_2027": pred, "pred_2027_path": path, "dim_opponent": opp, "elo_season": elo_season,
-              "model_scorecard": card, "dim_score_band": band}
+              "model_scorecard": card, "dim_score_band": band,
+              "match_factors": factors, "team_season": seasons}
     summary = {"k": k, "regress": regress, "sigma": round(sigma, 1), "n_sims": N_SIMS, "seed": SEED,
                "train_2009_2021": train, "test_2022_2026": test, "coin_flip": coin,
-               "favourite": pred.iloc[0][["Franchise", "Title %", "Playoffs %"]].to_dict()}
+               "favourite": pred.iloc[0][["Franchise", "Title %", "Playoffs %"]].to_dict(),
+               "gap_win_corr": round(float(seasons[["Run Rate Gap", "Season Win %"]].corr().iloc[0, 1]), 3),
+               "champions_gap_top2": int((seasons[seasons.Champion]["Gap Rank"] <= 2).sum()),
+               "champions": int(seasons.Champion.sum())}
     return tables, summary
 
 
