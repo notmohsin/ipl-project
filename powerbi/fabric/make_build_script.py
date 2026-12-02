@@ -40,7 +40,7 @@ FORMATS = {
     "Selected Player": None, "Selected Franchise": None,
     # measures_story.dax
     "First Innings in Band %": PCT, "Chase Win % by Band": PCT, "First Innings Runs per Match": ONE,
-    "Six Run Share": PCT, "League Strike Rate": ONE, "League Batting Average": ONE,
+    "Six Run Share": PCT, "Runs per Over": ONE, "League Strike Rate": ONE, "League Batting Average": ONE,
     "League Avg First Innings": ONE, "H2H Win %": PCT, "Title Odds": PCT, "Final Odds": PCT,
     "Playoff Odds": PCT, "Expected Wins 2027": ONE, "Rating 2027": "0", "Predicted Champion": None,
     "Champion Title Odds": PCT, "Forecast Colour": None, "Stage Probability": PCT, "Path Title": None,

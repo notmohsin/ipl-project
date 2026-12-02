@@ -1,42 +1,44 @@
 {
-  "name": "IPL Cream",
+  "name": "IPL Sky & Yellow",
   "dataColors": [
-    "#A57A1C",
-    "#2F6DB5",
-    "#B23A48",
-    "#2A9D8F",
-    "#8A4FA3",
-    "#5E7D2E"
+    "#2B5C8F",
+    "#E8A800",
+    "#4C9BE8",
+    "#A7BBD1",
+    "#14325C",
+    "#D1495B",
+    "#17A398",
+    "#7B5EA7"
   ],
-  "background": "#FBF8F1",
-  "foreground": "#14130F",
-  "tableAccent": "#A57A1C",
-  "good": "#2F6DB5",
-  "neutral": "#A57A1C",
-  "bad": "#B23A48",
-  "maximum": "#2F6DB5",
-  "center": "#EFEAE0",
-  "minimum": "#B23A48",
+  "background": "#FFFFFF",
+  "foreground": "#0B2545",
+  "tableAccent": "#E8A800",
+  "good": "#2B5C8F",
+  "neutral": "#E8A800",
+  "bad": "#D1495B",
+  "maximum": "#14325C",
+  "center": "#F2F5F9",
+  "minimum": "#D1495B",
   "textClasses": {
     "callout": {
-      "fontSize": 28,
-      "fontFace": "Georgia",
-      "color": "#14130F"
+      "fontSize": 26,
+      "fontFace": "Segoe UI Bold",
+      "color": "#0B2545"
     },
     "title": {
       "fontSize": 12,
-      "fontFace": "Georgia",
-      "color": "#14130F"
+      "fontFace": "Segoe UI Semibold",
+      "color": "#0B2545"
     },
     "header": {
       "fontSize": 12,
-      "fontFace": "Georgia",
-      "color": "#14130F"
+      "fontFace": "Segoe UI Semibold",
+      "color": "#0B2545"
     },
     "label": {
       "fontSize": 9,
       "fontFace": "Segoe UI",
-      "color": "#5F5A4E"
+      "color": "#4A5D78"
     }
   },
   "visualStyles": {
@@ -47,7 +49,7 @@
             "show": true,
             "color": {
               "solid": {
-                "color": "#FBF8F1"
+                "color": "#FFFFFF"
               }
             },
             "transparency": 0
@@ -55,25 +57,58 @@
         ],
         "border": [
           {
-            "show": false
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#C9DCEF"
+              }
+            },
+            "radius": 10,
+            "width": 1
           }
         ],
         "dropShadow": [
           {
-            "show": false
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#0B2545"
+              }
+            },
+            "position": "Outer",
+            "preset": "Custom",
+            "shadowSpread": 0,
+            "shadowBlur": 8,
+            "angle": 90,
+            "shadowDistance": 2,
+            "transparency": 88
+          }
+        ],
+        "padding": [
+          {
+            "top": 8,
+            "bottom": 8,
+            "left": 10,
+            "right": 10
           }
         ],
         "title": [
           {
             "show": true,
-            "fontFamily": "Georgia",
+            "fontFamily": "Segoe UI Semibold",
             "fontSize": 12,
             "fontColor": {
               "solid": {
-                "color": "#14130F"
+                "color": "#0B2545"
               }
             },
-            "alignment": "left"
+            "alignment": "left",
+            "titleWrap": true
+          }
+        ],
+        "subTitle": [
+          {
+            "show": false
           }
         ],
         "valueAxis": [
@@ -81,14 +116,52 @@
             "gridlineShow": true,
             "gridlineColor": {
               "solid": {
-                "color": "#E6DFCD"
+                "color": "#E4ECF5"
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": "#4A5D78"
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": "#4A5D78"
               }
             }
           }
         ],
         "categoryAxis": [
           {
-            "gridlineShow": false
+            "gridlineShow": false,
+            "labelColor": {
+              "solid": {
+                "color": "#4A5D78"
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": "#4A5D78"
+              }
+            }
+          }
+        ],
+        "legend": [
+          {
+            "labelColor": {
+              "solid": {
+                "color": "#4A5D78"
+              }
+            }
+          }
+        ],
+        "labels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#0B2545"
+              }
+            }
           }
         ]
       }
@@ -99,7 +172,7 @@
           {
             "color": {
               "solid": {
-                "color": "#F5F0E3"
+                "color": "#E3EFFA"
               }
             },
             "transparency": 0
@@ -109,10 +182,67 @@
           {
             "color": {
               "solid": {
-                "color": "#F5F0E3"
+                "color": "#E3EFFA"
               }
             },
             "transparency": 0
+          }
+        ]
+      }
+    },
+    "textbox": {
+      "*": {
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "background": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "pageNavigator": {
+      "*": {
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "background": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "actionButton": {
+      "*": {
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "background": [
+          {
+            "show": false
           }
         ]
       }

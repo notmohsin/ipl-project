@@ -46,7 +46,7 @@ DEFINE
                 "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
             )
         VAR inband = FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi )
-        RETURN DIVIDE ( COUNTROWS ( FILTER ( inband, dim_match[winner_id] = dim_match[chase_team_id] ) ), COUNTROWS ( inband ) )
+        RETURN DIVIDE ( COUNTROWS ( FILTER ( inband, dim_match[winner_id] = dim_match[chase_team_id] ) ) + 0, COUNTROWS ( inband ) )   // + 0: none won = 0%, not blank
 
     // Average first-innings runs per match, written so the three phases ADD UP to the full total:
     // divide by every comparable match, not only the matches with balls in that phase.
@@ -70,6 +70,9 @@ DEFINE
         CALCULATE ( SUM ( fact_deliveries[runs_extras] ), fact_deliveries[is_super_over] = FALSE () )
     MEASURE '_Measures'[Runs Run] = [Total Runs] - [Runs from Sixes] - [Runs from Fours] - [Runs from Extras]
     MEASURE '_Measures'[Six Run Share] = DIVIDE ( [Runs from Sixes], [Total Runs] )
+
+    // Run rate shown to one decimal: the 380-cell season x over heatmap. Format: 0.0.
+    MEASURE '_Measures'[Runs per Over] = [Run Rate]
 
     // The same figure with the player filter removed: the league line on the batter scatter.
     MEASURE '_Measures'[League Strike Rate] = CALCULATE ( [Strike Rate], REMOVEFILTERS ( dim_player ) )

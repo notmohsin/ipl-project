@@ -9,6 +9,8 @@
     "p6_teams",
     "p7_players",
     "p8_data",
+    "p9_power",
+    "p10_forecast",
     "dt_team",
     "dt_player",
     "tt_season"

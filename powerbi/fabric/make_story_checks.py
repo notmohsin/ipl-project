@@ -1,0 +1,140 @@
+"""Generate powerbi/fabric/story_checks_cell.py: check the new (story + forecast) measures in Fabric
+against values computed here, independently, in pandas.
+
+    .venv/bin/python powerbi/fabric/make_story_checks.py
+
+Also writes the expected values to docs/reference_numbers_story.md.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+PQ = ROOT / "data" / "export" / "web" / "parquet"
+OUT = ROOT / "powerbi" / "fabric" / "story_checks_cell.py"
+DOC = ROOT / "docs" / "reference_numbers_story.md"
+
+
+def expected():
+    m = pd.read_parquet(PQ / "dim_match.parquet").merge(
+        pd.read_parquet(PQ / "dim_season.parquet")[["season_label", "season_year", "era_group"]], on="season_label")
+    d = pd.read_parquet(PQ / "fact_deliveries.parquet")
+    d = d[~d.is_super_over]
+    ph = pd.read_parquet(PQ / "dim_phase.parquet")[["over_no", "Phase"]]
+    fr = pd.read_parquet(PQ / "dim_team.parquet").set_index("team_id")
+    fi = d[d.innings_no == 1].groupby("match_id").runs_total.sum().rename("fi")
+    m = m.join(fi, on="match_id")
+    v = m[~m.is_no_result & ~m.is_dls & ~m.is_reduced & m.fi.notna()].copy()
+    band = pd.read_parquet(PQ / "dim_score_band.parquet")
+    v["band"] = pd.cut(v.fi, [0, 140, 160, 180, 200, 220, 999], labels=band["Score Band"].tolist(), right=False)
+    v["cw"] = v.winner_id == v.chase_team_id
+    checks = []
+
+    rows = []
+    for (b, e), g in v.groupby(["band", "era_group"], observed=True):
+        rows.append((str(b), e, round(len(g) / (v.era_group == e).sum(), 4), round(g.cw.mean(), 4)))
+    checks.append(("Score bands by era: share and chase win %",
+                   """EVALUATE SUMMARIZECOLUMNS(dim_score_band[Score Band], dim_season[era_group],
+"a", ROUND([First Innings in Band %], 4), "b", ROUND([Chase Win % by Band], 4))""",
+                   [list(r) for r in rows]))
+
+    dd = d[(d.innings_no == 1) & d.match_id.isin(v.match_id)].merge(ph, on="over_no")
+    pp = dd.groupby(["match_id", "Phase"]).runs_total.sum().unstack(fill_value=0).join(v.set_index("match_id").era_group)
+    br = pp.groupby("era_group").mean()
+    rows = [[e, p, round(br.loc[e, p], 1)] for e in br.index for p in ("Powerplay", "Middle", "Death")]
+    checks.append(("Waterfall: first-innings runs per match by era and phase",
+                   """EVALUATE SUMMARIZECOLUMNS(dim_season[era_group], dim_phase[Phase],
+"r", ROUND([First Innings Runs per Match], 1))""", rows))
+
+    dm = d.merge(m[["match_id", "season_year"]], on="match_id")
+    g = dm.groupby("season_year")
+    six = (6 * g.is_six.sum() / g.runs_total.sum()).round(4)
+    checks.append(("Six share of runs by season",
+                   """EVALUATE SUMMARIZECOLUMNS(dim_season[season_year], "s", ROUND([Six Run Share], 4))""",
+                   [[int(k), float(x)] for k, x in six.items()]))
+
+    rr = dm.groupby(["season_year", "over_no"]).agg(r=("runs_total", "sum"), b=("is_legal", "sum"))
+    over1 = (rr.r / rr.b * 6).xs(0, level="over_no").round(3)
+    checks.append(("Heatmap: over 1 run rate by season",
+                   """EVALUATE CALCULATETABLE(SUMMARIZECOLUMNS(dim_season[season_year], "r", ROUND([Runs per Over], 3)),
+dim_phase[Over] = 1)""", [[int(k), float(x)] for k, x in over1.items()]))
+
+    mm = m[~m.is_no_result].copy()
+    mm["f1"], mm["f2"], mm["fw"] = mm.team1_id.map(fr.Franchise), mm.team2_id.map(fr.Franchise), mm.winner_id.map(fr.Franchise)
+    act = sorted(fr[fr.status == "Active"].Franchise.unique())
+    rows = []
+    for a in act:
+        for b in act:
+            if a == b:
+                continue
+            h = mm[((mm.f1 == a) & (mm.f2 == b)) | ((mm.f1 == b) & (mm.f2 == a))]
+            if len(h) >= 8:
+                rows.append([a, b, len(h), round((h.fw == a).mean(), 4)])
+    checks.append(("Head to head (all 8+ meeting pairs)",
+                   """EVALUATE FILTER(SUMMARIZECOLUMNS(dim_team[Franchise], dim_opponent[Opponent],
+"n", [H2H Matches], "w", ROUND([H2H Win %], 4)), NOT ISBLANK([w]))""", rows))
+
+    pred = pd.read_parquet(PQ / "pred_2027.parquet")
+    checks.append(("2027 title, final and playoff odds",
+                   """EVALUATE SUMMARIZECOLUMNS(pred_2027[Franchise], "t", ROUND([Title Odds], 4),
+"f", ROUND([Final Odds], 4), "p", ROUND([Playoff Odds], 4))""",
+                   [[r.Franchise, r["Title %"], r["Final %"], r["Playoffs %"]] for _, r in pred.iterrows()]))
+    ra = pred.set_index("Short")["Rating 2027"]
+    p = round(1 / (1 + 10 ** ((ra["MI"] - ra["CSK"]) / 400)), 4)
+    checks.append(("Match predictor CSK v MI",
+                   """EVALUATE CALCULATETABLE(ROW("p", ROUND([Team A Win Probability], 4), "c", [Predicted Champion]),
+pred_2027[Short] = "CSK", dim_opponent[Opponent Short] = "MI")""",
+                   [[p, pred.iloc[0].Franchise]]))
+    return checks
+
+
+CELL = r'''# ==== Story + forecast measure checks (generated by powerbi/fabric/make_story_checks.py) ====
+import json, math
+import sempy.fabric as fabric
+CHECKS = json.loads(r"""__CHECKS__""")
+def same(a, b):
+    if isinstance(b, (int, float)) and not isinstance(b, bool):
+        try:
+            return a is not None and not (isinstance(a, float) and math.isnan(a)) and abs(float(a) - b) < 1e-3 + 1e-6 * abs(b)
+        except (TypeError, ValueError):
+            return False
+    return str(a) == str(b)
+total = bad = 0
+for name, q, exp in CHECKS:
+    df = fabric.evaluate_dax("IPL Model", q)
+    keys = [i for i, c in enumerate(df.columns) if not str(c).startswith("[")]
+    vals = [i for i in range(len(df.columns)) if i not in keys]
+    rows = {tuple(str(r[i]) for i in keys): r for r in df.itertuples(index=False, name=None)}
+    miss = []
+    for e in exp:
+        r = rows.get(tuple(str(e[i]) for i in keys))
+        if r is None or not all(same(r[i], e[i]) for i in vals):
+            miss.append((e, r))
+    total += len(exp); bad += len(miss)
+    print("PASS" if not miss else "FAIL", name, f"({len(exp) - len(miss)}/{len(exp)})")
+    for e, r in miss[:6]:
+        print("      expected", e, "got", r)
+print("ALL STORY CHECKS PASS" if bad == 0 else f"{bad} mismatches", f"- {total} values")
+'''
+
+
+def main():
+    checks = expected()
+    OUT.write_text(CELL.replace("__CHECKS__", json.dumps(checks, default=float, ensure_ascii=False)))
+    n = sum(len(c[2]) for c in checks)
+    lines = ["# Reference numbers: story visuals and the 2027 forecast", "",
+             "Computed in pandas by `powerbi/fabric/make_story_checks.py`; the notebook cell compares each with "
+             "the Power BI measure.", ""]
+    for name, q, exp in checks:
+        lines += [f"## {name}", "", "```", q, "```", ""] + [f"- {' | '.join(str(x) for x in e)}" for e in exp] + [""]
+    DOC.write_text("\n".join(lines))
+    print(f"{len(checks)} checks, {n} values -> {OUT.relative_to(ROOT)}, {DOC.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
