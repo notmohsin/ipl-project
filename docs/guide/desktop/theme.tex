@@ -1,0 +1,70 @@
+\begin{lstlisting}[language=json]
+{
+  "name": "IPL Sky & Yellow",
+  "dataColors": ["#2B5C8F", "#E8A800", "#4C9BE8", "#A7BBD1", "#14325C", "#D1495B", "#17A398", "#7B5EA7"],
+  "background": "#FFFFFF",
+  "foreground": "#0B2545",
+  "tableAccent": "#E8A800",
+  "good": "#2B5C8F",
+  "neutral": "#E8A800",
+  "bad": "#D1495B",
+  "maximum": "#14325C",
+  "center": "#F2F5F9",
+  "minimum": "#D1495B",
+  "textClasses": {
+    "callout": { "fontSize": 26, "fontFace": "Segoe UI Bold", "color": "#0B2545" },
+    "title":   { "fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#0B2545" },
+    "header":  { "fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#0B2545" },
+    "label":   { "fontSize": 9,  "fontFace": "Segoe UI", "color": "#4A5D78" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#C9DCEF" } }, "radius": 10, "width": 1 }],
+        "dropShadow": [{ "show": true, "color": { "solid": { "color": "#0B2545" } }, "position": "Outer",
+                         "preset": "Custom", "shadowSpread": 0, "shadowBlur": 8, "angle": 90,
+                         "shadowDistance": 2, "transparency": 88 }],
+        "padding": [{ "top": 8, "bottom": 8, "left": 10, "right": 10 }],
+        "title": [{ "show": true, "fontFamily": "Segoe UI Semibold", "fontSize": 12,
+                    "fontColor": { "solid": { "color": "#0B2545" } }, "alignment": "left", "titleWrap": true }],
+        "subTitle": [{ "show": false }],
+        "valueAxis": [{ "gridlineShow": true, "gridlineColor": { "solid": { "color": "#E4ECF5" } },
+                        "labelColor": { "solid": { "color": "#4A5D78" } }, "titleColor": { "solid": { "color": "#4A5D78" } } }],
+        "categoryAxis": [{ "gridlineShow": false, "labelColor": { "solid": { "color": "#4A5D78" } },
+                           "titleColor": { "solid": { "color": "#4A5D78" } } }],
+        "legend": [{ "labelColor": { "solid": { "color": "#4A5D78" } } }],
+        "labels": [{ "color": { "solid": { "color": "#0B2545" } } }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#E3EFFA" } }, "transparency": 0 }],
+        "outspace": [{ "color": { "solid": { "color": "#E3EFFA" } }, "transparency": 0 }]
+      }
+    },
+    "textbox": {
+      "*": {
+        "border": [{ "show": false }],
+        "dropShadow": [{ "show": false }],
+        "background": [{ "show": false }]
+      }
+    },
+    "pageNavigator": {
+      "*": {
+        "border": [{ "show": false }],
+        "dropShadow": [{ "show": false }],
+        "background": [{ "show": false }]
+      }
+    },
+    "actionButton": {
+      "*": {
+        "border": [{ "show": false }],
+        "dropShadow": [{ "show": false }],
+        "background": [{ "show": false }]
+      }
+    }
+  }
+}
+
+\end{lstlisting}

@@ -33,3 +33,7 @@ explore:    ## rebuild notebooks/02_explore.ipynb and docs/reference_numbers.md
 .PHONY: guide
 guide:      ## LaTeX project guide -> docs/guide/ipl_guide.pdf
 	$(PY) docs/guide/make_guide_data.py && cd docs/guide && latexmk -pdf -interaction=nonstopmode ipl_guide.tex
+
+.PHONY: desktop-guide
+desktop-guide:  ## Power BI Desktop build guide -> docs/guide/desktop_build.pdf
+	$(PY) docs/guide/make_desktop_guide.py && cd docs/guide && latexmk -pdf -interaction=nonstopmode desktop_build.tex

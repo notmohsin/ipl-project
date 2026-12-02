@@ -1,0 +1,27 @@
+\begin{longtable}{@{}p{3.3cm}p{2.8cm}rrp{2.0cm}p{4.3cm}@{}}
+\toprule \textsf{\textbf{File}} & \textsf{\textbf{Sheet}} & \textsf{\textbf{Rows}} & \textsf{\textbf{Cols}} & \textsf{\textbf{Role}} & \textsf{\textbf{What a row is}}\\ \midrule\endhead
+\code{map\_franchise.xlsx} & \code{map\_franchise} & 19 & 5 & lookup (load off) & lookup: raw team name $\rightarrow$ franchise, short code, status\\
+\code{map\_venue.xlsx} & \code{map\_venue} & 41 & 4 & lookup (load off) & lookup: raw ground name $\rightarrow$ ground, city, country\\
+\code{dim\_player.xlsx} & \code{dim\_player} & 816 & 5 & load as is & one row per player (registry ID, name)\\
+\code{dim\_wicket\_kind.xlsx} & \code{dim\_wicket\_kind} & 10 & 5 & load as is & one row per way of getting out (caught, bowled, ...)\\
+\code{dim\_batting\_position.xlsx} & \code{dim\_batting\_position} & 11 & 4 & load as is & batting positions 1--11 and their group (top order, ...)\\
+\code{fact\_deliveries.xlsx} & \code{fact\_deliveries} & 295,732 & 34 & load as is & one row per ball: the heart of the model\\
+\code{fact\_team\_innings.xlsx} & \code{fact\_team\_innings} & 2,514 & 27 & load as is & one row per team innings (totals, overs, result)\\
+\code{fact\_batting\_innings.xlsx} & \code{fact\_batting\_innings} & 19,196 & 21 & load as is & one row per batter per innings\\
+\code{fact\_bowling\_innings.xlsx} & \code{fact\_bowling\_innings} & 14,734 & 20 & load as is & one row per bowler per innings\\
+\code{fact\_appearances.xlsx} & \code{fact\_appearances} & 27,909 & 11 & load as is & one row per player per match (incl. impact subs)\\
+\code{fact\_fielding.xlsx} & \code{fact\_fielding} & 11,676 & 10 & load as is & one row per fielding dismissal\\
+\code{fact\_reviews.xlsx} & \code{fact\_reviews} & 990 & 13 & load as is & one row per DRS review\\
+\code{dim\_team.xlsx} & \code{dim\_team} & 19 & 2 & cleaned in PQ & the 19 raw team names (merged into 15 franchises)\\
+\code{dim\_venue.xlsx} & \code{dim\_venue} & 41 & 3 & cleaned in PQ & the 41 raw ground names (merged into 36 grounds)\\
+\code{dim\_match.xlsx} & \code{dim\_match} & 1,243 & 27 & cleaned in PQ & one row per match: date, teams, toss, result, stage, flags\\
+\midrule
+\code{model\_extras.xlsx} & \code{pred\_2027} & 10 & 11 & load as is & ten 2027 franchises: Elo rating, simulated playoff/final/title odds\\
+ & \code{pred\_2027\_path} & 30 & 4 & load as is & the same odds as rows (stage, probability): feeds the funnel\\
+ & \code{dim\_opponent} & 10 & 3 & load as is & the ten franchises again, as ``team B'' (disconnected)\\
+ & \code{elo\_season} & 166 & 5 & load as is & season-end Elo rating per franchise and season\\
+ & \code{model\_scorecard} & 6 & 6 & load as is & six simple predictors and how often each picked the winner, 2022--26\\
+ & \code{dim\_score\_band} & 6 & 4 & load as is & first-innings bands <140 ... 220+ with min/max (disconnected)\\
+ & \code{match\_factors} & 33 & 6 & load as is & winner vs loser on 11 factors, by era\\
+ & \code{team\_season} & 166 & 11 & load as is & one row per franchise-season: run-rate gap, win \%, champion\\
+\bottomrule\end{longtable}

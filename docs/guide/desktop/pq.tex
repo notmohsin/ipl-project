@@ -1,0 +1,285 @@
+\subsection*{DataFolder}
+\begin{lstlisting}[language=PQ]
+"C:\ipl\export\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+\end{lstlisting}
+\subsection*{map\_franchise}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "map_franchise.xlsx"), null, true),
+    Sheet = Source{[Item="map_franchise",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"team_name", type text}, {"franchise", type text}, {"short_code", type text}, {"status", type text}, {"rename_note", type text}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{map\_venue}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "map_venue.xlsx"), null, true),
+    Sheet = Source{[Item="map_venue",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"venue_name", type text}, {"venue", type text}, {"city", type text}, {"country", type text}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{pq\_team\_innings}
+\begin{lstlisting}[language=PQ]
+let
+    Source = fact_deliveries,
+    #"Flags to numbers" = Table.AddColumn(Table.AddColumn(Table.AddColumn(Table.AddColumn(Source, "legal_n", each Number.From([is_legal]), Int64.Type), "four_n", each Number.From([is_four]), Int64.Type), "six_n", each Number.From([is_six]), Int64.Type), "out_n", each Number.From([is_dismissal]), Int64.Type),
+    #"Aggregate to team innings" = Table.Group(#"Flags to numbers", {"match_id", "innings_no", "batting_team_id", "is_super_over"}, {{"runs", each List.Sum([runs_total]), Int64.Type}, {"wickets", each List.Sum([out_n]), Int64.Type}, {"legal_balls", each List.Sum([legal_n]), Int64.Type}, {"fours", each List.Sum([four_n]), Int64.Type}, {"sixes", each List.Sum([six_n]), Int64.Type}, {"extras", each List.Sum([runs_extras]), Int64.Type}}),
+    #"Overs notation" = Table.AddColumn(#"Aggregate to team innings", "overs", each Text.From(Number.IntegerDivide([legal_balls], 6)) & "." & Text.From(Number.Mod([legal_balls], 6)), type text)
+in
+    #"Overs notation"
+\end{lstlisting}
+\subsection*{dim\_player}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "dim_player.xlsx"), null, true),
+    Sheet = Source{[Item="dim_player",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"player_id", type text}, {"player_name", type text}, {"matches_in_squad", Int64.Type}, {"first_match_date", type date}, {"last_match_date", type date}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{dim\_wicket\_kind}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "dim_wicket_kind.xlsx"), null, true),
+    Sheet = Source{[Item="dim_wicket_kind",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"wicket_kind", type text}, {"kind_group", type text}, {"credited_to_bowler", type logical}, {"is_dismissal", type logical}, {"needs_fielder", type logical}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{dim\_batting\_position}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "dim_batting_position.xlsx"), null, true),
+    Sheet = Source{[Item="dim_batting_position",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"batting_position", Int64.Type}, {"position_group", type text}, {"group_order", Int64.Type}, {"is_opener", type logical}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{fact\_deliveries}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "fact_deliveries.xlsx"), null, true),
+    Sheet = Source{[Item="fact_deliveries",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"delivery_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"is_super_over", type logical}, {"over_no", Int64.Type}, {"ball_seq", Int64.Type}, {"batting_team_id", Int64.Type}, {"bowling_team_id", Int64.Type}, {"batter_id", type text}, {"non_striker_id", type text}, {"bowler_id", type text}, {"batting_position", Int64.Type}, {"runs_batter", Int64.Type}, {"runs_extras", Int64.Type}, {"runs_total", Int64.Type}, {"bowler_runs", Int64.Type}, {"extras_wides", Int64.Type}, {"extras_noballs", Int64.Type}, {"extras_byes", Int64.Type}, {"extras_legbyes", Int64.Type}, {"extras_penalty", Int64.Type}, {"is_legal", type logical}, {"is_ball_faced", type logical}, {"is_wide", type logical}, {"is_noball", type logical}, {"is_four", type logical}, {"is_six", type logical}, {"is_dot", type logical}, {"is_wicket", type logical}, {"wicket_kind", type text}, {"player_out_id", type text}, {"is_dismissal", type logical}, {"is_bowler_wicket", type logical}, {"has_review", type logical}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{fact\_team\_innings}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "fact_team_innings.xlsx"), null, true),
+    Sheet = Source{[Item="fact_team_innings",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"team_innings_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"is_super_over", type logical}, {"batting_team_id", Int64.Type}, {"bowling_team_id", Int64.Type}, {"runs", Int64.Type}, {"wickets", Int64.Type}, {"legal_balls", Int64.Type}, {"extras", Int64.Type}, {"wides", Int64.Type}, {"noballs", Int64.Type}, {"byes", Int64.Type}, {"legbyes", Int64.Type}, {"penalty", Int64.Type}, {"fours", Int64.Type}, {"sixes", Int64.Type}, {"dots", Int64.Type}, {"powerplay_runs", Int64.Type}, {"powerplay_wickets", Int64.Type}, {"target_runs", type number}, {"target_overs", type number}, {"overs", type text}, {"is_all_out", type logical}, {"is_chasing", type logical}, {"won_match", type logical}, {"team_result", type text}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{fact\_batting\_innings}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "fact_batting_innings.xlsx"), null, true),
+    Sheet = Source{[Item="fact_batting_innings",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"batting_innings_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"is_super_over", type logical}, {"batting_team_id", Int64.Type}, {"bowling_team_id", Int64.Type}, {"batter_id", type text}, {"batting_position", Int64.Type}, {"runs", Int64.Type}, {"balls_faced", Int64.Type}, {"fours", Int64.Type}, {"sixes", Int64.Type}, {"dots_faced", Int64.Type}, {"is_out", type logical}, {"dismissal_kind", type text}, {"dismissed_by_bowler_id", type text}, {"retired_hurt", type logical}, {"is_fifty", type logical}, {"is_hundred", type logical}, {"is_duck", type logical}, {"won_match", type logical}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{fact\_bowling\_innings}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "fact_bowling_innings.xlsx"), null, true),
+    Sheet = Source{[Item="fact_bowling_innings",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"bowling_innings_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"is_super_over", type logical}, {"bowling_team_id", Int64.Type}, {"batting_team_id", Int64.Type}, {"bowler_id", type text}, {"bowling_order", Int64.Type}, {"overs", type text}, {"legal_balls", Int64.Type}, {"maidens", Int64.Type}, {"runs_conceded", Int64.Type}, {"wickets", Int64.Type}, {"figures", type text}, {"dots", Int64.Type}, {"fours_conceded", Int64.Type}, {"sixes_conceded", Int64.Type}, {"wides", Int64.Type}, {"noballs", Int64.Type}, {"won_match", type logical}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{fact\_appearances}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "fact_appearances.xlsx"), null, true),
+    Sheet = Source{[Item="fact_appearances",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"appearance_id", Int64.Type}, {"match_id", Int64.Type}, {"team_id", Int64.Type}, {"player_id", type text}, {"is_player_of_match", type logical}, {"batted", type logical}, {"bowled", type logical}, {"impact_sub_in", type logical}, {"impact_sub_out", type logical}, {"concussion_sub_in", type logical}, {"won_match", type logical}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{fact\_fielding}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "fact_fielding.xlsx"), null, true),
+    Sheet = Source{[Item="fact_fielding",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"fielding_id", Int64.Type}, {"wicket_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"is_super_over", type logical}, {"bowling_team_id", Int64.Type}, {"fielder_id", type text}, {"is_substitute", type logical}, {"is_bowler_as_fielder", type logical}, {"wicket_kind", type text}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{fact\_reviews}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "fact_reviews.xlsx"), null, true),
+    Sheet = Source{[Item="fact_reviews",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"review_id", Int64.Type}, {"delivery_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"over_no", Int64.Type}, {"reviewing_team_id", Int64.Type}, {"is_batting_review", type logical}, {"batter_id", type text}, {"umpire_name", type text}, {"decision", type text}, {"is_upheld", type logical}, {"umpires_call", type logical}, {"review_type", type text}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{dim\_team}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "dim_team.xlsx"), null, true),
+    Sheet = Source{[Item="dim_team",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"team_id", Int64.Type}, {"team_name", type text}}),
+    #"Merge franchise mapping" = Table.NestedJoin(#"Set types", {"team_name"}, map_franchise, {"team_name"}, "map", JoinKind.LeftOuter),
+    #"Expand franchise" = Table.ExpandTableColumn(#"Merge franchise mapping", "map", {"franchise", "short_code", "status"}, {"franchise", "short_code", "status"}),
+    #"Rename for report" = Table.RenameColumns(#"Expand franchise", {{"franchise", "Franchise"}})
+in
+    #"Rename for report"
+\end{lstlisting}
+\subsection*{dim\_venue}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "dim_venue.xlsx"), null, true),
+    Sheet = Source{[Item="dim_venue",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"venue_id", Int64.Type}, {"venue_name", type text}, {"city_name", type text}}),
+    #"Merge venue mapping" = Table.NestedJoin(#"Set types", {"venue_name"}, map_venue, {"venue_name"}, "map", JoinKind.LeftOuter),
+    #"Expand venue" = Table.ExpandTableColumn(#"Merge venue mapping", "map", {"venue", "city", "country"}, {"Venue", "City", "Country"}),
+    #"Remove raw city" = Table.RemoveColumns(#"Expand venue", {"city_name"})
+in
+    #"Remove raw city"
+\end{lstlisting}
+\subsection*{dim\_match}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "dim_match.xlsx"), null, true),
+    Sheet = Source{[Item="dim_match",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"match_id", Int64.Type}, {"match_date", type date}, {"season_label", type text}, {"match_number", type number}, {"stage", type text}, {"venue_id", Int64.Type}, {"team1_id", Int64.Type}, {"team2_id", Int64.Type}, {"toss_winner_id", Int64.Type}, {"toss_decision", type text}, {"bat_first_team_id", Int64.Type}, {"chase_team_id", Int64.Type}, {"winner_id", Int64.Type}, {"result_type", type text}, {"win_by_runs", type number}, {"win_by_wickets", type number}, {"method", type text}, {"overs_scheduled", Int64.Type}, {"target_runs", type number}, {"target_overs", type number}, {"player_of_match_id", type text}, {"is_no_result", type logical}, {"is_tie", type logical}, {"is_dls", type logical}, {"is_reduced", type logical}, {"has_super_over", type logical}, {"has_miscounted_overs", type logical}}),
+    #"Label league matches" = Table.ReplaceValue(#"Set types", null, "League", Replacer.ReplaceValue, {"stage"}),
+    #"Chasing team won" = Table.AddColumn(#"Label league matches", "chasing_won", each [winner_id] <> null and [winner_id] = [chase_team_id], type logical),
+    #"Playoff flag" = Table.AddColumn(#"Chasing team won", "is_playoff", each [stage] <> "League", type logical)
+in
+    #"Playoff flag"
+\end{lstlisting}
+\subsection*{dim\_season}
+\begin{lstlisting}[language=PQ]
+let
+    Source = dim_match,
+    #"Group by season" = Table.Group(Source, {"season_label"}, {{"first_match_date", each List.Min([match_date]), type date}}),
+    #"Season year from first match" = Table.AddColumn(#"Group by season", "season_year", each Date.Year([first_match_date]), Int64.Type),
+    #"Sort by year" = Table.Sort(#"Season year from first match", {{"season_year", Order.Ascending}}),
+    #"Edition number" = Table.AddIndexColumn(#"Sort by year", "edition", 1, 1, Int64.Type),
+    #"Impact Player era flag" = Table.AddColumn(#"Edition number", "era", each if [season_year] >= 2023 then "Impact Player era" else "Pre-Impact Player", type text),
+    #"Three-era grouping" = Table.AddColumn(#"Impact Player era flag", "era_group", each if [season_year] >= 2023 then "2023–26 Impact Player" else if [season_year] >= 2018 then "2018–22" else "2008–17", type text),
+    #"Era order" = Table.AddColumn(#"Three-era grouping", "era_order", each if [season_year] >= 2023 then 3 else if [season_year] >= 2018 then 2 else 1, Int64.Type)
+in
+    #"Era order"
+\end{lstlisting}
+\subsection*{dim\_phase}
+\begin{lstlisting}[language=PQ]
+let
+    Overs = Table.FromList({0..19}, Splitter.SplitByNothing(), {"over_no"}),
+    Typed = Table.TransformColumnTypes(Overs, {{"over_no", Int64.Type}}),
+    Phase = Table.AddColumn(Typed, "Phase", each if [over_no] <= 5 then "Powerplay" else if [over_no] <= 14 then "Middle" else "Death", type text),
+    Order = Table.AddColumn(Phase, "phase_order", each if [over_no] <= 5 then 1 else if [over_no] <= 14 then 2 else 3, Int64.Type),
+    Display = Table.AddColumn(Order, "Over", each [over_no] + 1, Int64.Type)
+in
+    Display
+\end{lstlisting}
+\subsection*{pred\_2027}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+    Sheet = Source{[Item="pred_2027",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Forecast Rank", Int64.Type}, {"Franchise", type text}, {"Short", type text}, {"Elo 2026 End", type number}, {"Rating 2027", type number}, {"Expected Wins", type number}, {"Top Seed %", type number}, {"Playoffs %", type number}, {"Final %", type number}, {"Title %", type number}, {"Is Favourite", type logical}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{pred\_2027\_path}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+    Sheet = Source{[Item="pred_2027_path",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Franchise", type text}, {"Stage", type text}, {"Probability", type number}, {"Stage Order", Int64.Type}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{dim\_opponent}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+    Sheet = Source{[Item="dim_opponent",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Opponent", type text}, {"Opponent Short", type text}, {"Opponent Rating", type number}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{elo\_season}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+    Sheet = Source{[Item="elo_season",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Franchise", type text}, {"season_year", Int64.Type}, {"Elo", type number}, {"Elo Rank", Int64.Type}, {"Active 2027", type logical}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{model\_scorecard}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+    Sheet = Source{[Item="model_scorecard",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Predictor", type text}, {"Predictor Order", Int64.Type}, {"Picks Winner %", type number}, {"Matches", Int64.Type}, {"CI Low", type number}, {"CI High", type number}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{dim\_score\_band}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+    Sheet = Source{[Item="dim_score_band",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Score Band", type text}, {"Band Order", Int64.Type}, {"Band Min", Int64.Type}, {"Band Max", Int64.Type}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{match\_factors}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+    Sheet = Source{[Item="match_factors",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Factor", type text}, {"Factor Order", Int64.Type}, {"Factor Group", type text}, {"Era", type text}, {"Win % With Edge", type number}, {"Matches", Int64.Type}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{team\_season}
+\begin{lstlisting}[language=PQ]
+let
+    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+    Sheet = Source{[Item="team_season",Kind="Sheet"]}[Data],
+    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Franchise", type text}, {"season_year", Int64.Type}, {"Run Rate For", type number}, {"Run Rate Against", type number}, {"Run Rate Gap", type number}, {"Matches", Int64.Type}, {"Wins", Int64.Type}, {"Season Win %", type number}, {"Champion", type logical}, {"Team Season", type text}, {"Gap Rank", Int64.Type}})
+in
+    #"Set types"
+\end{lstlisting}
+\subsection*{\_Measures}
+\begin{lstlisting}[language=PQ]
+let
+    Source = #table(type table [measure_home = Int64.Type], {{1}})
+in
+    Source
+\end{lstlisting}

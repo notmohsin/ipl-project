@@ -1,0 +1,622 @@
+\section*{Folder: Base (10 measures)}
+\addcontentsline{toc}{section}{Folder: Base}
+\measurehead{1}{Total Runs}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Sum of all runs (bat + extras) off non-super-over balls.}\par
+\begin{lstlisting}
+Total Runs = CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{2}{Batter Runs}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Runs off the bat only (no extras). Used for strike rate and player totals.}\par
+\begin{lstlisting}
+Batter Runs = CALCULATE ( SUM ( fact_deliveries[runs_batter] ), fact_deliveries[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{3}{Legal Balls}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Balls that count towards an over: not a wide, not a no-ball. Denominator for run rate and economy.}\par
+\begin{lstlisting}
+Legal Balls = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_legal] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{4}{Balls Faced}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Balls a batter faced: everything except wides (no-balls ARE faced). Denominator for strike rate.}\par
+\begin{lstlisting}
+Balls Faced = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_ball_faced] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{5}{Fours}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Fours = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_four] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{6}{Sixes}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Sixes = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_six] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{7}{Dot Balls}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}A legal ball with no run of any kind.}\par
+\begin{lstlisting}
+Dot Balls = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_dot] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{8}{Matches}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Number of matches in the current filter (match-level ratios). Ignores the Franchise slicer, because the dim\_match -\textgreater{} dim\_team links are inactive.}\par
+\begin{lstlisting}
+Matches = COUNTROWS ( dim_match )
+\end{lstlisting}
+\measurehead{9}{Matches (balls)}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Matches in which the current filter has deliveries. Respects the Franchise slicer (via batting team).}\par
+\begin{lstlisting}
+Matches (balls) = DISTINCTCOUNT ( fact_deliveries[match_id] )
+\end{lstlisting}
+\measurehead{10}{Seasons}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Seasons with balls in the current filter. Using fact\_deliveries as a filter carries the Franchise slicer through to dim\_season. Reference: 19 overall, 5 for Gujarat Titans.}\par
+\begin{lstlisting}
+Seasons = CALCULATE ( DISTINCTCOUNT ( dim_season[season_year] ), fact_deliveries )
+\end{lstlisting}
+\section*{Folder: Batting (8 measures)}
+\addcontentsline{toc}{section}{Folder: Batting}
+\measurehead{11}{Run Rate}{Decimal, 2 places (\code{0.00})}
+{\small\color{slate}Runs per 6 legal balls. Reference: 8.31 (2008), 9.88 (2026).}\par
+\begin{lstlisting}
+Run Rate = DIVIDE ( [Total Runs], [Legal Balls] ) * 6
+\end{lstlisting}
+\measurehead{12}{Strike Rate}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}Batter runs per 100 balls faced. Reference: openers 155.2 in 2023-26.}\par
+\begin{lstlisting}
+Strike Rate = DIVIDE ( [Batter Runs], [Balls Faced] ) * 100
+\end{lstlisting}
+\measurehead{13}{Boundary \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Share of legal balls hit for 4 or 6.}\par
+\begin{lstlisting}
+Boundary % = DIVIDE ( [Fours] + [Sixes], [Legal Balls] )
+\end{lstlisting}
+\measurehead{14}{Dot Ball \%}{Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}
+Dot Ball % = DIVIDE ( [Dot Balls], [Legal Balls] )
+\end{lstlisting}
+\measurehead{15}{Sixes per Match}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}Reference: 14.35 (2022) -\textgreater{} 19.27 (2026).}\par
+\begin{lstlisting}
+Sixes per Match = DIVIDE ( [Sixes], [Matches (balls)] )
+\end{lstlisting}
+\measurehead{16}{Dismissals}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Times a player was dismissed. Uses the inactive player\_out link, because the non-striker can be the one out (run outs).}\par
+\begin{lstlisting}
+Dismissals =
+    CALCULATE (
+        COUNTROWS ( fact_deliveries ),
+        fact_deliveries[is_dismissal] = TRUE (),
+        fact_deliveries[is_super_over] = FALSE (),
+        USERELATIONSHIP ( fact_deliveries[player_out_id], dim_player[player_id] )
+    )
+\end{lstlisting}
+\measurehead{17}{Batting Average}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}Runs per dismissal.}\par
+\begin{lstlisting}
+Batting Average = DIVIDE ( [Batter Runs], [Dismissals] )
+\end{lstlisting}
+\measurehead{18}{Lower Order Runs \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Share of batter runs made by positions 8-11. Reference: 4.3\% (2018-22) -\textgreater{} 5.5\% (2023-26).}\par
+\begin{lstlisting}
+Lower Order Runs % = DIVIDE ( CALCULATE ( [Batter Runs], dim_batting_position[group_order] = 4 ), [Batter Runs] )
+\end{lstlisting}
+\section*{Folder: Bowling (7 measures)}
+\addcontentsline{toc}{section}{Folder: Bowling}
+\measurehead{19}{Runs Conceded}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Runs charged to the bowler: total minus byes, leg-byes and penalties (pre-computed per ball).}\par
+\begin{lstlisting}
+Runs Conceded =
+    CALCULATE (
+        SUM ( fact_deliveries[bowler_runs] ),
+        fact_deliveries[is_super_over] = FALSE (),
+        USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] )
+    )
+\end{lstlisting}
+\measurehead{20}{Balls Bowled}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Balls Bowled = CALCULATE ( [Legal Balls], USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] ) )
+\end{lstlisting}
+\measurehead{21}{Bowler Wickets}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Wickets credited to the bowler (not run outs, retirements or obstruction).}\par
+\begin{lstlisting}
+Bowler Wickets =
+    CALCULATE (
+        COUNTROWS ( fact_deliveries ),
+        fact_deliveries[is_bowler_wicket] = TRUE (),
+        fact_deliveries[is_super_over] = FALSE (),
+        USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] )
+    )
+\end{lstlisting}
+\measurehead{22}{Economy}{Decimal, 2 places (\code{0.00})}
+{\small\color{slate}Runs conceded per 6 legal balls. Reference: Bumrah at the death 2023-26 = 7.13.}\par
+\begin{lstlisting}
+Economy = DIVIDE ( [Runs Conceded], [Balls Bowled] ) * 6
+\end{lstlisting}
+\measurehead{23}{Bowling Average}{Decimal, 1 place (\code{0.0})}
+\begin{lstlisting}
+Bowling Average = DIVIDE ( [Runs Conceded], [Bowler Wickets] )
+\end{lstlisting}
+\measurehead{24}{Bowling Strike Rate}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}Balls per wicket.}\par
+\begin{lstlisting}
+Bowling Strike Rate = DIVIDE ( [Balls Bowled], [Bowler Wickets] )
+\end{lstlisting}
+\measurehead{25}{League Economy}{Decimal, 2 places (\code{0.00})}
+{\small\color{slate}Economy of everyone in the current phase/season filter, ignoring which player is selected. Used as the constant line on the Players scatter. Reference: death overs 2023-26 = 10.70.}\par
+\begin{lstlisting}
+League Economy = CALCULATE ( [Economy], REMOVEFILTERS ( dim_player ) )
+\end{lstlisting}
+\section*{Folder: Team (6 measures)}
+\addcontentsline{toc}{section}{Folder: Team}
+\measurehead{26}{Run Rate Conceded}{Decimal, 2 places (\code{0.00})}
+{\small\color{slate}The same team dimension as the BOWLING side: runs per over this team conceded.}\par
+\begin{lstlisting}
+Run Rate Conceded = CALCULATE ( [Run Rate], USERELATIONSHIP ( fact_deliveries[bowling_team_id], dim_team[team_id] ) )
+\end{lstlisting}
+\measurehead{27}{Wins}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Matches won. Activates the inactive winner link for this calculation.}\par
+\begin{lstlisting}
+Wins = CALCULATE ( COUNTROWS ( dim_match ), USERELATIONSHIP ( dim_match[winner_id], dim_team[team_id] ) )
+\end{lstlisting}
+\measurehead{28}{Matches Played}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Matches in which the selected team(s) played as team 1 or team 2.}\par
+\begin{lstlisting}
+Matches Played =
+    VAR teams = VALUES ( dim_team[team_id] )
+    RETURN COUNTROWS ( FILTER ( dim_match, dim_match[team1_id] IN teams || dim_match[team2_id] IN teams ) )
+\end{lstlisting}
+\measurehead{29}{Decided Matches Played}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Decided Matches Played =
+    VAR teams = VALUES ( dim_team[team_id] )
+    RETURN
+        COUNTROWS (
+            FILTER (
+                dim_match,
+                ( dim_match[team1_id] IN teams || dim_match[team2_id] IN teams )
+                    && dim_match[is_no_result] = FALSE ()
+            )
+        )
+\end{lstlisting}
+\measurehead{30}{Win \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Reference: Gujarat Titans 61.0\%, CSK 55.8\%.}\par
+\begin{lstlisting}
+Win % = DIVIDE ( [Wins], [Decided Matches Played] )
+\end{lstlisting}
+\measurehead{31}{Titles}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Finals won. Reference: CSK 5, MI 5, KKR 3, RCB 2.}\par
+\begin{lstlisting}
+Titles = CALCULATE ( [Wins], dim_match[stage] = "Final" )
+\end{lstlisting}
+\section*{Folder: Match (5 measures)}
+\addcontentsline{toc}{section}{Folder: Match}
+\measurehead{32}{Avg First Innings Total}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}Average first-innings score per match. Skips no-result, DLS and reduced matches, where totals are not comparable. AVERAGEX first computes one total per match (CALCULATE turns the row into a filter: context transition), then averages them. Reference: 168.2 (2018-22), 190.3 (2023-26), 195.8 (2026).}\par
+\begin{lstlisting}
+Avg First Innings Total =
+    VAR valid =
+        FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+    RETURN AVERAGEX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+\end{lstlisting}
+\measurehead{33}{200+ Innings \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Share of comparable first innings that reached 200. Reference: 15.2\% (2018-22), 52.1\% (2026).}\par
+\begin{lstlisting}
+200+ Innings % =
+    VAR t =
+        ADDCOLUMNS (
+            FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+            "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+        )
+    VAR batted = FILTER ( t, NOT ISBLANK ( [@fi] ) )   // with a team selected: only matches it batted first
+    RETURN DIVIDE ( COUNTROWS ( FILTER ( batted, [@fi] >= 200 ) ), COUNTROWS ( batted ) )
+\end{lstlisting}
+\measurehead{34}{Field First \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Share of matches where the toss winner chose to field. Reference: 77\% since 2016.}\par
+\begin{lstlisting}
+Field First % = DIVIDE ( CALCULATE ( COUNTROWS ( dim_match ), dim_match[toss_decision] = "field" ), [Matches] )
+\end{lstlisting}
+\measurehead{35}{Toss Winner Win \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Did winning the toss win the match? No-results excluded. Reference: 51.4\% overall.}\par
+\begin{lstlisting}
+Toss Winner Win % =
+    VAR decided = FILTER ( dim_match, dim_match[is_no_result] = FALSE () )
+    RETURN DIVIDE ( COUNTROWS ( FILTER ( decided, dim_match[toss_winner_id] = dim_match[winner_id] ) ), COUNTROWS ( decided ) )
+\end{lstlisting}
+\measurehead{36}{Chasing Win \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Did the chasing side win? No-result and DLS excluded. Reference: 54.2\% overall, 52.5\% 2023-26.}\par
+\begin{lstlisting}
+Chasing Win % =
+    VAR d = FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () )
+    RETURN DIVIDE ( COUNTROWS ( FILTER ( d, dim_match[winner_id] = dim_match[chase_team_id] ) ), COUNTROWS ( d ) )
+\end{lstlisting}
+\section*{Folder: Trend (5 measures)}
+\addcontentsline{toc}{section}{Folder: Trend}
+\measurehead{37}{Run Rate Prev Season}{Decimal, 2 places (\code{0.00})}
+\begin{lstlisting}
+Run Rate Prev Season =
+    VAR y = SELECTEDVALUE ( dim_season[season_year] )
+    RETURN CALCULATE ( [Run Rate], REMOVEFILTERS ( dim_season ), dim_season[season_year] = y - 1 )
+\end{lstlisting}
+\measurehead{38}{Run Rate YoY Change}{Custom \code{+0.00;-0.00;0.00}}
+\begin{lstlisting}
+Run Rate YoY Change = [Run Rate] - [Run Rate Prev Season]
+\end{lstlisting}
+\measurehead{39}{Pre-2023 Trend Forecast}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}Least-squares line through each 2008-2022 season's Avg First Innings Total. Reference: slope 0.877 runs/season; forecast 173.1 for 2026.}\par
+\begin{lstlisting}
+Pre-2023 Trend Forecast =
+    VAR fit =
+        LINESTX ( FILTER ( ALL ( dim_season ), dim_season[season_year] <= 2022 ), [Avg First Innings Total], dim_season[season_year] )
+    VAR slope = MAXX ( fit, [Slope1] )
+    VAR intercept = MAXX ( fit, [Intercept] )
+    VAR yr = SELECTEDVALUE ( dim_season[season_year] )   // blank when several seasons (or the blank row) are in context
+    RETURN IF ( NOT ISBLANK ( yr ), slope * yr + intercept )
+\end{lstlisting}
+\measurehead{40}{Pre-2023 Trend Forecast (fixed)}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}Fallback ONLY if the lab build has no LINESTX: the same line, coefficients from pandas (docs/reference\_numbers.md), at full precision.}\par
+\begin{lstlisting}
+Pre-2023 Trend Forecast (fixed) =
+    VAR yr = SELECTEDVALUE ( dim_season[season_year] )
+    RETURN IF ( NOT ISBLANK ( yr ), 0.8771481733086316 * yr - 1604.009266306069 )
+\end{lstlisting}
+\measurehead{41}{Above Trend}{Custom \code{+0.0;-0.0;0.0}}
+{\small\color{slate}How far actual totals sit above the old trend. Reference: +12.5 (2023) -\textgreater{} +22.7 (2026).}\par
+\begin{lstlisting}
+Above Trend =
+    VAR f = [Pre-2023 Trend Forecast]
+    RETURN IF ( NOT ISBLANK ( f ), [Avg First Innings Total] - f )
+\end{lstlisting}
+\section*{Folder: Formatting (3 measures)}
+\addcontentsline{toc}{section}{Folder: Formatting}
+\measurehead{42}{Era Colour}{Text (no format)}
+{\small\color{slate}CSK yellow for Impact Player seasons, steel blue before.}\par
+\begin{lstlisting}
+Era Colour = IF ( MAX ( dim_season[season_year] ) >= 2023, "#E8A800", "#7FA6CC" )
+\end{lstlisting}
+\measurehead{43}{Selected Player}{Text (no format)}
+{\small\color{slate}Who or what a drill-through page is about (used as the page header card).}\par
+\begin{lstlisting}
+Selected Player = SELECTEDVALUE ( dim_player[player_name], "All players" )
+\end{lstlisting}
+\measurehead{44}{Selected Franchise}{Text (no format)}
+\begin{lstlisting}
+Selected Franchise = SELECTEDVALUE ( dim_team[Franchise], "All franchises" )
+\end{lstlisting}
+\section*{Folder: Data quality (5 measures)}
+\addcontentsline{toc}{section}{Folder: Data quality}
+\measurehead{45}{No-Result Matches}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+No-Result Matches = CALCULATE ( [Matches], dim_match[is_no_result] = TRUE () )
+\end{lstlisting}
+\measurehead{46}{DLS Matches}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+DLS Matches = CALCULATE ( [Matches], dim_match[is_dls] = TRUE () )
+\end{lstlisting}
+\measurehead{47}{Tied Matches}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Tied Matches = CALCULATE ( [Matches], dim_match[is_tie] = TRUE () )
+\end{lstlisting}
+\measurehead{48}{Reduced-Overs Matches}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Reduced-Overs Matches = CALCULATE ( [Matches], dim_match[is_reduced] = TRUE () )
+\end{lstlisting}
+\measurehead{49}{Super Over Matches}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Super Over Matches = CALCULATE ( [Matches], dim_match[has_super_over] = TRUE () )
+\end{lstlisting}
+\section*{Folder: Scorecards (7 measures)}
+\addcontentsline{toc}{section}{Folder: Scorecards}
+\measurehead{50}{Fifties}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}50-99 scores. Reference: Kohli 68, whole league 1,990.}\par
+\begin{lstlisting}
+Fifties = CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_fifty] = TRUE (), fact_batting_innings[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{51}{Hundreds}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}100+ scores. Reference: Kohli 9, whole league 125.}\par
+\begin{lstlisting}
+Hundreds = CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_hundred] = TRUE (), fact_batting_innings[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{52}{Highest Score}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Reference: 175 (Gayle, 2013).}\par
+\begin{lstlisting}
+Highest Score = CALCULATE ( MAX ( fact_batting_innings[runs] ), fact_batting_innings[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{53}{Innings Batted}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Innings Batted = CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{54}{Best Figures}{Text (no format)}
+{\small\color{slate}Best figures as text, e.g. "6/12": most wickets, then fewest runs.}\par
+\begin{lstlisting}
+Best Figures =
+    VAR best =
+        TOPN ( 1,
+            FILTER ( fact_bowling_innings, fact_bowling_innings[is_super_over] = FALSE () ),
+            fact_bowling_innings[wickets], DESC,
+            fact_bowling_innings[runs_conceded], ASC )
+    RETURN MAXX ( best, fact_bowling_innings[figures] )
+\end{lstlisting}
+\measurehead{55}{Five-Wicket Hauls}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Reference: 38 five-wicket hauls in the league.}\par
+\begin{lstlisting}
+Five-Wicket Hauls = CALCULATE ( COUNTROWS ( fact_bowling_innings ), fact_bowling_innings[wickets] >= 5, fact_bowling_innings[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{56}{Highest Team Total}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Highest Team Total = CALCULATE ( MAX ( fact_team_innings[runs] ), fact_team_innings[is_super_over] = FALSE () )
+\end{lstlisting}
+\section*{Folder: Impact Player (3 measures)}
+\addcontentsline{toc}{section}{Folder: Impact Player}
+\measurehead{57}{Impact Subs}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Impact Player substitutions made. Reference: 557 (2023-26), \textasciitilde{}140 a season. (Same count as fact\_replacements filtered to reason = "impact\_player"; fact\_appearances is used so the measure works in both the web and Desktop models.)}\par
+\begin{lstlisting}
+Impact Subs = CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )
+\end{lstlisting}
+\measurehead{58}{Impact Sub Appearances}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Times a player came on as the Impact Player.}\par
+\begin{lstlisting}
+Impact Sub Appearances = CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )
+\end{lstlisting}
+\measurehead{59}{Appearances}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Squad appearances (incl. Impact subs).}\par
+\begin{lstlisting}
+Appearances = COUNTROWS ( fact_appearances )
+\end{lstlisting}
+\section*{Folder: Fielding (1 measures)}
+\addcontentsline{toc}{section}{Folder: Fielding}
+\measurehead{60}{Catches}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Catches =
+    CALCULATE (
+        COUNTROWS ( fact_fielding ),
+        fact_fielding[wicket_kind] IN { "caught", "caught and bowled" },
+        fact_fielding[is_super_over] = FALSE ()
+    )
+\end{lstlisting}
+\section*{Folder: DRS (2 measures)}
+\addcontentsline{toc}{section}{Folder: DRS}
+\measurehead{61}{DRS Reviews}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+DRS Reviews = COUNTROWS ( fact_reviews )
+\end{lstlisting}
+\measurehead{62}{DRS Overturned \%}{Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}
+DRS Overturned % = DIVIDE ( CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () ), [DRS Reviews] )
+\end{lstlisting}
+\section*{Folder: Depth (15 measures)}
+\addcontentsline{toc}{section}{Folder: Depth}
+\measurehead{63}{First Innings in Band}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Comparable first innings (no result, DLS and reduced-overs matches out) whose total falls in the band on the axis. With no band in context, Min = 0 and Max = 999, so it counts them all. Reference: 220+ = 10 of 310 innings in 2018-22, 55 of 281 in 2023-26.}\par
+\begin{lstlisting}
+First Innings in Band =
+    VAR lo = MIN ( dim_score_band[Band Min] )
+    VAR hi = MAX ( dim_score_band[Band Max] )
+    VAR t =
+        ADDCOLUMNS (
+            FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+            "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+        )
+    RETURN COUNTROWS ( FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi ) )
+\end{lstlisting}
+\measurehead{64}{First Innings in Band \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}The band's share of all comparable first innings in the current filter (so eras of different length compare fairly). Reference: 220+ = 3.2\% (2018-22), 19.6\% (2023-26).}\par
+\begin{lstlisting}
+First Innings in Band % = DIVIDE ( [First Innings in Band], CALCULATE ( [First Innings in Band], REMOVEFILTERS ( dim_score_band ) ) )
+\end{lstlisting}
+\measurehead{65}{Chase Win \% by Band}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Of the matches whose first-innings total fell in the band, the share the chasing side won. Reference: chasing 200-219 won 16.2\% (2018-22) -\textgreater{} 39.7\% (2023-26).}\par
+\begin{lstlisting}
+Chase Win % by Band =
+    VAR lo = MIN ( dim_score_band[Band Min] )
+    VAR hi = MAX ( dim_score_band[Band Max] )
+    VAR t =
+        ADDCOLUMNS (
+            FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+            "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+        )
+    VAR inband = FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi )
+    RETURN DIVIDE ( COUNTROWS ( FILTER ( inband, dim_match[winner_id] = dim_match[chase_team_id] ) ) + 0, COUNTROWS ( inband ) )   // + 0: none won = 0%, not blank
+\end{lstlisting}
+\measurehead{66}{First Innings Runs per Match}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}Average first-innings runs per match, written so the three phases ADD UP to the full total: divide by every comparable match, not only the matches with balls in that phase. Used by the waterfall. Reference: 168.2 (2018-22) -\textgreater{} 190.3 (2023-26); powerplay +9.6, middle +8.9, death +3.6.}\par
+\begin{lstlisting}
+First Innings Runs per Match =
+    VAR valid =
+        FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+    VAR runs = SUMX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+    VAR n =
+        COUNTROWS (
+            FILTER ( valid, NOT ISBLANK ( CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1, REMOVEFILTERS ( dim_phase ) ) ) )
+        )
+    RETURN DIVIDE ( runs, n )
+\end{lstlisting}
+\measurehead{67}{Runs from Sixes}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Where the runs come from. The four parts add up to Total Runs, so a 100\% stacked column shows each one's share. Reference: sixes were 20.8\% of all runs in 2008, 31.2\% in 2026.}\par
+\begin{lstlisting}
+Runs from Sixes = 6 * [Sixes]
+\end{lstlisting}
+\measurehead{68}{Runs from Fours}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Runs from Fours = 4 * [Fours]
+\end{lstlisting}
+\measurehead{69}{Runs from Extras}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Runs from Extras = CALCULATE ( SUM ( fact_deliveries[runs_extras] ), fact_deliveries[is_super_over] = FALSE () )
+\end{lstlisting}
+\measurehead{70}{Runs Run}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Runs Run = [Total Runs] - [Runs from Sixes] - [Runs from Fours] - [Runs from Extras]
+\end{lstlisting}
+\measurehead{71}{Six Run Share}{Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}
+Six Run Share = DIVIDE ( [Runs from Sixes], [Total Runs] )
+\end{lstlisting}
+\measurehead{72}{Runs per Over}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}Run rate shown to one decimal: the 380-cell season x over heatmap.}\par
+\begin{lstlisting}
+Runs per Over = [Run Rate]
+\end{lstlisting}
+\measurehead{73}{League Strike Rate}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}The same figure with the player filter removed: the league line on the batter scatter.}\par
+\begin{lstlisting}
+League Strike Rate = CALCULATE ( [Strike Rate], REMOVEFILTERS ( dim_player ) )
+\end{lstlisting}
+\measurehead{74}{League Batting Average}{Decimal, 1 place (\code{0.0})}
+\begin{lstlisting}
+League Batting Average = CALCULATE ( [Batting Average], REMOVEFILTERS ( dim_player ) )
+\end{lstlisting}
+\measurehead{75}{League Avg First Innings}{Decimal, 1 place (\code{0.0})}
+{\small\color{slate}The venue filter removed: the "league par" line on the venue scatter.}\par
+\begin{lstlisting}
+League Avg First Innings = CALCULATE ( [Avg First Innings Total], REMOVEFILTERS ( dim_venue ) )
+\end{lstlisting}
+\measurehead{76}{H2H Matches}{Whole number, thousands separator (\code{\#,0})}
+{\small\color{slate}Head to head: the row franchise (dim\_team) against the column franchise (dim\_opponent). dim\_opponent has no relationship, so TREATAS lays its names over dim\_team[Franchise] to find the opponent's team IDs (Delhi Daredevils + Delhi Capitals, etc.). No-results excluded. Reference: Mumbai Indians v Chennai Super Kings = 41 decided meetings.}\par
+\begin{lstlisting}
+H2H Matches =
+    VAR a = VALUES ( dim_team[team_id] )
+    VAR b =
+        CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ), TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+    RETURN
+        COUNTROWS (
+            FILTER (
+                dim_match,
+                dim_match[is_no_result] = FALSE ()
+                    && ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b ) || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) )
+            )
+        )
+\end{lstlisting}
+\measurehead{77}{H2H Win \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Share of those meetings the row franchise won; blank under 8 meetings (too few to read). Reference: Mumbai Indians beat Chennai Super Kings in 21 of 41 (51.2\%).}\par
+\begin{lstlisting}
+H2H Win % =
+    VAR a = VALUES ( dim_team[team_id] )
+    VAR b =
+        CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ), TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+    VAR games =
+        FILTER (
+            dim_match,
+            dim_match[is_no_result] = FALSE ()
+                && ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b ) || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) )
+        )
+    VAR n = COUNTROWS ( games )
+    RETURN IF ( n >= 8, DIVIDE ( COUNTROWS ( FILTER ( games, dim_match[winner_id] IN a ) ), n ) )
+\end{lstlisting}
+\section*{Folder: Forecast (17 measures)}
+\addcontentsline{toc}{section}{Folder: Forecast}
+\measurehead{78}{Title Odds}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Reference: Royal Challengers Bengaluru 16.5\%, Lucknow Super Giants 6.8\%.}\par
+\begin{lstlisting}
+Title Odds = SUM ( pred_2027[Title %] )
+\end{lstlisting}
+\measurehead{79}{Final Odds}{Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}
+Final Odds = SUM ( pred_2027[Final %] )
+\end{lstlisting}
+\measurehead{80}{Playoff Odds}{Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}
+Playoff Odds = SUM ( pred_2027[Playoffs %] )
+\end{lstlisting}
+\measurehead{81}{Expected Wins 2027}{Decimal, 1 place (\code{0.0})}
+\begin{lstlisting}
+Expected Wins 2027 = SUM ( pred_2027[Expected Wins] )
+\end{lstlisting}
+\measurehead{82}{Rating 2027}{Whole number (\code{0})}
+\begin{lstlisting}
+Rating 2027 = AVERAGE ( pred_2027[Rating 2027] )
+\end{lstlisting}
+\measurehead{83}{Predicted Champion}{Text (no format)}
+{\small\color{slate}The favourite, whatever is selected on the page (REMOVEFILTERS ignores the team slicer).}\par
+\begin{lstlisting}
+Predicted Champion = CALCULATE ( SELECTEDVALUE ( pred_2027[Franchise] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+\end{lstlisting}
+\measurehead{84}{Champion Title Odds}{Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}
+Champion Title Odds = CALCULATE ( [Title Odds], REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+\end{lstlisting}
+\measurehead{85}{Forecast Colour}{Text (no format)}
+{\small\color{slate}Yellow for the favourite, steel blue for the rest (bar colour: fx \textgreater{} Field value).}\par
+\begin{lstlisting}
+Forecast Colour = IF ( MAX ( pred_2027[Forecast Rank] ) = 1, "#E8A800", "#7FA6CC" )
+\end{lstlisting}
+\measurehead{86}{Stage Probability}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}The funnel: the selected team's path, or the favourite's when no single team is selected.}\par
+\begin{lstlisting}
+Stage Probability =
+    IF (
+        HASONEVALUE ( pred_2027[Franchise] ),
+        SUM ( pred_2027_path[Probability] ),
+        CALCULATE ( SUM ( pred_2027_path[Probability] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+    )
+\end{lstlisting}
+\measurehead{87}{Path Title}{Text (no format)}
+\begin{lstlisting}
+Path Title = "Road to the 2027 title: " & IF ( HASONEVALUE ( pred_2027[Franchise] ), SELECTEDVALUE ( pred_2027[Franchise] ), [Predicted Champion] )
+\end{lstlisting}
+\measurehead{88}{Team A Win Probability}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}Match predictor: the Elo win chance of team A (pred\_2027) against team B (dim\_opponent). Reference: CSK v MI = 51.2\%.}\par
+\begin{lstlisting}
+Team A Win Probability =
+    VAR a = SELECTEDVALUE ( pred_2027[Rating 2027] )
+    VAR b = SELECTEDVALUE ( dim_opponent[Opponent Rating] )
+    RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), 1 / ( 1 + POWER ( 10, ( b - a ) / 400 ) ) )
+\end{lstlisting}
+\measurehead{89}{Matchup Label}{Text (no format)}
+\begin{lstlisting}
+Matchup Label = SELECTEDVALUE ( pred_2027[Short], "Pick team A" ) & "  v  " & SELECTEDVALUE ( dim_opponent[Opponent Short], "pick team B" )
+\end{lstlisting}
+\measurehead{90}{Elo Rating}{Whole number (\code{0})}
+{\small\color{slate}Season-end Elo rating (1500 = average).}\par
+\begin{lstlisting}
+Elo Rating = AVERAGE ( elo_season[Elo] )
+\end{lstlisting}
+\measurehead{91}{Picks Winner \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}How often each simple rule picked the winner in 2022-26, with a 95\% Wilson interval.}\par
+\begin{lstlisting}
+Picks Winner % = AVERAGE ( model_scorecard[Picks Winner %] )
+\end{lstlisting}
+\measurehead{92}{Picks Winner CI Low}{Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}
+Picks Winner CI Low = AVERAGE ( model_scorecard[CI Low] )
+\end{lstlisting}
+\measurehead{93}{Picks Winner CI High}{Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}
+Picks Winner CI High = AVERAGE ( model_scorecard[CI High] )
+\end{lstlisting}
+\measurehead{94}{Scorecard Matches}{Whole number, thousands separator (\code{\#,0})}
+\begin{lstlisting}
+Scorecard Matches = SUM ( model_scorecard[Matches] )
+\end{lstlisting}
+\section*{Folder: Winning (6 measures)}
+\addcontentsline{toc}{section}{Folder: Winning}
+\measurehead{95}{Factor Win \%}{Percentage, 1 place (\code{0.0\%})}
+{\small\color{slate}When a side had the edge on a factor (more boundaries, fewer wickets, ...), the share of those matches it won. Reference: higher boundary \% = 84.8\% (all seasons).}\par
+\begin{lstlisting}
+Factor Win % = AVERAGE ( match_factors[Win % With Edge] )
+\end{lstlisting}
+\measurehead{96}{Run Rate Gap}{Custom \code{+0.00;-0.00;0.00}}
+\begin{lstlisting}
+Run Rate Gap = AVERAGE ( team_season[Run Rate Gap] )
+\end{lstlisting}
+\measurehead{97}{Season Win \%}{Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}
+Season Win % = AVERAGE ( team_season[Season Win %] )
+\end{lstlisting}
+\measurehead{98}{Gap Win Correlation}{Decimal, 2 places (\code{0.00})}
+{\small\color{slate}Pearson correlation between run-rate gap and win \% across the franchise-seasons in context, written out: covariance / (spread of x * spread of y). Reference: 0.76.}\par
+\begin{lstlisting}
+Gap Win Correlation =
+    VAR mx = AVERAGE ( team_season[Run Rate Gap] )
+    VAR my = AVERAGE ( team_season[Season Win %] )
+    VAR cov = SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) * ( team_season[Season Win %] - my ) )
+    VAR sx = SQRT ( SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) ^ 2 ) )
+    VAR sy = SQRT ( SUMX ( team_season, ( team_season[Season Win %] - my ) ^ 2 ) )
+    RETURN DIVIDE ( cov, sx * sy )
+\end{lstlisting}
+\measurehead{99}{Champions With Top Gap}{Text (no format)}
+{\small\color{slate}"16 of 19": champions whose run-rate gap ranked 1st or 2nd that season.}\par
+\begin{lstlisting}
+Champions With Top Gap =
+    FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () && team_season[Gap Rank] <= 2 ) ), "0" )
+    & " of " & FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () ) ), "0" )
+\end{lstlisting}
+\measurehead{100}{Champion Colour}{Text (no format)}
+{\small\color{slate}Yellow for champions on the franchise-season scatter.}\par
+\begin{lstlisting}
+Champion Colour = IF ( CALCULATE ( COUNTROWS ( team_season ), team_season[Champion] = TRUE () ) > 0, "#E8A800", "#7FA6CC" )
+\end{lstlisting}
