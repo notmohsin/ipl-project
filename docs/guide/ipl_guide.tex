@@ -131,7 +131,7 @@
     \begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
       {\color{slate}Data} & Cricsheet ball-by-ball, every IPL match 2008--2026\\
       {\color{slate}Scale} & 1,243 matches \textperiodcentered{} 295,732 deliveries \textperiodcentered{} 19 seasons\\
-      {\color{slate}Build} & Python $\rightarrow$ Power Query $\rightarrow$ star schema $\rightarrow$ 94 DAX measures $\rightarrow$ 10 pages\\
+      {\color{slate}Build} & Python $\rightarrow$ Power Query $\rightarrow$ star schema $\rightarrow$ 100 DAX measures $\rightarrow$ 11 pages\\
       {\color{slate}Checked} & 701 report values recomputed independently in pandas, all equal\\
       {\color{slate}Author} & Sheikh Mohsin \textperiodcentered{} FLAME University \textperiodcentered{} December 2026
     \end{tabular}
@@ -197,7 +197,32 @@ the one skill that stayed scarce, \num{death-over bowling}, and judge decisions 
 table.
 \end{sayit}
 
-\section{Ten findings, with the evidence}
+\section{The grand question and seven research questions}
+The report is built as an argument, not a gallery of statistics. One grand question, \emph{what makes a winning IPL
+team?}, is broken into seven research questions. Each report page answers one of them, and the answers add up.
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{navy}}p{0.7cm}>{\raggedright\arraybackslash}p{5.2cm}X>{\sffamily\scriptsize\color{slate}}p{1.2cm}@{}}
+\toprule
+& \textbf{Research question} & \textbf{Answer} & \textbf{Pages}\\
+\midrule
+Q1 & How has the game changed? & Scoring broke its trend in 2023 (+22.7 runs a first innings by 2026); the new runs come early. & 2--3\\
+Q2 & What wins a single match? & Out-hitting the opponent: the side with the higher boundary \% wins \num{85\%}. & 4\\
+Q3 & Do the toss and batting order decide it? & No: toss winners win 51\%, chasers 54\%; the call after the toss matters a little. & 5\\
+Q4 & Does the ground change the plan? & Yes: par runs from 173 (Chepauk) to 197 (Eden Gardens). & 6\\
+Q5 & What separates winning franchises over a season? & The run-rate gap (scored minus conceded per over): $r = 0.76$ with win \%; \num{16 of 19} champions ranked 1st or 2nd on it. & 7\\
+Q6 & Which players deliver that gap? & Fast top-order hitters and death bowlers (death over 10.7; Bumrah 7.1). & 8\\
+Q7 & Can we predict the next champion? & Barely: since 2022 nothing beats a coin flip; 2027 favourite RCB at 16.5\%. & 9--10\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{keyidea}[The answer to the grand question]
+A winning team out-scores and out-bowls its opponent per over, and the biggest single lever is boundaries: hit more of
+them, concede fewer. Over a season it is the \emph{gap} between the two, not batting or bowling alone, that wins
+(batting alone correlates 0.26 with win \%, bowling alone $-0.18$, the gap 0.76). The toss, the ground and last season's
+table matter far less than people assume.
+\end{keyidea}
+
+\section{Twelve findings, with the evidence}
 \begin{center}\small
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.3cm}X>{\sffamily\scriptsize\color{slate}}p{1.5cm}@{}}
 \toprule
@@ -210,7 +235,9 @@ The runs come early, not at the death & Bridge 168.2 $\rightarrow$ 190.3: powerp
 The first over changed most of all & Over 1 cost 6.1 runs in 2023, \num{9.0} in 2026 & 1 \\
 The top order now attacks & Openers' strike rate 134.5 $\rightarrow$ \num{155.2}; positions 1--3 strike at 153--157 & 3 \\
 200 is no longer safe & Chases of 200--219 won 16.2\% (2018--22) $\rightarrow$ \num{39.7\%} (2023--26) & 4 \\
-The toss is a coin flip & Toss winners win \num{51.4\%} of 1,234 decided matches ($\pm$2.8 points) & 4 \\
+Boundaries win matches & Side with the higher boundary \% wins \num{84.8\%} of 1,201 full matches (88\% since 2023) & 4 \\
+The toss is a coin flip & Toss winners win \num{51.4\%} of 1,234 decided matches ($\pm$2.8 points) & 5 \\
+The run-rate gap wins seasons & $r = 0.76$ across 166 franchise-seasons; 16 of 19 champions ranked 1st/2nd & 7 \\
 Death bowling is the scarce skill & League death economy 10.70 since 2023; Bumrah \num{7.13} & 7 \\
 Nothing predicts the winner & 2022--26: toss, home, Elo, squad strength all pick 47--52\%, every interval includes 50\% & 9, 10 \\
 \bottomrule
@@ -250,7 +277,7 @@ contain a wicket with fielders. Power BI wants flat tables, so the first job is 
   \node[box, right=6mm of j] (py) {Python\\\scriptsize flatten, IDs, flags};
   \node[box, right=6mm of py] (x) {Excel tables\\\scriptsize one per table};
   \node[box, right=6mm of x] (pq) {Power Query\\\scriptsize clean, rename};
-  \node[box, right=6mm of pq, fill=bgblue] (m) {Model + DAX\\\scriptsize 94 measures};
+  \node[box, right=6mm of pq, fill=bgblue] (m) {Model + DAX\\\scriptsize 100 measures};
   \draw[arr] (j) -- (py); \draw[arr] (py) -- (x); \draw[arr] (x) -- (pq); \draw[arr] (pq) -- (m);
   \node[below=3mm of py, font=\sffamily\scriptsize\color{slate}, text width=2.6cm, align=center] {22 automated tests vs real scorecards};
   \node[below=3mm of m, font=\sffamily\scriptsize\color{slate}, text width=2.6cm, align=center] {701 values checked vs pandas};
@@ -405,7 +432,7 @@ data.
 \begin{define}{The difference}
 A \textbf{calculated column} is computed once per row at refresh and stored (ours: phase, era group, \code{chasing\_won}, in
 Power Query). A \textbf{measure} is computed at query time, under whatever filters the visual applies (ours: Run Rate,
-Win \%, Economy, all 94 of them).
+Win \%, Economy, all 100 of them).
 \end{define}
 \begin{caution}[Rates must be measures]
 The run rate of a season is \emph{not} the average of each match's run rate: matches have different numbers of balls.
@@ -777,54 +804,54 @@ then the visuals.
 
 \newcommand{\page}[3]{\subsection*{\colorbox{cskyellow}{\color{navy}\,#1\,}\ \ #2}\textit{\color{slate}#3}\par}
 
-\page{1}{Overview}{IPL scoring crept for 15 seasons, then jumped: run rate 8.5 $\rightarrow$ 9.9 since 2022}
-Six KPI cards (1,243 matches; 19 seasons; 401K runs; 16K sixes; 8.47 runs per over; 169.6 average first innings). The
-\textbf{season $\times$ over heatmap} is the hero: 380 cells, colour climbing into the first overs. Right: share of first
-innings reaching 200 (yellow = Impact Player seasons; hover a bar for the season tooltip page) and a 100\% stacked
-column of where the runs come from (sixes 21\% of runs in 2008, 31\% in 2026).
+\page{1}{The question}{What makes a winning IPL team? Seven questions, one page each}
+Six KPI cards, the \textbf{question map} (Q1--Q7, each with its one-line answer and page), and three answer cards:
+84.8\% (matches won by the side with the higher boundary \%), 16 of 19 (champions ranked 1st or 2nd on run-rate gap),
+51.4\% (the toss winner: a coin flip). \emph{Say:} ``every page that follows answers one of these questions.''
 
-\page{2}{Scoring depth}{The whole distribution moved: one first innings in five now passes 220}
-Histogram by score band and era; the \textbf{waterfall} bridge 168 $\rightarrow$ 190 by phase; run rate by phase and era;
-sixes per match. \emph{Say:} ``the average hides the shape: it is not that every team scores five more, it is that 220
-became normal.''
+\page{2}{Q1 Scoring}{How has the game changed? Every over got dearer, the first overs most}
+The \textbf{season $\times$ over heatmap} (380 cells; over 1 went from 6.1 to 9.0), the score-band histogram (220+ from
+3\% to 20\%) and the \textbf{waterfall} bridge 168 $\rightarrow$ 190 by phase.
 
-\page{3}{Impact Player era}{Totals now run $\sim$20 runs above the pre-2023 trend}
+\page{3}{Q1 Impact era}{A break, not a trend: totals now run $\sim$20 runs above the pre-2023 line}
 The trend line with the dashed \code{LINESTX} forecast (the core evidence), cards for +22.7 and 52.1\%, the
-complicating-insight box, a \textbf{strike rate heatmap} by batting position and season, and a treemap of the 557
-impact substitutions by franchise.
+complicating-insight box, a \textbf{strike-rate heatmap} by batting position and season, and the impact-subs treemap.
 
-\page{4}{Toss \& chasing}{The toss is a coin flip, and 200 is no longer a safe total}
-Chase success by score band and era (with a 50\% line), toss-winner win \% by season, the toss decision as a 100\%
-stacked column (field 77\%), and the \textbf{Key influencers} AI visual. Two bookmark buttons show and hide a ``How to read
-this page'' panel.
+\page{4}{Q2 What wins}{What wins a match? Out-hitting the other side: a higher boundary \% wins 85\%}
+For each of 1,201 full-length decided matches the winner is compared with the loser on nine batting factors plus the toss
+and batting order. Bars show how often the side with the edge won, for 2008--22 (blue) and 2023--26 (yellow), against a
+50\% coin-flip line. Every batting factor sits near 65--88\%; the toss (51\%) and chasing (54\%) sit at the line. A small
+chart shows sixes rising in importance (66\% $\rightarrow$ 72\%) while fours fall (70\% $\rightarrow$ 66\%).
 
-\page{5}{Venues}{Since 2023, par is 173 at Chepauk and 197 at Eden Gardens}
-Par score by ground (2023--26, 12+ matches); a \textbf{quadrant scatter} of grounds (x = average first innings,
-y = chase win \%, bubble = matches, lines at league par and 50\%); a venue $\times$ phase run-rate heatmap.
+\page{5}{Q3 Toss}{Do the toss and batting order decide it? No: the toss is a coin flip}
+Chase success by score band and era, toss-winner win \% by season, the toss call as 100\% stacked columns (field 77\%),
+and \textbf{what the call is worth}: toss winners who fielded won 54\% (52\% since 2023), who batted 45\%. Bookmark
+buttons show and hide a ``How to read'' panel. (This chart replaced the Key influencers visual, which did not render
+reliably in the service.)
 
-\page{6}{Teams}{5 titles each for CSK and MI; the rest of the table reshuffles every season}
-A \textbf{ribbon chart} of wins per season (CSK yellow, MI blue, the rest muted), the \textbf{head-to-head grid} (row
-team's win \% against the column team, diverging around 50\%), and a titles treemap. Right-click a franchise
-$\rightarrow$ Drill through $\rightarrow$ Team detail.
+\page{6}{Q4 Venues}{Does the ground change the plan? Yes: par is 173 at Chepauk and 197 at Eden Gardens}
+Par by ground (2023--26), a \textbf{quadrant scatter} of grounds (lines at league par and 50\%), and a venue $\times$
+phase run-rate heatmap.
 
-\page{7}{Players}{Since 2023 the death over costs 10.7; Bumrah's costs 7.1}
-A batter quadrant (strike rate vs average, lines at league values), the death-bowler scatter with the league economy as
-a measure-driven reference line, an economy-by-phase heatmap for the top 12 wicket-takers (a Top N filter), and a
-\textbf{decomposition tree} to explore where 2023--26 runs came from. Right-click a player $\rightarrow$ Player profile.
+\page{7}{Q5 Teams}{What separates winning franchises? The run-rate gap}
+A \textbf{scatter of 166 franchise-seasons}: x = run-rate gap (runs per over scored minus conceded), y = season win \%,
+champions in yellow, all of them right of zero. Cards: correlation 0.76 (computed in DAX), 16 of 19 champions ranked 1st
+or 2nd. A titles treemap and a simple \textbf{win \% heatmap} by franchise and season (best overall at the top).
 
-\page{8}{Data \& model}{Where the numbers come from, and what was left out}
-Five cards for the excluded cases, the pipeline in four steps, matches by calendar month (the date table at work: 2020
-was played Sep--Nov in the UAE), and dismissal types.
+\page{8}{Q6 Players}{Which players deliver it? Fast top-order hitters and death bowlers}
+The batter quadrant, the death-bowler scatter with the league economy line, the economy-by-phase heatmap for the top 12
+wicket-takers, and a \textbf{decomposition tree} of 2023--26 runs.
 
-\page{9}{Power rankings}{No team stays on top, and since 2022 nothing beats a coin flip at picking winners}
-An \textbf{Elo heatmap} (franchise $\times$ season, diverging around 1500), the predictor scorecard with a 50\% line,
-and a box explaining the rating formula and the out-of-sample test.
+\page{9}{Q7 Rankings}{Can we predict winners? Since 2022 nothing beats a coin flip}
+An \textbf{Elo heatmap}, the predictor scorecard with a 50\% line, and the rating formula with the out-of-sample test.
 
-\page{10}{Forecast 2027}{IPL 2027: RCB are narrow favourites (16.5\%), but the title is anyone's}
-The predicted champion and its odds; a \textbf{funnel} for one team's road to the title (playoffs 53\% $\rightarrow$ final
-30\% $\rightarrow$ title 16.5\% for RCB); title odds for all ten (favourite in yellow, 10\% line); an odds-by-stage
-heatmap; and the \textbf{match predictor}: two slicers and a gauge (CSK v MI 51.2\%). The team slicers do not filter the
-all-team visuals: this is set with \emph{Edit interactions}.
+\page{10}{Q7 Forecast 2027}{Who wins IPL 2027? RCB are narrow favourites (16.5\%), but it is open}
+The predicted champion, a \textbf{funnel} for one team's road to the title, title odds for all ten, an odds-by-stage
+heatmap, and the \textbf{match predictor} gauge (CSK v MI 51.2\%), with \emph{Edit interactions} keeping the team slicers
+off the all-team visuals.
+
+\page{11}{Data \& model}{Where the numbers come from, and what was left out}
+Exclusion cards, the pipeline, matches by calendar month, and dismissal types.
 
 \paragraph{Hidden pages} Team detail and Player profile (drill-through targets with a Back button) and a 320$\times$240
 Season tooltip page used when hovering season bars.
@@ -849,7 +876,7 @@ Edit interactions & Forecast page: team slicers do not filter the all-team bar c
 Conditional formatting & Heatmaps (gradients), favourite bar (field value \code{Forecast Colour}).\\
 Analytics lines & 50\% constant lines; league economy line driven by a measure.\\
 Top N filter & Players page: top 12 wicket-takers.\\
-AI visuals & Key influencers (page 4), Decomposition tree (page 7).\\
+AI visual & Decomposition tree (page 8).\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -878,6 +905,12 @@ on the gauge.\\
 
 \section{Viva questions, with answers}
 \newcommand{\qa}[2]{\paragraph{#1}#2\par\smallskip}
+\qa{What is your grand question, and what is the answer?}{What makes a winning IPL team? A winning team out-scores and
+out-bowls its opponent per over, mostly through boundaries: the side with the higher boundary \% wins 85\% of matches,
+and over a season the run-rate gap tracks win \% (r = 0.76), with 16 of 19 champions ranking 1st or 2nd on it. The toss,
+the ground and last season's table matter far less.}
+\qa{Why did you drop the Key influencers visual?}{It did not render reliably in the service on this model. A plain chart
+answers the same question with exact numbers: toss winners who fielded won 54\%, who batted 45\%.}
 \qa{Why the IPL, and what is the business question?}{Franchises spend auction budgets on players; the game changed in
 2023. Where should money and strategy go now? Death bowling, top-order strike rate, ground-specific plans, and less
 faith in the toss and in form.}
@@ -952,7 +985,7 @@ Death economy 2023--26 / Bumrah & 10.70 / 7.13 & Impact substitutions & 557\\
 Titles CSK / MI / KKR / RCB & 5 / 5 / 3 / 2 & GT win \% (best) & 61.0\%\\
 Elo test accuracy / log-loss & 48.9\% / 0.701 & Coin flip & 50\% / 0.693\\
 2027: RCB / GT / KKR / CSK title & 16.5 / 15.6 / 11.0 / 9.2\% & CSK v MI (gauge) & 51.2\%\\
-Model & 23 tables, 44 rels, 94 measures & Values checked vs pandas & 701, all equal\\
+Model & 25 tables, 45 rels, 100 measures & Values checked vs pandas & 701, all equal\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -978,7 +1011,7 @@ docs/abstract.pdf & The one-page executive abstract.\\
 \item Copy \code{data/export/} to the lab PC (e.g.\ \code{C:\textbackslash ipl\textbackslash export\textbackslash}); open \code{IPL.pbip}.
 \item Transform data $\rightarrow$ set the \code{DataFolder} parameter to that folder (with the trailing backslash) $\rightarrow$ Close \& Apply.
 \item Check the headline: 1,243 matches, 19 seasons, run rate 8.47, avg first innings 169.6, toss 51.4\%, chase 54.2\%.
-\item Click through all ten pages; test drill-through, the tooltip, Help bookmarks, the forecast slicers.
+\item Click through all eleven pages; test drill-through, the tooltip, Help bookmarks, the forecast slicers.
 \item Optional rubric extras by hand: a field parameter (metric switcher), a trend line and an average line from the Analytics pane.
 \item File $\rightarrow$ Save as $\rightarrow$ \code{IPL.pbix}; publish to the \emph{IPL Report} workspace; share the link.
 \end{enumerate}
