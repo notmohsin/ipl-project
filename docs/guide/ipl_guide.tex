@@ -120,9 +120,9 @@
   \fill[navy] (current page.north west) rectangle ([yshift=-11cm]current page.north east);
   \fill[cskyellow] ([yshift=-11cm]current page.north west) rectangle ([yshift=-11.45cm]current page.north east);
   \fill[bgblue] ([yshift=-11.45cm]current page.north west) rectangle (current page.south east);
-  \node[anchor=north west,text width=15cm,font=\sffamily] at ([xshift=2.3cm,yshift=-2.4cm]current page.north west) {
-    {\color{cskyellow}\fontsize{15}{18}\selectfont\bfseries BUAN 301 \textperiodcentered{} STATISTICAL DATA ANALYSIS AND VISUALIZATIONS}\\[0.7cm]
-    {\color{white}\fontsize{38}{42}\selectfont\bfseries Fifteen seasons of creep,\\ then a jump}\\[0.5cm]
+  \node[anchor=north west,text width=16.5cm,font=\sffamily] at ([xshift=2.3cm,yshift=-2.4cm]current page.north west) {
+    {\color{cskyellow}\fontsize{12.5}{16}\selectfont\bfseries BUAN 301 \textperiodcentered{} STATISTICAL DATA ANALYSIS AND VISUALIZATIONS}\\[0.7cm]
+    {\color{white}\fontsize{38}{44}\selectfont\bfseries\spaceskip=0.28em plus 0.1em Fifteen seasons of creep,\\ then a jump}\\[0.5cm]
     {\color{mist}\fontsize{16}{20}\selectfont What changed in IPL scoring, why it matters to a franchise,\\ and who might lift the trophy in 2027}
   };
   \node[anchor=north west,text width=15.5cm,font=\sffamily\color{navy}] at ([xshift=2.3cm,yshift=-12.6cm]current page.north west) {
@@ -617,6 +617,7 @@ Coin flip & 50.0\% & 0.693 & 0.250\\
 The tuned settings were tiny ($K = 6$, 5\% pull-back): the data said past results carry almost no information. On the
 test seasons the ratings did no better than a coin.
 
+\clearpage
 \section{What beats a coin flip? (nothing, since 2022)}
 \begin{center}
 \begin{tikzpicture}
@@ -652,8 +653,8 @@ and a team's strength is the sum over the players who actually appeared. Even kn
 \begin{axis}[xbar, width=0.9\textwidth, height=6.4cm, xmin=0, xmax=20, ytick=data, symbolic y coords={RCB,GT,KKR,CSK,DC,RR,SRH,PBKS,MI,LSG},
   y dir=reverse, xlabel={simulated title odds, \%}, xmajorgrids, bar width=9pt, enlarge y limits=0.07,
   nodes near coords, every node near coord/.append style={font=\sffamily\scriptsize, color=navy}]
-  \addplot[fill=steel, draw=none] coordinates {(16.5,RCB) (15.6,GT) (11.0,KKR) (9.2,CSK) (8.6,DC) (8.6,RR) (8.2,SRH) (8.0,PBKS) (7.6,MI) (6.8,LSG)};
-  \addplot[fill=gold, draw=none] coordinates {(16.5,RCB)};
+  \addplot[fill=steel, draw=none, bar shift=0pt] coordinates {(16.5,RCB) (15.6,GT) (11.0,KKR) (9.2,CSK) (8.6,DC) (8.6,RR) (8.2,SRH) (8.0,PBKS) (7.6,MI) (6.8,LSG)};
+  \addplot[fill=gold, draw=none, bar shift=0pt] coordinates {(16.5,RCB)};
   \draw[slate, dashed] (axis cs:10,RCB) -- (axis cs:10,LSG);
 \end{axis}
 \end{tikzpicture}
@@ -722,7 +723,7 @@ the first overs from 2024; over 1 went from 6.1 (2023) to 9.0 (2026).}
 \begin{center}
 \begin{tikzpicture}
 \begin{axis}[ybar, width=0.98\textwidth, height=6cm, ymin=0, ymax=34, symbolic x coords={<140,140-159,160-179,180-199,200-219,220+},
-  xtick=data, ylabel={\% of first innings}, ymajorgrids, bar width=9pt, legend pos=north east, legend cell align=left,
+  xtick=data, ylabel={\% of first innings}, ymajorgrids, bar width=9pt, legend pos=north east, legend cell align=left, area legend,
   nodes near coords, every node near coord/.append style={font=\sffamily\tiny, color=slate}]
   \addplot[fill=mist, draw=none] table[x=band, y=e1] {data/bands.dat}; \addlegendentry{2008--17}
   \addplot[fill=blue, draw=none] table[x=band, y=e2] {data/bands.dat}; \addlegendentry{2018--22}
@@ -757,7 +758,7 @@ middle (9 overs) added about the same; the death added least. Per over the power
 \begin{center}
 \begin{tikzpicture}
 \begin{axis}[ybar, width=0.98\textwidth, height=5.6cm, ymin=0, ymax=100, symbolic x coords={<140,140-159,160-179,180-199,200-219,220+},
-  xtick=data, ylabel={chasing side won, \%}, ymajorgrids, bar width=11pt, legend pos=north east, legend cell align=left,
+  xtick=data, ylabel={chasing side won, \%}, ymajorgrids, bar width=11pt, legend pos=north east, legend cell align=left, area legend,
   nodes near coords, every node near coord/.append style={font=\sffamily\tiny, color=slate}]
   \addplot[fill=blue, draw=none] table[x=band, y=e2] {data/chase.dat}; \addlegendentry{2018--22}
   \addplot[fill=gold, draw=none] table[x=band, y=e3] {data/chase.dat}; \addlegendentry{2023--26}
