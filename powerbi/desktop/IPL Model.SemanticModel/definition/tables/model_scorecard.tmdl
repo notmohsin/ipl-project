@@ -1,0 +1,65 @@
+table model_scorecard
+	lineageTag: 36a67946-1810-5c0d-9238-5b25a1d4db97
+
+	column Predictor
+		dataType: string
+		lineageTag: 7e838f1c-f6a0-5938-854c-74873b460191
+		summarizeBy: none
+		sourceColumn: Predictor
+		sortByColumn: 'Predictor Order'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Predictor Order'
+		dataType: int64
+		isHidden
+		lineageTag: cac33a98-09b2-5b47-b838-9c9d3707f9a0
+		summarizeBy: sum
+		sourceColumn: Predictor Order
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Picks Winner %'
+		dataType: double
+		lineageTag: 62a2281d-3499-54cc-bcc0-355526b773f5
+		summarizeBy: sum
+		sourceColumn: Picks Winner %
+
+		annotation SummarizationSetBy = Automatic
+
+	column Matches
+		dataType: int64
+		lineageTag: d32d1772-da69-5cbf-8f67-07cf293c3db1
+		summarizeBy: sum
+		sourceColumn: Matches
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'CI Low'
+		dataType: double
+		lineageTag: 2e69bb11-fb8e-592a-b260-10d0908e7907
+		summarizeBy: sum
+		sourceColumn: CI Low
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'CI High'
+		dataType: double
+		lineageTag: a43e7e90-9a30-5ccd-95ba-085a2ba820a6
+		summarizeBy: sum
+		sourceColumn: CI High
+
+		annotation SummarizationSetBy = Automatic
+
+	partition model_scorecard = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+				    Sheet = Source{[Item="model_scorecard",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Predictor", type text}, {"Predictor Order", Int64.Type}, {"Picks Winner %", type number}, {"Matches", Int64.Type}, {"CI Low", type number}, {"CI High", type number}})
+				in
+				    #"Set types"
+
+	annotation PBI_ResultType = Table

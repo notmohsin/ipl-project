@@ -180,3 +180,11 @@ relationship e0cd2b3e-4b58-5f5d-bdc9-9fbdc145b5d1
 relationship 0574af79-f4fb-5642-9ae5-7038d3850ac8
 	fromColumn: fact_reviews.batter_id
 	toColumn: dim_player.player_id
+
+relationship e1848bb6-d51c-53aa-8a79-ad59d5ee356d
+	fromColumn: pred_2027_path.Franchise
+	toColumn: pred_2027.Franchise
+
+relationship 7148b9d8-5db5-563a-8a47-4aa5a27e2654
+	fromColumn: elo_season.Franchise
+	toColumn: pred_2027.Franchise

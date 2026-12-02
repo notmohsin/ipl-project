@@ -12,7 +12,9 @@ What happens where (the viva story):
   * Power Query, in this model, does the cleaning, step by named step: franchise and venue
     mapping merges, season year from the first match date, eras, phases, the "League" label,
     the chasing_won flag, and a Group By rebuild of team innings (pq_team_innings) as a check.
-  * DAX does the rest: dim_date (calculated table) and all 62 measures from powerbi/measures*.dax.
+  * DAX does the rest: dim_date (calculated table) and all measures from powerbi/measures*.dax.
+  * src/model_extras.py adds six small tables (Elo ratings, 2027 forecast, score bands) in
+    model_extras.xlsx: loops over matches and simulations are not Power BI's job.
 
 Every table, column and measure name matches the web model, so the report pages bind unchanged.
 """
@@ -74,10 +76,10 @@ def schema(name: str) -> list[tuple[str, str]]:
     return [(c, str(t)) for c, t in df.dtypes.items()]
 
 
-def load_steps(name: str, cols: list[tuple[str, str]]) -> list[tuple[str, str]]:
+def load_steps(name: str, cols: list[tuple[str, str]], workbook: str | None = None) -> list[tuple[str, str]]:
     types = ", ".join('{"%s", %s}' % (c, m_type(t)[0]) for c, t in cols)
     return [
-        ("Source", f'Excel.Workbook(File.Contents(DataFolder & "{name}.xlsx"), null, true)'),
+        ("Source", f'Excel.Workbook(File.Contents(DataFolder & "{workbook or name}.xlsx"), null, true)'),
         ("Sheet", f'Source{{[Item="{name}",Kind="Sheet"]}}[Data]'),
         ("Promoted headers", 'Table.PromoteHeaders(Sheet, [PromoteAllScalars=true])'),
         ("Set types", f'Table.TransformColumnTypes(#"Promoted headers", {{{types}}})'),
@@ -215,6 +217,13 @@ def build_tables() -> tuple[dict, dict]:
                             '    "Year", YEAR ( [Date] ),\n    "Month_No", MONTH ( [Date] ),\n'
                             '    "Month", FORMAT ( [Date], "MMM" ),\n    "Weekday_No", WEEKDAY ( [Date], 2 ),\n'
                             '    "Weekday", FORMAT ( [Date], "ddd" )\n)'}
+
+    # model extras (src/model_extras.py): one workbook, one sheet per table, loaded as is
+    xl = ROOT / "data" / "export" / "model_extras.xlsx"
+    for name in mb.EXTRA_TABLES:
+        cols = [(c, str(t)) for c, t in pd.read_excel(xl, sheet_name=name).dtypes.items()]
+        T[name] = {"cols": [(c, m_type(t)[1], c) for c, t in cols],
+                   "m": m_code(load_steps(name, cols, workbook="model_extras"))}
 
     # measure home
     T["_Measures"] = {"cols": [("measure_home", "int64", "measure_home")],

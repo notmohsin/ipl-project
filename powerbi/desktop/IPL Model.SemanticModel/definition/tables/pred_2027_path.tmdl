@@ -1,0 +1,49 @@
+table pred_2027_path
+	lineageTag: 1a0f214d-0708-5c64-b86a-ac57133cec79
+
+	column Franchise
+		dataType: string
+		lineageTag: 30324b2c-977d-53b1-94f7-7542aaab2aa0
+		summarizeBy: none
+		sourceColumn: Franchise
+
+		annotation SummarizationSetBy = Automatic
+
+	column Stage
+		dataType: string
+		lineageTag: c88509d7-c21c-5f2e-94ff-2c5e970217e9
+		summarizeBy: none
+		sourceColumn: Stage
+		sortByColumn: 'Stage Order'
+
+		annotation SummarizationSetBy = Automatic
+
+	column Probability
+		dataType: double
+		lineageTag: 3cae63c7-c42c-5a9b-beac-ad29f6e35fea
+		summarizeBy: sum
+		sourceColumn: Probability
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Stage Order'
+		dataType: int64
+		isHidden
+		lineageTag: f8c76e80-0314-580c-9ba3-f33f61c3349f
+		summarizeBy: sum
+		sourceColumn: Stage Order
+
+		annotation SummarizationSetBy = Automatic
+
+	partition pred_2027_path = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+				    Sheet = Source{[Item="pred_2027_path",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Franchise", type text}, {"Stage", type text}, {"Probability", type number}, {"Stage Order", Int64.Type}})
+				in
+				    #"Set types"
+
+	annotation PBI_ResultType = Table

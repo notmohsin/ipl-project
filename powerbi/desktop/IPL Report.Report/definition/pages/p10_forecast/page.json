@@ -1,0 +1,50 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "p10_forecast",
+  "displayName": "10 Forecast 2027",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "visualInteractions": [
+    {
+      "source": "ea753af7680c330ca8ec",
+      "target": "bf9a156fdc206e9caeb5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ea753af7680c330ca8ec",
+      "target": "76490304389ef5926eeb",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ea753af7680c330ca8ec",
+      "target": "8ca74e7c3b737d510915",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ea753af7680c330ca8ec",
+      "target": "670449c9d03e9548e354",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3fe7534dea155692dceb",
+      "target": "bf9a156fdc206e9caeb5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3fe7534dea155692dceb",
+      "target": "76490304389ef5926eeb",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3fe7534dea155692dceb",
+      "target": "8ca74e7c3b737d510915",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3fe7534dea155692dceb",
+      "target": "670449c9d03e9548e354",
+      "type": "NoFilter"
+    }
+  ]
+}
