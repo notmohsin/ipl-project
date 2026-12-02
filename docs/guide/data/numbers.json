@@ -1,0 +1,30 @@
+{
+  "trend_slope": 0.877,
+  "trend_2026": 173.1,
+  "afi_2026": 195.8,
+  "rr_2008": 8.31,
+  "rr_2022": 8.54,
+  "rr_2026": 9.88,
+  "bridge": {
+    "2008–17": {
+      "Powerplay": 44.1,
+      "Middle": 67.7,
+      "Death": 49.0
+    },
+    "2018–22": {
+      "Powerplay": 46.7,
+      "Middle": 70.6,
+      "Death": 51.0
+    },
+    "2023–26 Impact Player": {
+      "Powerplay": 56.2,
+      "Middle": 79.4,
+      "Death": 54.6
+    }
+  },
+  "bridge_total": {
+    "2008–17": 160.8,
+    "2018–22": 168.2,
+    "2023–26 Impact Player": 190.3
+  }
+}

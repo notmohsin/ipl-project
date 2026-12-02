@@ -21,3 +21,10 @@ Final Evaluation Rubric.pdf
 
 # One-workbook copy for the Power BI website (rebuild with: make web)
 data/export/web/
+docs/guide/*.aux
+docs/guide/*.log
+docs/guide/*.fls
+docs/guide/*.fdb_latexmk
+docs/guide/*.out
+docs/guide/*.toc
+docs/guide/build.log

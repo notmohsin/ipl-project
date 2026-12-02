@@ -1,0 +1,1000 @@
+% =============================================================================
+%  IPL Power BI project: the complete guide (read this, and you are ready)
+%  Build:  make guide     (pdflatex via latexmk; figures read docs/guide/data/*.dat)
+% =============================================================================
+\documentclass[11pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------- fonts & page
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tgpagella}              % body: TeX Gyre Pagella
+\usepackage{lato}                   % headings and charts: Lato
+\renewcommand{\familydefault}{\rmdefault}
+\renewcommand{\ttdefault}{lmtt}       % code: Latin Modern Mono
+\usepackage{textcomp}
+\usepackage[a4paper,margin=2.3cm,top=2.6cm,bottom=2.6cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,colortbl,array,multirow}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{amsmath,amssymb}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{colormaps}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+
+% ---------------------------------------------------------------- colours (the report's theme)
+\definecolor{navy}{HTML}{0B2545}
+\definecolor{slate}{HTML}{4A5D78}
+\definecolor{blue}{HTML}{2B5C8F}
+\definecolor{sky}{HTML}{4C9BE8}
+\definecolor{mist}{HTML}{A7BBD1}
+\definecolor{steel}{HTML}{7FA6CC}
+\definecolor{cskyellow}{HTML}{F9CD05}
+\definecolor{gold}{HTML}{E8A800}
+\definecolor{coral}{HTML}{D1495B}
+\definecolor{bgblue}{HTML}{E3EFFA}
+\definecolor{paleblue}{HTML}{F2F7FC}
+\definecolor{cream}{HTML}{FFFBEA}
+
+% ---------------------------------------------------------------- headings
+\titleformat{\chapter}[display]
+  {\sffamily\color{navy}}
+  {\colorbox{cskyellow}{\parbox[c][1.1cm][c]{1.1cm}{\centering\Huge\bfseries\color{navy}\thechapter}}}
+  {12pt}{\Huge\bfseries}[\vspace{4pt}{\color{cskyellow}\titlerule[2.5pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{22pt}
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{blue}}{\thesubsection}{0.8em}{}
+\titleformat{\paragraph}[runin]{\sffamily\bfseries\color{navy}}{}{}{}[.]
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{slate}IPL 2008--2026 \textperiodcentered{} Power BI project guide}
+\fancyhead[R]{\sffamily\small\color{slate}\leftmark}
+\fancyfoot[C]{\sffamily\small\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{mist}\hrule width\headwidth height\headrulewidth}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\small\color{slate}\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.4em}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.22}
+
+% ---------------------------------------------------------------- boxes
+\newtcolorbox{keyidea}[1][Key idea]{enhanced,breakable,colback=cream,colframe=gold,
+  boxrule=0pt,leftrule=4pt,arc=2pt,fonttitle=\sffamily\bfseries\color{navy},coltitle=navy,
+  title={#1},attach title to upper={\ \ },left=8pt,right=8pt,top=5pt,bottom=5pt}
+\newtcolorbox{sayit}[1][Say it in the viva]{enhanced,breakable,colback=paleblue,colframe=navy,
+  boxrule=0.6pt,arc=3pt,fonttitle=\sffamily\bfseries,coltitle=white,colbacktitle=navy,
+  title={#1},left=8pt,right=8pt,top=5pt,bottom=5pt}
+\newtcolorbox{caution}[1][Careful]{enhanced,breakable,colback=coral!6,colframe=coral,
+  boxrule=0pt,leftrule=4pt,arc=2pt,fonttitle=\sffamily\bfseries\color{coral},coltitle=coral,
+  title={#1},attach title to upper={\ \ },left=8pt,right=8pt,top=5pt,bottom=5pt}
+\newtcolorbox{define}[1]{enhanced,breakable,colback=white,colframe=mist,boxrule=0.6pt,arc=2pt,
+  fonttitle=\sffamily\bfseries\color{navy},coltitle=navy,colbacktitle=bgblue,title={#1},
+  left=8pt,right=8pt,top=4pt,bottom=4pt}
+
+% ---------------------------------------------------------------- DAX listings
+\lstdefinelanguage{DAX}{
+  morekeywords=[1]{VAR,RETURN,MEASURE,DEFINE,EVALUATE,IN,TRUE,FALSE,NOT,AND,OR},
+  morekeywords=[2]{CALCULATE,CALCULATETABLE,FILTER,ALL,REMOVEFILTERS,USERELATIONSHIP,TREATAS,SUM,SUMX,
+    AVERAGE,AVERAGEX,COUNTROWS,DISTINCTCOUNT,DIVIDE,ADDCOLUMNS,SELECTEDVALUE,HASONEVALUE,VALUES,
+    LINESTX,MAXX,MIN,MAX,IF,ISBLANK,POWER,ROUND,ROW,SUMMARIZECOLUMNS},
+  sensitive=true, morecomment=[l]{//}, morestring=[b]"}
+\lstset{language=DAX,basicstyle=\ttfamily\small\color{navy},keywordstyle=[1]\bfseries\color{blue},
+  keywordstyle=[2]\bfseries\color{coral!85!black},commentstyle=\itshape\color{slate},stringstyle=\color{gold!70!black},
+  backgroundcolor=\color{paleblue},frame=leftline,framerule=3pt,rulecolor=\color{cskyellow},
+  xleftmargin=10pt,framexleftmargin=6pt,aboveskip=6pt,belowskip=6pt,columns=fullflexible,keepspaces=true,
+  breaklines=true,showstringspaces=false,literate={–}{{--}}1}
+
+% ---------------------------------------------------------------- charts
+\pgfplotsset{
+  every axis/.append style={font=\sffamily\footnotesize, axis line style={mist}, tick style={mist},
+    major grid style={draw=bgblue}, label style={color=slate}, tick label style={color=slate},
+    legend style={draw=none,fill=none,font=\sffamily\scriptsize,text=slate}, title style={color=navy,font=\sffamily\small\bfseries}},
+  colormap={iplheat}{rgb255(0)=(255,251,234) rgb255(1)=(247,203,69) rgb255(2)=(63,124,192)},
+}
+\newcommand{\fig}[1]{\par\smallskip{\sffamily\footnotesize\color{slate}#1}\par}
+
+\newcommand{\num}[1]{\textbf{#1}}
+\newcommand{\pbi}[1]{\textsf{\color{blue}#1}}
+\newcommand{\code}[1]{\texttt{\color{navy}#1}}
+
+\begin{document}
+
+% =============================================================================  title page
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navy] (current page.north west) rectangle ([yshift=-11cm]current page.north east);
+  \fill[cskyellow] ([yshift=-11cm]current page.north west) rectangle ([yshift=-11.45cm]current page.north east);
+  \fill[bgblue] ([yshift=-11.45cm]current page.north west) rectangle (current page.south east);
+  \node[anchor=north west,text width=15cm,font=\sffamily] at ([xshift=2.3cm,yshift=-2.4cm]current page.north west) {
+    {\color{cskyellow}\fontsize{15}{18}\selectfont\bfseries BUAN 301 \textperiodcentered{} STATISTICAL DATA ANALYSIS AND VISUALIZATIONS}\\[0.7cm]
+    {\color{white}\fontsize{38}{42}\selectfont\bfseries Fifteen seasons of creep,\\ then a jump}\\[0.5cm]
+    {\color{mist}\fontsize{16}{20}\selectfont What changed in IPL scoring, why it matters to a franchise,\\ and who might lift the trophy in 2027}
+  };
+  \node[anchor=north west,text width=15.5cm,font=\sffamily\color{navy}] at ([xshift=2.3cm,yshift=-12.6cm]current page.north west) {
+    {\Large\bfseries The complete project guide}\\[4pt]
+    {\large Everything you need to present, demo and defend the Power BI report}\\[1.1cm]
+    \begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+      {\color{slate}Data} & Cricsheet ball-by-ball, every IPL match 2008--2026\\
+      {\color{slate}Scale} & 1,243 matches \textperiodcentered{} 295,732 deliveries \textperiodcentered{} 19 seasons\\
+      {\color{slate}Build} & Python $\rightarrow$ Power Query $\rightarrow$ star schema $\rightarrow$ 94 DAX measures $\rightarrow$ 10 pages\\
+      {\color{slate}Checked} & 701 report values recomputed independently in pandas, all equal\\
+      {\color{slate}Author} & Sheikh Mohsin \textperiodcentered{} FLAME University \textperiodcentered{} December 2026
+    \end{tabular}
+  };
+  \node[anchor=south west,font=\sffamily\small\color{slate}] at ([xshift=2.3cm,yshift=1.6cm]current page.south west)
+    {Data: cricsheet.org (Open Data Commons Attribution). Charts in this guide are drawn from the same tables as the report.};
+\end{tikzpicture}
+\end{titlepage}
+
+% =============================================================================  how to use
+\chapter*{How to use this guide}
+\addcontentsline{toc}{chapter}{How to use this guide}
+\markboth{How to use this guide}{}
+
+This guide is written so that, after one careful read, you can explain every part of the project from first
+principles: where the data came from, why the model is shaped the way it is, what each DAX measure does, why each
+visual was chosen, how sure we are of each claim, and how the 2027 forecast works. It is organised in the order you
+will need it.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{navy}}p{3.2cm}X@{}}
+\toprule
+Chapter 1 & The story in one page: the question, the answer, ten findings, four recommendations. \\
+Chapter 2 & Data: where it comes from, what one row means (grain), and how it was cleaned. \\
+Chapter 3 & The semantic model: star schema, relationships, role-playing and disconnected tables. \\
+Chapter 4 & DAX from first principles: filter context, row context, CALCULATE, iterators; eight measures line by line. \\
+Chapter 5 & The statistics: proportions and their uncertainty, the trend test, out-of-sample testing, Elo, Monte Carlo. \\
+Chapter 6 & Visualisation: choosing a chart, colour rules, and why each of the report's visual types is there. \\
+Chapter 7 & The report page by page: what is on it and what to say. \\
+Chapter 8 & Power BI features, the demo script, viva questions with answers, and limitations. \\
+Appendix  & Numbers cheat sheet, file map, the lab checklist and a glossary. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Three kinds of box appear throughout:
+
+\begin{keyidea}A concept you must understand, not just remember.\end{keyidea}
+\begin{sayit}[Say it in the viva]A short answer, in words you can say aloud in under 30 seconds.\end{sayit}
+\begin{caution}A trap: something easy to get wrong or to overclaim.\end{caution}
+
+\tableofcontents
+
+% =============================================================================  1 story
+\chapter{The story on one page}
+
+\section{The question}
+The IPL is a multi-billion-rupee league in which ten franchises spend auction budgets on players and plan match
+strategy. The rules changed in 2023 with the \emph{Impact Player} rule, which lets each side substitute one player
+during a match. So the business question is:
+
+\begin{keyidea}[Business question]
+\emph{Is IPL scoring rising steadily, or did something change, and where should a franchise put its auction money and
+its match strategy as a result?}
+\end{keyidea}
+
+\section{The answer in ten seconds}
+\begin{sayit}[The thesis]
+For fifteen seasons IPL scoring crept up. Since 2023 it has jumped: first-innings totals now run about
+\num{20 runs above the 2008--22 trend} (+22.7 in 2026), and half of all first innings now pass 200. The new runs come
+early in the innings. The toss, home ground and past results are all close to a coin flip, so a franchise should pay for
+the one skill that stayed scarce, \num{death-over bowling}, and judge decisions by process rather than last season's
+table.
+\end{sayit}
+
+\section{Ten findings, with the evidence}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.3cm}X>{\sffamily\scriptsize\color{slate}}p{1.5cm}@{}}
+\toprule
+\textbf{Finding} & \textbf{Evidence} & \textbf{Page}\\
+\midrule
+Scoring was nearly flat for 15 seasons, then jumped & Run rate 8.31 (2008) $\rightarrow$ 8.54 (2022) $\rightarrow$ \num{9.88} (2026) & 1 \\
+The jump breaks the old trend & Avg first-innings total 195.8 in 2026 vs 173.1 predicted by the 2008--22 line: \num{+22.7} & 3 \\
+The whole distribution moved, not just the average & 220+ totals: 3.2\% of first innings (2018--22) $\rightarrow$ \num{19.6\%} (2023--26) & 2 \\
+The runs come early, not at the death & Bridge 168.2 $\rightarrow$ 190.3: powerplay +9.6, middle +8.9, death \num{+3.6} & 2 \\
+The first over changed most of all & Over 1 cost 6.1 runs in 2023, \num{9.0} in 2026 & 1 \\
+The top order now attacks & Openers' strike rate 134.5 $\rightarrow$ \num{155.2}; positions 1--3 strike at 153--157 & 3 \\
+200 is no longer safe & Chases of 200--219 won 16.2\% (2018--22) $\rightarrow$ \num{39.7\%} (2023--26) & 4 \\
+The toss is a coin flip & Toss winners win \num{51.4\%} of 1,234 decided matches ($\pm$2.8 points) & 4 \\
+Death bowling is the scarce skill & League death economy 10.70 since 2023; Bumrah \num{7.13} & 7 \\
+Nothing predicts the winner & 2022--26: toss, home, Elo, squad strength all pick 47--52\%, every interval includes 50\% & 9, 10 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Four recommendations}
+\begin{enumerate}
+\item \textbf{Pay for death-over control.} Saving about 3.5 runs an over at the death is worth about 7 runs a match,
+      and it is the one skill the scoring boom has not devalued.
+\item \textbf{Pick top-order strike rate over anchors.} The Impact Player covers batting depth; the extra runs come from
+      the first six overs.
+\item \textbf{Set par by ground and raise the target.} A 180 is above par at Chepauk (172.7) and below par at Eden
+      Gardens (197.3); 200--219 is now chased down two times in five.
+\item \textbf{Stop fielding first by default, and stop trusting form.} Captains field first 77\% of the time since 2016;
+      its edge is within noise. Past results barely predict the next match.
+\end{enumerate}
+
+\section{The 2027 forecast (the fun finale)}
+Twenty thousand simulated seasons from end-of-2026 Elo ratings make \textbf{Royal Challengers Bengaluru the narrow
+favourite at 16.5\%}, just ahead of Gujarat Titans (15.6\%). If all ten teams were equal each would have 10\%. The honest
+headline is therefore \emph{the title is anyone's}, and Chapter~5 explains why the model itself says so.
+
+% =============================================================================  2 data
+\chapter{Data: from nested JSON to clean tables}
+
+\section{The source}
+\href{https://cricsheet.org}{Cricsheet} publishes one JSON file per match with every ball bowled. The file is
+\emph{nested}: a match contains innings, an innings contains overs, an over contains deliveries, and a delivery may
+contain a wicket with fielders. Power BI wants flat tables, so the first job is to flatten this tree.
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\small, node distance=4mm,
+  box/.style={draw=mist, fill=white, rounded corners=3pt, minimum height=9mm, align=center, text width=2.45cm},
+  arr/.style={-{Stealth[length=2.6mm]}, thick, color=steel}]
+  \node[box, fill=cream] (j) {Cricsheet JSON\\\scriptsize 1,243 files};
+  \node[box, right=6mm of j] (py) {Python\\\scriptsize flatten, IDs, flags};
+  \node[box, right=6mm of py] (x) {Excel tables\\\scriptsize one per table};
+  \node[box, right=6mm of x] (pq) {Power Query\\\scriptsize clean, rename};
+  \node[box, right=6mm of pq, fill=bgblue] (m) {Model + DAX\\\scriptsize 94 measures};
+  \draw[arr] (j) -- (py); \draw[arr] (py) -- (x); \draw[arr] (x) -- (pq); \draw[arr] (pq) -- (m);
+  \node[below=3mm of py, font=\sffamily\scriptsize\color{slate}, text width=2.6cm, align=center] {22 automated tests vs real scorecards};
+  \node[below=3mm of m, font=\sffamily\scriptsize\color{slate}, text width=2.6cm, align=center] {701 values checked vs pandas};
+\end{tikzpicture}
+\end{center}
+
+\section{Grain: the most important word in data modelling}
+\begin{define}{Grain}
+The grain of a table is what \emph{one row} means. Decide it first; every other decision follows from it.
+\end{define}
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\color{navy}}lXr@{}}
+\toprule
+\textrm{\textbf{Table}} & \textbf{One row is\ldots} & \textbf{Rows}\\
+\midrule
+fact\_deliveries & one ball bowled (the heart of the model) & 295,732\\
+dim\_match & one match: date, venue, toss, result, flags & 1,243\\
+fact\_team\_innings & one team's innings & 2,514\\
+fact\_batting\_innings & one batter's innings & 19,196\\
+fact\_bowling\_innings & one bowler's spell in an innings & 14,734\\
+fact\_appearances & one player in one match (incl.\ Impact subs) & 27,909\\
+dim\_player / dim\_team / dim\_venue & one player / team name / ground & 816 / 19 / 41\\
+dim\_season / dim\_phase & one season / one over number (1--20) & 19 / 20\\
+pred\_2027 (extra) & one franchise's 2027 forecast & 10\\
+elo\_season (extra) & one franchise at the end of one season & 166\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{keyidea}[Why ball-level grain]
+Every rate in cricket (run rate, strike rate, economy, boundary \%) is a ratio of counts of balls. Keeping one row per
+ball means every ratio can be rebuilt correctly for \emph{any} slice (a season, a phase, a player, a ground) by summing
+first and dividing last.
+\end{keyidea}
+
+\section{What Python did, and what Power Query did}
+\paragraph{Python (src/)} unnested the JSON, gave every player a registry ID, and computed per-ball flags:
+\code{is\_legal} (not a wide or no-ball), \code{is\_four}, \code{is\_six}, \code{is\_dot}, \code{is\_bowler\_wicket}.
+22 automated tests check the tables against each other and against published scorecards (for example the 2008 opener,
+KKR 222/3 with McCullum 158*).
+
+\paragraph{Power Query (in the .pbip)} does all the \emph{naming and meaning}, as named Applied Steps:
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\color{navy}}lX@{}}
+\toprule
+\textrm{\textbf{Query}} & \textbf{Applied steps}\\
+\midrule
+dim\_team & Merge \code{map\_franchise} $\rightarrow$ expand franchise $\rightarrow$ rename. 19 team names become 15 franchises
+(Delhi Daredevils $\rightarrow$ Delhi Capitals, Kings XI Punjab $\rightarrow$ Punjab Kings).\\
+dim\_venue & Merge \code{map\_venue} $\rightarrow$ expand $\rightarrow$ remove raw city. 41 ground names become 36 grounds.\\
+dim\_match & Label league matches $\rightarrow$ \code{chasing\_won} flag $\rightarrow$ \code{is\_playoff} flag.\\
+dim\_season & Group by season $\rightarrow$ season year from the first match date $\rightarrow$ edition $\rightarrow$ era $\rightarrow$ era order.\\
+dim\_phase & Typed in: overs 1--6 powerplay, 7--15 middle, 16--20 death.\\
+pq\_team\_innings & Group By rebuild of team innings from deliveries (a check: totals equal Python's, 2,514 rows).\\
+model extras & Six sheets of \code{model\_extras.xlsx} loaded as they are (Elo, forecast, score bands).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{caution}[Why the season year comes from the first match date]
+Cricsheet labels IPL 2008 as ``2007/08'' and IPL 2020 as ``2020/21''. Taking either half of the label gives a wrong
+year somewhere. The year of the season's first match is always right.
+\end{caution}
+
+\section{Exclusions are filters, never deletions}
+Nothing was deleted. Each awkward case is a flag, and each measure filters what it must:
+\begin{itemize}
+\item \textbf{Super overs} (16 matches): out of every rate, kept for results.
+\item \textbf{No-results} (9): out of win, toss and head-to-head figures.
+\item \textbf{Rain-rule (DLS, 23) and reduced-overs (34) matches}: out of first-innings totals, which are not comparable.
+\end{itemize}
+\begin{sayit}
+Deleting rows would change every other number silently. A flag keeps the data whole and puts each exclusion where it
+belongs, inside the one measure that needs it, where an examiner can read it.
+\end{sayit}
+
+% =============================================================================  3 model
+\chapter{The semantic model}
+
+\section{Star schema}
+\begin{define}{Fact and dimension}
+A \textbf{fact table} holds events you count or sum (balls, runs, wickets). A \textbf{dimension table} holds the
+descriptions you slice by (team, player, season, ground). In a \textbf{star schema} the facts sit in the middle and each
+dimension links to them with a one-to-many relationship, so filters flow one way: from dimension to fact.
+\end{define}
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\scriptsize,
+  fact/.style={draw=navy, fill=cskyellow, rounded corners=3pt, minimum width=3.2cm, minimum height=1.1cm, align=center, font=\sffamily\small\bfseries},
+  dim/.style={draw=blue, fill=white, rounded corners=3pt, minimum width=2.4cm, minimum height=0.8cm, align=center},
+  ext/.style={draw=steel, dashed, fill=paleblue, rounded corners=3pt, minimum width=2.4cm, minimum height=0.8cm, align=center},
+  act/.style={thick, color=blue}, inact/.style={thick, dashed, color=coral}]
+  \node[fact] (f) at (0,0) {fact\_deliveries\\[-1pt]\scriptsize\mdseries one row per ball};
+  \node[dim] (team) at (-5,1.6) {dim\_team\\\color{slate}batting / bowling};
+  \node[dim] (player) at (-5,-0.2) {dim\_player\\\color{slate}batter / bowler / out};
+  \node[dim] (phase) at (-5,-1.9) {dim\_phase\\\color{slate}over 1--20};
+  \node[dim] (match) at (4.6,0) {dim\_match\\\color{slate}one per match};
+  \node[dim] (pos) at (0,-2.4) {dim\_batting\_position};
+  \node[dim] (wk) at (0,2.4) {dim\_wicket\_kind};
+  \node[dim] (season) at (8.2,1.6) {dim\_season};
+  \node[dim] (venue) at (8.2,0) {dim\_venue};
+  \node[dim] (date) at (8.2,-1.6) {dim\_date};
+  \node[ext] (band) at (-5,-3.6) {dim\_score\_band\\\color{slate}disconnected};
+  \node[ext] (opp) at (-1.6,-3.6) {dim\_opponent\\\color{slate}disconnected};
+  \node[ext] (pred) at (3.6,-3.2) {pred\_2027};
+  \node[ext] (path) at (6.6,-3.9) {pred\_2027\_path};
+  \node[ext] (elo) at (6.6,-2.6) {elo\_season};
+  \draw[act] (team) -- node[above,sloped,color=slate]{batting (active)} (f);
+  \draw[inact] (team.east) to[bend left=18] node[above,sloped,pos=0.6,color=coral]{bowling (inactive)} (f.north west);
+  \draw[act] (player) -- (f); \draw[inact] (player.east) to[bend right=15] (f.south west);
+  \draw[act] (phase) -- (f); \draw[act] (pos) -- (f); \draw[act] (wk) -- (f);
+  \draw[act] (match) -- (f);
+  \draw[act] (season) -- (match); \draw[act] (venue) -- (match); \draw[act] (date) -- (match);
+  \draw[act] (path) -- (pred); \draw[act] (elo) -- (pred);
+  \node[anchor=west, font=\sffamily\scriptsize, text=slate] at (-6.3,3.3) {\textcolor{blue}{\rule[2pt]{6mm}{1pt}} active relationship \quad \textcolor{coral}{- - -} inactive, switched on by USERELATIONSHIP \quad \textcolor{steel}{dashed box} model extras};
+\end{tikzpicture}
+\end{center}
+
+\section{Relationships: active, inactive and role-playing}
+A ball has a batting team \emph{and} a bowling team; a batter, a bowler \emph{and} sometimes a player out. These are
+\textbf{role-playing dimensions}: one table (\code{dim\_team}, \code{dim\_player}) playing several roles.
+
+\begin{keyidea}[One active path]
+Power BI allows only one \emph{active} relationship between two tables. So the batting team and the batter are active,
+and the other roles are \emph{inactive} (dotted). A measure switches an inactive one on for its own calculation with
+\code{USERELATIONSHIP}. This is why selecting Bumrah on a bowling visual shows the balls he \emph{bowled}.
+\end{keyidea}
+
+The model has \num{44 relationships}: one active link per dimension into each fact, the other roles inactive, plus a
+small \textbf{snowflake branch} (season, venue and date hang off \code{dim\_match}, not directly off the balls) and the
+two links among the forecast tables.
+
+\section{Disconnected tables: a dimension that only measures read}
+Two tables are deliberately \emph{not} related to anything:
+\begin{itemize}
+\item \code{dim\_score\_band} (\texttt{<140}, 140--159, \ldots, 220+): the histogram and chase-curve visuals put each band on
+      the axis; the measure reads the band's Min and Max and counts the first innings in range (dynamic segmentation).
+\item \code{dim\_opponent}: a second copy of the ten 2027 franchises, used as the \emph{columns} of the head-to-head grid
+      and as team B in the match predictor. \code{TREATAS} maps its names onto \code{dim\_team} inside the measure.
+\end{itemize}
+\begin{sayit}
+A first-innings total is not a column you can relate to, it is a number per match computed by a measure. So the bands
+live in their own small table and the measure does the bucketing. That keeps the bands editable without touching the
+data.
+\end{sayit}
+
+% =============================================================================  4 DAX
+\chapter{DAX from first principles}
+
+\section{Measures versus calculated columns}
+\begin{define}{The difference}
+A \textbf{calculated column} is computed once per row at refresh and stored (ours: phase, era group, \code{chasing\_won}, in
+Power Query). A \textbf{measure} is computed at query time, under whatever filters the visual applies (ours: Run Rate,
+Win \%, Economy, all 94 of them).
+\end{define}
+\begin{caution}[Rates must be measures]
+The run rate of a season is \emph{not} the average of each match's run rate: matches have different numbers of balls.
+Sum the runs, sum the balls, then divide. A measure does exactly that for whatever slice is on screen.
+\end{caution}
+
+\section{Filter context and row context}
+\begin{itemize}
+\item \textbf{Filter context} is the set of filters around a value: the slicers, the axis category, the visual's own
+      filters. In a chart of Run Rate by season, the bar for 2024 is computed with the filter \code{season = 2024}.
+\item \textbf{Row context} is ``the current row'' while DAX walks a table: inside a calculated column or an iterator such
+      as \code{SUMX}, \code{AVERAGEX} or \code{FILTER}.
+\item \textbf{CALCULATE} changes the filter context. Used inside a row context it performs \textbf{context transition}:
+      it turns the current row into a filter.
+\end{itemize}
+
+\section{Eight measures, line by line}
+\subsection{Run Rate: the denominator is legal balls}
+\begin{lstlisting}
+Total Runs  = CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[is_super_over] = FALSE () )
+Legal Balls = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_legal] = TRUE (),
+                          fact_deliveries[is_super_over] = FALSE () )
+Run Rate    = DIVIDE ( [Total Runs], [Legal Balls] ) * 6
+\end{lstlisting}
+An over is six \emph{legal} balls; wides and no-balls are re-bowled. Dividing by all deliveries would make a team that
+faces many wides look slower. \code{DIVIDE} returns blank instead of an error when the denominator is zero.
+
+\subsection{Economy: switching the player's role}
+\begin{lstlisting}
+Runs Conceded = CALCULATE ( SUM ( fact_deliveries[bowler_runs] ),
+                            fact_deliveries[is_super_over] = FALSE (),
+                            USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] ) )
+Economy = DIVIDE ( [Runs Conceded], [Balls Bowled] ) * 6
+\end{lstlisting}
+\code{dim\_player} normally filters the \emph{batter}. \code{USERELATIONSHIP} activates the bowler link for this measure
+only. \code{bowler\_runs} excludes byes and leg-byes, which is why the death \emph{economy} (10.70) is a little lower than
+the death \emph{run rate} (10.85): both are right.
+
+\subsection{Avg First Innings Total: an iterator plus context transition}
+\begin{lstlisting}
+Avg First Innings Total =
+    VAR valid = FILTER ( dim_match, dim_match[is_no_result] = FALSE ()
+                         && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+    RETURN AVERAGEX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+\end{lstlisting}
+\code{AVERAGEX} walks the valid matches (row context). For each one, \code{CALCULATE} turns that match row into a filter
+(context transition), so the inner \code{SUM} is \emph{that match's} first-innings total. Then the totals are averaged.
+
+\subsection{Wins: the inactive winner link}
+\begin{lstlisting}
+Wins  = CALCULATE ( COUNTROWS ( dim_match ), USERELATIONSHIP ( dim_match[winner_id], dim_team[team_id] ) )
+Win % = DIVIDE ( [Wins], [Decided Matches Played] )
+\end{lstlisting}
+
+\subsection{Pre-2023 Trend Forecast: regression inside DAX}
+\begin{lstlisting}
+Pre-2023 Trend Forecast =
+    VAR fit = LINESTX ( FILTER ( ALL ( dim_season ), dim_season[season_year] <= 2022 ),
+                        [Avg First Innings Total], dim_season[season_year] )
+    VAR slope = MAXX ( fit, [Slope1] )
+    VAR intercept = MAXX ( fit, [Intercept] )
+    VAR yr = SELECTEDVALUE ( dim_season[season_year] )
+    RETURN IF ( NOT ISBLANK ( yr ), slope * yr + intercept )
+Above Trend = [Avg First Innings Total] - [Pre-2023 Trend Forecast]
+\end{lstlisting}
+\code{LINESTX} fits a least-squares line through the fifteen pre-2023 season averages (\code{ALL} ignores the season on
+the axis so the fit always uses 2008--22). The slope is \num{0.877 runs a season}; the line predicts 173.1 for 2026,
+and the actual is 195.8, so \code{Above Trend} = \num{+22.7}.
+
+\subsection{First Innings in Band: dynamic segmentation with a disconnected table}
+\begin{lstlisting}
+First Innings in Band =
+    VAR lo = MIN ( dim_score_band[Band Min] )
+    VAR hi = MAX ( dim_score_band[Band Max] )
+    VAR t = ADDCOLUMNS ( FILTER ( dim_match, ...valid... ),
+                         "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+    RETURN COUNTROWS ( FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi ) )
+First Innings in Band % = DIVIDE ( [First Innings in Band],
+                                   CALCULATE ( [First Innings in Band], REMOVEFILTERS ( dim_score_band ) ) )
+\end{lstlisting}
+On the axis each band filters \code{dim\_score\_band} to one row, so \code{lo} and \code{hi} are that band's edges.
+\code{ADDCOLUMNS} computes each match's first-innings total once; \code{FILTER} keeps those in range. The \% version divides
+by the same count with the band filter removed, so eras of different length compare fairly.
+
+\subsection{H2H Win \%: TREATAS across a disconnected copy}
+\begin{lstlisting}
+H2H Win % =
+    VAR a = VALUES ( dim_team[team_id] )                                  // the row team's IDs
+    VAR b = CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ),
+                             TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+    VAR games = FILTER ( dim_match, dim_match[is_no_result] = FALSE ()
+                   && ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b )
+                     || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) ) )
+    VAR n = COUNTROWS ( games )
+    RETURN IF ( n >= 8, DIVIDE ( COUNTROWS ( FILTER ( games, dim_match[winner_id] IN a ) ), n ) )
+\end{lstlisting}
+\code{TREATAS} lays the column franchise's name over \code{dim\_team[Franchise]} to collect \emph{all} its team IDs
+(Delhi Daredevils and Delhi Capitals are one franchise). Under eight meetings the cell is blank: too few to read.
+
+\subsection{Team A Win Probability: the Elo formula as a measure}
+\begin{lstlisting}
+Team A Win Probability =
+    VAR a = SELECTEDVALUE ( pred_2027[Rating 2027] )
+    VAR b = SELECTEDVALUE ( dim_opponent[Opponent Rating] )
+    RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), 1 / ( 1 + POWER ( 10, ( b - a ) / 400 ) ) )
+\end{lstlisting}
+Two single-select slicers pick the teams; \code{SELECTEDVALUE} returns blank if not exactly one is chosen. CSK v MI:
+\num{51.2\%}.
+
+\section{The vocabulary, in one table}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\bfseries\color{coral!85!black}}lX@{}}
+\toprule
+\textrm{\textbf{Function}} & \textbf{What it does, in one line}\\
+\midrule
+CALCULATE & Evaluate an expression under modified filters (and turn a row into a filter).\\
+FILTER & Return the rows of a table that meet a condition (an iterator).\\
+SUMX / AVERAGEX & Evaluate an expression per row, then sum / average.\\
+ALL / REMOVEFILTERS & Ignore filters on a table or column.\\
+USERELATIONSHIP & Use an inactive relationship for this calculation.\\
+TREATAS & Apply a list of values as a filter on another, unrelated column.\\
+SELECTEDVALUE & The single value in context, or a fallback/blank.\\
+HASONEVALUE & True if exactly one value is in context (used by the funnel).\\
+VALUES & The distinct values in context, as a table.\\
+LINESTX & Least-squares regression over a table.\\
+DIVIDE & Safe division: blank instead of an error.\\
+VAR / RETURN & Name an intermediate result; compute once, read clearly.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =============================================================================  5 statistics
+\chapter{The statistics behind the claims}
+
+\section{A proportion and its uncertainty: is the toss a coin flip?}
+Toss winners won 634 of 1,234 decided matches, $\hat p = 51.4\%$. How far could that be from 50\% by chance alone?
+\[
+\text{SE} = \sqrt{\frac{p(1-p)}{n}} = \sqrt{\frac{0.5 \times 0.5}{1234}} = 1.42\%, \qquad
+95\%\ \text{margin} = 1.96 \times \text{SE} = \pm 2.8 \text{ points}.
+\]
+51.4\% is within 2.8 points of 50\%, so the data are consistent with a coin flip.
+\begin{sayit}
+The toss winner wins 51.4\% of 1,234 matches. By chance alone you would expect anything from about 47 to 53, so the
+toss gives no measurable edge.
+\end{sayit}
+For the predictor scorecard (page 9) we use the \textbf{Wilson interval}, which behaves better near 0 or 1:
+\[
+\frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}, \qquad z = 1.96.
+\]
+
+\section{The trend test: a break, not noise}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=\textwidth, height=6.2cm, xmin=2007.5, xmax=2026.5, ymin=145, ymax=202,
+  xtick={2008,2010,...,2026}, x tick label style={/pgf/number format/1000 sep=}, ylabel={avg first-innings total},
+  ymajorgrids, legend pos=north west, legend cell align=left]
+  \fill[cskyellow!25] (axis cs:2022.5,145) rectangle (axis cs:2026.5,202);
+  \addplot[very thick, color=gold, mark=*, mark size=1.6pt] table[x=year, y=afi] {data/season.dat};
+  \addlegendentry{actual}
+  \addplot[thick, dashed, color=steel] table[x=year, y=trend] {data/season.dat};
+  \addlegendentry{2008--22 straight-line trend, projected}
+  \node[font=\sffamily\scriptsize\bfseries, color=navy, anchor=west] at (axis cs:2023.6,186) {+22.7};
+  \draw[-{Stealth}, navy] (axis cs:2025.9,174) -- (axis cs:2025.9,194.5);
+  \node[font=\sffamily\scriptsize, color=slate, anchor=south] at (axis cs:2024.5,146) {Impact Player era};
+\end{axis}
+\end{tikzpicture}
+\fig{Figure 1. Fifteen seasons follow a gentle line (+0.88 a season). From 2023 the actual totals leave it: +12.5 in 2023, +22.7 in 2026.}
+\end{center}
+\begin{caution}[{Break, not cause}]
+2023--24 also brought flatter pitches, power-hitting squads and a two-bouncer rule. The test shows \emph{when} scoring
+broke from its trend (exactly when the Impact Player arrived); it cannot prove the rule \emph{caused} all of it. Say
+``coincides with'', not ``caused''.
+\end{caution}
+\paragraph{The complicating insight} If the rule simply made everyone hit harder, the death overs would have exploded.
+They moved least (+0.8 runs an over). Teams moved their aggression \emph{earlier}, which fits the ``extra batter removes
+collapse risk'' explanation better than a ``better hitters'' one.
+
+\section{Testing a model honestly: in-sample versus out-of-sample}
+\begin{keyidea}[Out-of-sample]
+A model always looks good on the data it was tuned on. The honest test is on data it has never seen. We tuned the Elo
+settings on 2009--2021 and scored them only on 2022--2026 (362 matches).
+\end{keyidea}
+Two scores are used:
+\begin{itemize}
+\item \textbf{Accuracy}: share of matches where the favourite won. A coin flip scores 50\%.
+\item \textbf{Log-loss}: $-\frac1n\sum [y\ln p + (1-y)\ln(1-p)]$. It punishes confident wrong calls. A coin flip
+      ($p=0.5$ always) scores $\ln 2 = 0.693$; lower is better.
+\end{itemize}
+
+\section{Elo ratings}
+Every franchise starts at 1500. Before each match the expected result of team A against team B is
+\[
+E_A = \frac{1}{1 + 10^{(R_B - R_A)/400}},
+\]
+and afterwards both ratings move by $K\,(S_A - E_A)$, where $S_A$ is 1 for a win and 0 for a loss. Between seasons every
+rating moves part of the way back to 1500, because squads change at the auction. Ratings are kept per \emph{franchise}.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & \textbf{Accuracy} & \textbf{Log-loss} & \textbf{Brier}\\
+\midrule
+Tuning seasons 2009--21 (814 matches) & 54.8\% & 0.690 & 0.248\\
+\rowcolor{cream} Test seasons 2022--26 (362 matches) & \textbf{48.9\%} & \textbf{0.701} & 0.254\\
+Coin flip & 50.0\% & 0.693 & 0.250\\
+\bottomrule
+\end{tabular}
+\end{center}
+The tuned settings were tiny ($K = 6$, 5\% pull-back): the data said past results carry almost no information. On the
+test seasons the ratings did no better than a coin.
+
+\section{What beats a coin flip? (nothing, since 2022)}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar, width=0.92\textwidth, height=6cm, xmin=40, xmax=60, ytick=data,
+  yticklabels from table={data/scorecard.dat}{name}, y dir=reverse, xlabel={\% of 2022--26 matches where the rule picked the winner},
+  xmajorgrids, bar width=8pt, enlarge y limits=0.12, nodes near coords, nodes near coords align={horizontal},
+  every node near coord/.append style={font=\sffamily\scriptsize, color=navy, xshift=14pt}]
+  \addplot[fill=steel, draw=none, error bars/.cd, x dir=both, x explicit, error bar style={color=navy}]
+    table[y=i, x=pct, x error minus expr=\thisrow{pct}-\thisrow{lo}, x error plus expr=\thisrow{hi}-\thisrow{pct}] {data/scorecard.dat};
+  \draw[coral, thick, dashed] (axis cs:50,-1) -- (axis cs:50,6);
+\end{axis}
+\end{tikzpicture}
+\fig{Figure 2. Six simple rules, 2022--26, with 95\% Wilson intervals. Every interval crosses the dashed 50\% line. Home
+teams actually won only 47\%.}
+\end{center}
+The squad-strength rule is the most sophisticated: each player gets a rating from earlier seasons (runs above the
+season-phase average as a batter, runs saved as a bowler, a wicket worth 6 runs, shrunk towards zero for small samples),
+and a team's strength is the sum over the players who actually appeared. Even knowing the eleven, it picked 47.8\%.
+
+\section{Monte Carlo: simulating 2027 twenty thousand times}
+\begin{enumerate}
+\item Start from each franchise's end-of-2026 rating, pulled 5\% back towards 1500.
+\item For each simulated season, shift every team's strength by a random amount (standard deviation 11.4, the typical
+      change in a season), because squads and form change.
+\item Play the 70 league matches of the 2026 fixture list; each result is a weighted coin flip using $E_A$.
+\item Rank by wins (ties broken at random, standing in for net run rate); play Qualifier 1 (1 v 2), the Eliminator
+      (3 v 4), Qualifier 2, and the Final.
+\item Repeat 20,000 times and count how often each team makes the playoffs, the final, and wins.
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar, width=0.9\textwidth, height=6.4cm, xmin=0, xmax=20, ytick=data, symbolic y coords={RCB,GT,KKR,CSK,DC,RR,SRH,PBKS,MI,LSG},
+  y dir=reverse, xlabel={simulated title odds, \%}, xmajorgrids, bar width=9pt, enlarge y limits=0.07,
+  nodes near coords, every node near coord/.append style={font=\sffamily\scriptsize, color=navy}]
+  \addplot[fill=steel, draw=none] coordinates {(16.5,RCB) (15.6,GT) (11.0,KKR) (9.2,CSK) (8.6,DC) (8.6,RR) (8.2,SRH) (8.0,PBKS) (7.6,MI) (6.8,LSG)};
+  \addplot[fill=gold, draw=none] coordinates {(16.5,RCB)};
+  \draw[slate, dashed] (axis cs:10,RCB) -- (axis cs:10,LSG);
+\end{axis}
+\end{tikzpicture}
+\fig{Figure 3. 2027 title odds. Dashed: 10\%, what each team would have if all were equal. RCB (16.5\%) are favourites
+only in the sense of ``least unlikely''.}
+\end{center}
+
+\begin{sayit}[{Why the forecast is flat, and why that is right}]
+Our ratings, tuned honestly, barely separate the teams, because in the IPL past results barely predict the next match:
+auctions reshuffle squads and T20 margins are thin. A model that knows little should give odds close to equal, and ours
+does. The favourite wins about one simulated season in six. That is the real finding: distrust confident IPL predictions.
+\end{sayit}
+
+% =============================================================================  6 visualisation
+\chapter{Visualisation: choosing the right picture}
+
+\section{Start from the job, not the chart}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{4.2cm}X>{\sffamily\color{blue}}p{4.4cm}@{}}
+\toprule
+The data's job & What fits & Used for\\
+\midrule
+Change over a continuous axis & line (one or two series at most) & the trend test (page 3)\\
+Compare categories & bars, sorted, axis from zero & par by ground, title odds\\
+Two categories $\times$ one number & heatmap matrix & season $\times$ over, venue $\times$ phase, H2H\\
+A distribution & histogram (bands) & first-innings totals by era\\
+How a total changed, by parts & waterfall (bridge) & 168 $\rightarrow$ 190 by phase\\
+Parts of a whole over time & 100\% stacked columns & where runs come from; toss call\\
+Rank that changes over time & ribbon chart & wins per season\\
+Two measures per item & scatter with reference lines & venues, batters, bowlers\\
+Part-to-whole, many items & treemap & impact subs, titles, dismissals\\
+A sequence of stages & funnel & playoffs $\rightarrow$ final $\rightarrow$ title\\
+One probability & gauge & match predictor\\
+Explore ``why'' & decomposition tree, key influencers & runs by phase/order/team; chase success\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Colour with a job}
+\begin{itemize}
+\item \textbf{Highlight, not decoration.} CSK yellow marks the one thing that matters on a chart: the Impact Player
+      seasons, the favourite, the selected team. Everything else is steel blue or mist.
+\item \textbf{Sequential} (cream $\rightarrow$ yellow $\rightarrow$ blue) for magnitude: run rate, strike rate,
+      economy. Lightness changes in one direction, so ``darker = more'' always holds.
+\item \textbf{Diverging} (coral $\leftrightarrow$ grey $\leftrightarrow$ blue) when there is a meaningful middle: 50\% in
+      head-to-head, 1500 in Elo.
+\item \textbf{Checked for colour-blindness.} Every colour pair was tested under simulated protan, deutan and tritan
+      vision. Yellow has low contrast on white, so every yellow mark carries a data label.
+\item \textbf{Titles state the finding.} A reader who ignores colour still gets the message.
+\end{itemize}
+
+\section{Three of the richer visuals, drawn here from the same data}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.98\textwidth, height=8.6cm, view={0}{90}, colormap name=iplheat, colorbar,
+  colorbar style={ylabel={runs per over}, width=3mm}, xmin=0.5, xmax=20.5, ymin=2007.5, ymax=2026.5,
+  y dir=reverse, xtick={1,...,20}, ytick={2008,2010,...,2026}, y tick label style={/pgf/number format/1000 sep=},
+  xlabel={over}, enlargelimits=false, axis on top]
+  \addplot[matrix plot*, mesh/cols=20, point meta=explicit] table[x=over, y=year, meta=rr] {data/heat.dat};
+\end{axis}
+\end{tikzpicture}
+\fig{Figure 4 (page 1). Runs per over for every season and over: 380 numbers read at a glance. The colour climbs into
+the first overs from 2024; over 1 went from 6.1 (2023) to 9.0 (2026).}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.98\textwidth, height=6cm, ymin=0, ymax=34, symbolic x coords={<140,140-159,160-179,180-199,200-219,220+},
+  xtick=data, ylabel={\% of first innings}, ymajorgrids, bar width=9pt, legend pos=north east, legend cell align=left,
+  nodes near coords, every node near coord/.append style={font=\sffamily\tiny, color=slate}]
+  \addplot[fill=mist, draw=none] table[x=band, y=e1] {data/bands.dat}; \addlegendentry{2008--17}
+  \addplot[fill=blue, draw=none] table[x=band, y=e2] {data/bands.dat}; \addlegendentry{2018--22}
+  \addplot[fill=gold, draw=none] table[x=band, y=e3] {data/bands.dat}; \addlegendentry{2023--26}
+\end{axis}
+\end{tikzpicture}
+\fig{Figure 5 (page 2). The whole distribution moved right. A histogram shows what an average hides: 220+ went from 3\%
+to 20\% of first innings, and sub-140 totals nearly vanished.}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.98\textwidth, height=5.8cm, ymin=150, ymax=196, xmin=0.4, xmax=5.6,
+  xtick={1,2,3,4,5}, xticklabels={2018--22,Powerplay,Middle,Death,2023--26},
+  ylabel={first-innings runs per match}, ymajorgrids]
+  \fill[blue] (axis cs:0.7,150) rectangle (axis cs:1.3,168.2);
+  \fill[gold] (axis cs:1.7,168.2) rectangle (axis cs:2.3,177.8);
+  \fill[gold] (axis cs:2.7,177.8) rectangle (axis cs:3.3,186.7);
+  \fill[gold] (axis cs:3.7,186.7) rectangle (axis cs:4.3,190.3);
+  \fill[blue] (axis cs:4.7,150) rectangle (axis cs:5.3,190.3);
+  \node[font=\sffamily\scriptsize\bfseries, color=navy, above] at (axis cs:1,168.2) {168.2};
+  \node[font=\sffamily\scriptsize\bfseries, color=navy, above] at (axis cs:2,177.8) {+9.6};
+  \node[font=\sffamily\scriptsize\bfseries, color=navy, above] at (axis cs:3,186.7) {+8.9};
+  \node[font=\sffamily\scriptsize\bfseries, color=navy, above] at (axis cs:4,190.3) {+3.6};
+  \node[font=\sffamily\scriptsize\bfseries, color=navy, above] at (axis cs:5,190.3) {190.3};
+\end{axis}
+\end{tikzpicture}
+\fig{Figure 6 (page 2). A waterfall (bridge) splits a change into its parts. Per match, the powerplay (6 overs) and the
+middle (9 overs) added about the same; the death added least. Per over the powerplay rose most (+1.5).}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.98\textwidth, height=5.6cm, ymin=0, ymax=100, symbolic x coords={<140,140-159,160-179,180-199,200-219,220+},
+  xtick=data, ylabel={chasing side won, \%}, ymajorgrids, bar width=11pt, legend pos=north east, legend cell align=left,
+  nodes near coords, every node near coord/.append style={font=\sffamily\tiny, color=slate}]
+  \addplot[fill=blue, draw=none] table[x=band, y=e2] {data/chase.dat}; \addlegendentry{2018--22}
+  \addplot[fill=gold, draw=none] table[x=band, y=e3] {data/chase.dat}; \addlegendentry{2023--26}
+  \draw[coral, dashed, thick] (axis cs:<140,50) -- (axis cs:220+,50);
+\end{axis}
+\end{tikzpicture}
+\fig{Figure 7 (page 4). For each first-innings total, how often the chasing side won. A 200--219 total was defended
+84\% of the time in 2018--22 and only 60\% since; 180--199 is now a coin flip.}
+\end{center}
+
+% =============================================================================  7 pages
+\chapter{The report, page by page}
+Every page has the same frame: a navy rail on the left (page buttons, a Season slicer synced across pages, a Franchise
+slicer where it makes sense, and a yellow \emph{So what?} card), the finding as the page title, a one-line subtitle,
+then the visuals.
+
+\newcommand{\page}[3]{\subsection*{\colorbox{cskyellow}{\color{navy}\,#1\,}\ \ #2}\textit{\color{slate}#3}\par}
+
+\page{1}{Overview}{IPL scoring crept for 15 seasons, then jumped: run rate 8.5 $\rightarrow$ 9.9 since 2022}
+Six KPI cards (1,243 matches; 19 seasons; 401K runs; 16K sixes; 8.47 runs per over; 169.6 average first innings). The
+\textbf{season $\times$ over heatmap} is the hero: 380 cells, colour climbing into the first overs. Right: share of first
+innings reaching 200 (yellow = Impact Player seasons; hover a bar for the season tooltip page) and a 100\% stacked
+column of where the runs come from (sixes 21\% of runs in 2008, 31\% in 2026).
+
+\page{2}{Scoring depth}{The whole distribution moved: one first innings in five now passes 220}
+Histogram by score band and era; the \textbf{waterfall} bridge 168 $\rightarrow$ 190 by phase; run rate by phase and era;
+sixes per match. \emph{Say:} ``the average hides the shape: it is not that every team scores five more, it is that 220
+became normal.''
+
+\page{3}{Impact Player era}{Totals now run $\sim$20 runs above the pre-2023 trend}
+The trend line with the dashed \code{LINESTX} forecast (the core evidence), cards for +22.7 and 52.1\%, the
+complicating-insight box, a \textbf{strike rate heatmap} by batting position and season, and a treemap of the 557
+impact substitutions by franchise.
+
+\page{4}{Toss \& chasing}{The toss is a coin flip, and 200 is no longer a safe total}
+Chase success by score band and era (with a 50\% line), toss-winner win \% by season, the toss decision as a 100\%
+stacked column (field 77\%), and the \textbf{Key influencers} AI visual. Two bookmark buttons show and hide a ``How to read
+this page'' panel.
+
+\page{5}{Venues}{Since 2023, par is 173 at Chepauk and 197 at Eden Gardens}
+Par score by ground (2023--26, 12+ matches); a \textbf{quadrant scatter} of grounds (x = average first innings,
+y = chase win \%, bubble = matches, lines at league par and 50\%); a venue $\times$ phase run-rate heatmap.
+
+\page{6}{Teams}{5 titles each for CSK and MI; the rest of the table reshuffles every season}
+A \textbf{ribbon chart} of wins per season (CSK yellow, MI blue, the rest muted), the \textbf{head-to-head grid} (row
+team's win \% against the column team, diverging around 50\%), and a titles treemap. Right-click a franchise
+$\rightarrow$ Drill through $\rightarrow$ Team detail.
+
+\page{7}{Players}{Since 2023 the death over costs 10.7; Bumrah's costs 7.1}
+A batter quadrant (strike rate vs average, lines at league values), the death-bowler scatter with the league economy as
+a measure-driven reference line, an economy-by-phase heatmap for the top 12 wicket-takers (a Top N filter), and a
+\textbf{decomposition tree} to explore where 2023--26 runs came from. Right-click a player $\rightarrow$ Player profile.
+
+\page{8}{Data \& model}{Where the numbers come from, and what was left out}
+Five cards for the excluded cases, the pipeline in four steps, matches by calendar month (the date table at work: 2020
+was played Sep--Nov in the UAE), and dismissal types.
+
+\page{9}{Power rankings}{No team stays on top, and since 2022 nothing beats a coin flip at picking winners}
+An \textbf{Elo heatmap} (franchise $\times$ season, diverging around 1500), the predictor scorecard with a 50\% line,
+and a box explaining the rating formula and the out-of-sample test.
+
+\page{10}{Forecast 2027}{IPL 2027: RCB are narrow favourites (16.5\%), but the title is anyone's}
+The predicted champion and its odds; a \textbf{funnel} for one team's road to the title (playoffs 53\% $\rightarrow$ final
+30\% $\rightarrow$ title 16.5\% for RCB); title odds for all ten (favourite in yellow, 10\% line); an odds-by-stage
+heatmap; and the \textbf{match predictor}: two slicers and a gauge (CSK v MI 51.2\%). The team slicers do not filter the
+all-team visuals: this is set with \emph{Edit interactions}.
+
+\paragraph{Hidden pages} Team detail and Player profile (drill-through targets with a Back button) and a 320$\times$240
+Season tooltip page used when hovering season bars.
+
+% =============================================================================  8 viva
+\chapter{Features, demo and viva}
+
+\section{Power BI features used, and where to click}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{4.3cm}X@{}}
+\toprule
+Feature & Where to show it\\
+\midrule
+Star schema, role-playing dims & Model view: one solid and several dotted lines from \code{dim\_player} to the balls.\\
+Power Query Applied Steps & Transform data $\rightarrow$ \code{dim\_team}: merge, expand, rename; \code{DataFolder} parameter.\\
+DAX measures (94, in folders) & \code{\_Measures} table: Base, Batting, Bowling, Team, Match, Trend, Depth, Forecast.\\
+Drill-through & Teams page: right-click CSK $\rightarrow$ Drill through $\rightarrow$ Team detail; Back button.\\
+Report-page tooltip & Overview: hover a season bar.\\
+Bookmarks + buttons & Toss page: Help / Hide help.\\
+Synced slicer & Season slicer keeps its range across pages.\\
+Edit interactions & Forecast page: team slicers do not filter the all-team bar chart.\\
+Conditional formatting & Heatmaps (gradients), favourite bar (field value \code{Forecast Colour}).\\
+Analytics lines & 50\% constant lines; league economy line driven by a measure.\\
+Top N filter & Players page: top 12 wicket-takers.\\
+AI visuals & Key influencers (page 4), Decomposition tree (page 7).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{The eight-minute demo}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{navy}}p{1.1cm}p{3.4cm}X@{}}
+\toprule
+Min & Show & Say\\
+\midrule
+0--1 & Overview & ``Is IPL scoring rising steadily, or did something change? Every ball of 1,243 matches. Look at the heatmap:
+the colour climbs into the first overs.''\\
+1--2 & Data \& model, Power Query & ``Cricsheet's nested JSON, flattened in Python; all naming and cleaning in Power Query,
+as named steps.''\\
+2--3 & Model view & ``A star around one ball-level fact; team and player play several roles; dotted links switch on
+in DAX.''\\
+3--4 & Two measures & Run Rate (legal balls), Pre-2023 Trend Forecast (\code{LINESTX}).\\
+4--6 & Pages 2--7 & One sentence each: distribution moved, +22.7 above trend, 200 not safe, par by ground, CSK/MI,
+death bowling scarce.\\
+6--7 & Pages 9--10 & ``Nothing beats a coin flip since 2022, so our 2027 favourite, RCB, has only 16.5\%.'' Pick CSK v MI
+on the gauge.\\
+7--8 & Recommendations & Four recommendations; ``a break in the trend, not proof of cause.''\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Viva questions, with answers}
+\newcommand{\qa}[2]{\paragraph{#1}#2\par\smallskip}
+\qa{Why the IPL, and what is the business question?}{Franchises spend auction budgets on players; the game changed in
+2023. Where should money and strategy go now? Death bowling, top-order strike rate, ground-specific plans, and less
+faith in the toss and in form.}
+\qa{What is the grain of your main fact table?}{One ball bowled. Every rate is a ratio of ball counts, so one row per ball
+lets any slice be computed correctly.}
+\qa{Why a star schema?}{Filters flow one way from small descriptive tables to one large fact table. Names live in one
+place, the model stays small, and DAX stays simple.}
+\qa{Why are some relationships dotted?}{Only one active path is allowed between two tables. Batter and batting team are
+active; bowler, player out and bowling team are inactive and switched on with \code{USERELATIONSHIP}.}
+\qa{Why is dim\_score\_band not related to anything?}{A first-innings total is computed per match by a measure, not stored
+as a key. The measure reads the band's edges and counts matches in range: dynamic segmentation.}
+\qa{Measure or calculated column?}{Columns are computed per row at refresh (phase, era, chasing\_won); measures at query
+time under the visual's filters. Rates must be measures.}
+\qa{Explain filter context and context transition.}{Filter context is the slicers and axis around a value. Inside
+\code{AVERAGEX} we are in row context; \code{CALCULATE} turns the current match row into a filter, so the inner \code{SUM}
+gives that match's total.}
+\qa{How does the trend forecast work?}{\code{LINESTX} fits a straight line through 2008--22 season averages
+(+0.88 a season). Projected to 2026 it gives 173.1; actual 195.8; gap +22.7.}
+\qa{Does winning the toss help? How sure are you?}{No. 51.4\% of 1,234 matches; chance alone allows $\pm$2.8 points, so
+50\% is inside.}
+\qa{Is the Impact Player effect real?}{It is a clear break in 2023, but flatter pitches and other rule changes arrived at
+the same time. We say ``coincides with'', not ``caused''.}
+\qa{Why did you use a waterfall?}{To split one change (168 $\rightarrow$ 190) into its parts (phases). A line by phase shows
+three trends; the bridge shows how much each contributed.}
+\qa{Why a histogram as well as an average?}{An average of 190 could mean every team scores 190 or that half score 220. The
+histogram shows the second: 220+ went from 3\% to 20\%.}
+\qa{How does Elo work?}{Expected result from the rating gap, $1/(1+10^{(R_B-R_A)/400})$; after the match both ratings move by
+$K$ times (result $-$ expected). Ratings drift back to 1500 between seasons.}
+\qa{How do you know the forecast is any good?}{We tested it out of sample: tuned on 2009--21, scored on 2022--26. It picked
+48.9\% of winners, log-loss 0.701 vs 0.693 for a coin. It is not good, and we say so; that is why its odds are flat.}
+\qa{Then why show a forecast at all?}{Because a flat forecast is the honest answer and the point: even the favourite wins
+about one season in six. It turns a fun question into a lesson about uncertainty.}
+\qa{Why Monte Carlo instead of a formula?}{The playoff format (top four, two qualifiers, an eliminator) makes the title
+probability hard to write down. Simulating the season 20,000 times and counting is simple and exact enough.}
+\qa{Why is the simulation done in Python, not DAX?}{Elo needs each match's rating from the one before (a loop in date order)
+and the simulation needs random draws. DAX evaluates sets, not sequences, so Python computes and Power BI displays.}
+\qa{How did you check your numbers?}{Every measure was recomputed independently in pandas: 543 values for the core story
+and 158 for the new visuals and forecast, all equal.}
+\qa{Why these colours?}{One highlight colour (CSK yellow) for what matters; sequential ramps for magnitude, diverging
+around a meaningful middle; all checked for colour-blind separation; yellow marks always labelled.}
+\qa{What would you do with more data or time?}{Add auction prices (value in rupees), ball-tracking and pitch data (test
+the flat-pitch explanation), and another T20 league without the Impact Player rule as a control group.}
+
+\section{Limitations (say them before you are asked)}
+\begin{itemize}
+\item Only four Impact Player seasons, with other changes at the same time: a break in trend, not proof of cause.
+\item Small per-ground and per-player samples; visuals apply minimums (20+ matches, 200+ or 500+ balls, 8+ meetings).
+\item No auction prices, pitch or ball-tracking data: value is argued in runs, not rupees.
+\item The forecast uses results only (no squads, injuries or auctions) and fails to beat a coin flip out of sample.
+\end{itemize}
+
+% =============================================================================  appendix
+\appendix
+\chapter{Reference}
+
+\section{Numbers cheat sheet}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}Xr|Xr@{}}
+\toprule
+Matches / seasons & 1,243 / 19 & Deliveries & 295,732\\
+Run rate overall & 8.47 & Run rate 2008 / 2022 / 2026 & 8.31 / 8.54 / 9.88\\
+Avg first innings (overall) & 169.6 & 2018--22 / 2023--26 / 2026 & 168.2 / 190.3 / 195.8\\
+Trend slope (2008--22) & +0.877/season & Trend 2026 / above trend & 173.1 / +22.7\\
+200+ first innings 2018--22 / 2026 & 15.2\% / 52.1\% & 220+ share 2018--22 / 2023--26 & 3.2\% / 19.6\%\\
+Bridge: PP / middle / death & +9.6 / +8.9 / +3.6 & Per over: PP / middle / death & +1.52 / +1.05 / +0.76\\
+Over 1 run rate 2023 / 2026 & 6.1 / 9.0 & Openers' SR 2018--22 / 2023--26 & 134.5 / 155.2\\
+Sixes per match 2022 / 2026 & 14.4 / 19.3 & Six share of runs 2008 / 2026 & 20.8\% / 31.2\%\\
+Toss winner wins & 51.4\% ($\pm$2.8) & Field first since 2016 & 77\%\\
+Chasing wins overall / since 2023 & 54.2\% / 52.5\% & Chase 200--219: 2018--22 / 2023--26 & 16.2\% / 39.7\%\\
+Par: Chepauk / Eden Gardens & 172.7 / 197.3 & Jaipur chase win \% & 65.7\%\\
+Death economy 2023--26 / Bumrah & 10.70 / 7.13 & Impact substitutions & 557\\
+Titles CSK / MI / KKR / RCB & 5 / 5 / 3 / 2 & GT win \% (best) & 61.0\%\\
+Elo test accuracy / log-loss & 48.9\% / 0.701 & Coin flip & 50\% / 0.693\\
+2027: RCB / GT / KKR / CSK title & 16.5 / 15.6 / 11.0 / 9.2\% & CSK v MI (gauge) & 51.2\%\\
+Model & 23 tables, 44 rels, 94 measures & Values checked vs pandas & 701, all equal\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{File map}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\color{navy}}lX@{}}
+\toprule
+powerbi/desktop/IPL.pbip & The submission: open in Power BI Desktop, set DataFolder, refresh, save as .pbix.\\
+powerbi/measures*.dax & Every measure with a comment (the source of truth).\\
+powerbi/report/make\_report.py & Generates all report pages (PBIR).\\
+powerbi/ipl\_theme.json & The sky-blue and CSK-yellow theme.\\
+src/model\_extras.py & Elo, scorecard, 2027 simulation, score bands $\rightarrow$ model\_extras.xlsx.\\
+data/export/*.xlsx & The tables Power Query reads.\\
+docs/reference\_numbers*.md & Every checked number.\\
+docs/abstract.pdf & The one-page executive abstract.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Lab checklist}
+\begin{enumerate}
+\item Copy \code{data/export/} to the lab PC (e.g.\ \code{C:\textbackslash ipl\textbackslash export\textbackslash}); open \code{IPL.pbip}.
+\item Transform data $\rightarrow$ set the \code{DataFolder} parameter to that folder (with the trailing backslash) $\rightarrow$ Close \& Apply.
+\item Check the headline: 1,243 matches, 19 seasons, run rate 8.47, avg first innings 169.6, toss 51.4\%, chase 54.2\%.
+\item Click through all ten pages; test drill-through, the tooltip, Help bookmarks, the forecast slicers.
+\item Optional rubric extras by hand: a field parameter (metric switcher), a trend line and an average line from the Analytics pane.
+\item File $\rightarrow$ Save as $\rightarrow$ \code{IPL.pbix}; publish to the \emph{IPL Report} workspace; share the link.
+\end{enumerate}
+
+\section{Glossary}
+\begin{description}[style=nextline,leftmargin=1.6em,font=\sffamily\bfseries\color{navy}]
+\item[Powerplay / middle / death] Overs 1--6 / 7--15 / 16--20.
+\item[Legal ball] Not a wide or no-ball; six make an over.
+\item[Strike rate] Runs per 100 balls faced (batters).
+\item[Economy] Runs conceded per six legal balls (bowlers); byes and leg-byes are not charged.
+\item[Impact Player] From 2023, each side may substitute one player during a match.
+\item[DLS] Duckworth--Lewis--Stern: the rain rule that resets targets.
+\item[Grain] What one row of a table means.
+\item[Context transition] CALCULATE turning the current row into a filter.
+\item[Out-of-sample] Scored on data the model never saw while being tuned.
+\item[Log-loss] Average penalty for probability forecasts; a coin flip scores 0.693.
+\item[Monte Carlo] Answering a probability question by simulating it many times and counting.
+\end{description}
+
+\end{document}

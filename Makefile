@@ -29,3 +29,7 @@ test:       ## validation checks
 
 explore:    ## rebuild notebooks/02_explore.ipynb and docs/reference_numbers.md
 	$(PY) src/make_explore_notebook.py
+
+.PHONY: guide
+guide:      ## LaTeX project guide -> docs/guide/ipl_guide.pdf
+	$(PY) docs/guide/make_guide_data.py && cd docs/guide && latexmk -pdf -interaction=nonstopmode ipl_guide.tex
