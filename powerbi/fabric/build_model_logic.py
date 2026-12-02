@@ -2,7 +2,10 @@
 # Creates/updates the Direct Lake semantic model "IPL Model" over the lakehouse tables:
 # relationships (PLAN.md C4), all measures, sort-by columns, hidden keys; then checks.
 import time, traceback
-LAKEHOUSE = notebookutils.runtime.context.get("defaultLakehouseName") or "ipl_lakehousee"
+try:
+    LAKEHOUSE = notebookutils.runtime.context.get("defaultLakehouseName") or "ipl_lakehousee"
+except NameError:                       # not injected straight after %pip restarts the kernel
+    LAKEHOUSE = "ipl_lakehousee"
 import sempy.fabric as fabric
 import sempy_labs as labs
 from sempy_labs.tom import connect_semantic_model
@@ -58,8 +61,7 @@ def build():
             for c in t.Columns:
                 if c.Name.startswith("RowNumber"):
                     continue
-                if c.Name.endswith("_id") or c.Name in ("measure_home", "phase_order", "era_order",
-                                                        "group_order", "Month_No", "Weekday_No"):
+                if c.Name.endswith("_id") or c.Name in HIDDEN:
                     c.IsHidden = True
         import Microsoft.AnalysisServices.Tabular as TOM
         no_sum = getattr(TOM.AggregateFunction, "None")

@@ -1,0 +1,162 @@
+// =============================================================================
+// IPL report: measures behind the richer visuals and the 2027 forecast page
+// =============================================================================
+// Needs the extra tables from src/model_extras.py (model_extras.xlsx):
+//   dim_score_band   score bands (<140 ... 220+), NOT related to anything (a "disconnected" table)
+//   dim_opponent     the ten 2027 franchises again, as the opponent (also disconnected)
+//   pred_2027        one row per franchise: Elo rating, simulated playoff / final / title odds
+//   pred_2027_path   the same odds as rows (stage, probability), linked to pred_2027
+//   elo_season       season-end Elo rating per franchise, linked to pred_2027
+//   model_scorecard  how often six simple rules picked the winner, 2022-26
+// Reference numbers: docs/reference_numbers.md (section "Story visuals").
+// =============================================================================
+
+DEFINE
+
+// ----------------------------------------------------------------- Depth
+// Folder: Depth. Distributions, bridges and splits. A disconnected table works by being read inside
+// the measure: the visual puts each band on the axis, the measure picks up that band's Min and Max.
+
+    // Comparable first innings (no result, DLS and reduced-overs matches out) whose total falls in
+    // the band on the axis. With no band in context, Min = 0 and Max = 999, so it counts them all.
+    // Reference: 220+ = 10 of 310 innings in 2018-22, 55 of 281 in 2023-26.
+    MEASURE '_Measures'[First Innings in Band] =
+        VAR lo = MIN ( dim_score_band[Band Min] )
+        VAR hi = MAX ( dim_score_band[Band Max] )
+        VAR t =
+            ADDCOLUMNS (
+                FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+                "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+            )
+        RETURN COUNTROWS ( FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi ) )
+
+    // The band's share of all comparable first innings in the current filter (so eras of different
+    // length compare fairly). Format: percentage. Reference: 220+ = 3.2% (2018-22), 19.6% (2023-26).
+    MEASURE '_Measures'[First Innings in Band %] =
+        DIVIDE ( [First Innings in Band], CALCULATE ( [First Innings in Band], REMOVEFILTERS ( dim_score_band ) ) )
+
+    // Of the matches whose first-innings total fell in the band, the share the chasing side won.
+    // Format: percentage. Reference: chasing 200-219 won 16.2% (2018-22) -> 39.7% (2023-26).
+    MEASURE '_Measures'[Chase Win % by Band] =
+        VAR lo = MIN ( dim_score_band[Band Min] )
+        VAR hi = MAX ( dim_score_band[Band Max] )
+        VAR t =
+            ADDCOLUMNS (
+                FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+                "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+            )
+        VAR inband = FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi )
+        RETURN DIVIDE ( COUNTROWS ( FILTER ( inband, dim_match[winner_id] = dim_match[chase_team_id] ) ), COUNTROWS ( inband ) )
+
+    // Average first-innings runs per match, written so the three phases ADD UP to the full total:
+    // divide by every comparable match, not only the matches with balls in that phase.
+    // Used by the waterfall. Format: 0.0. Reference: 168.2 (2018-22) -> 190.3 (2023-26);
+    // powerplay +9.6, middle +8.9, death +3.6.
+    MEASURE '_Measures'[First Innings Runs per Match] =
+        VAR valid =
+            FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+        VAR runs = SUMX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+        VAR n =
+            COUNTROWS (
+                FILTER ( valid, NOT ISBLANK ( CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1, REMOVEFILTERS ( dim_phase ) ) ) )
+            )
+        RETURN DIVIDE ( runs, n )
+
+    // Where the runs come from. The four parts add up to Total Runs, so a 100% stacked column shows
+    // each one's share. Reference: sixes were 20.8% of all runs in 2008, 31.2% in 2026.
+    MEASURE '_Measures'[Runs from Sixes] = 6 * [Sixes]
+    MEASURE '_Measures'[Runs from Fours] = 4 * [Fours]
+    MEASURE '_Measures'[Runs from Extras] =
+        CALCULATE ( SUM ( fact_deliveries[runs_extras] ), fact_deliveries[is_super_over] = FALSE () )
+    MEASURE '_Measures'[Runs Run] = [Total Runs] - [Runs from Sixes] - [Runs from Fours] - [Runs from Extras]
+    MEASURE '_Measures'[Six Run Share] = DIVIDE ( [Runs from Sixes], [Total Runs] )
+
+    // The same figure with the player filter removed: the league line on the batter scatter.
+    MEASURE '_Measures'[League Strike Rate] = CALCULATE ( [Strike Rate], REMOVEFILTERS ( dim_player ) )
+    MEASURE '_Measures'[League Batting Average] = CALCULATE ( [Batting Average], REMOVEFILTERS ( dim_player ) )
+
+    // The venue filter removed: the "league par" line on the venue scatter.
+    MEASURE '_Measures'[League Avg First Innings] = CALCULATE ( [Avg First Innings Total], REMOVEFILTERS ( dim_venue ) )
+
+    // Head to head: the row franchise (dim_team) against the column franchise (dim_opponent).
+    // dim_opponent has no relationship, so TREATAS lays its names over dim_team[Franchise] to find
+    // the opponent's team IDs (Delhi Daredevils + Delhi Capitals, etc.). No-results excluded.
+    // Reference: Mumbai Indians v Chennai Super Kings = 41 decided meetings.
+    MEASURE '_Measures'[H2H Matches] =
+        VAR a = VALUES ( dim_team[team_id] )
+        VAR b =
+            CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ), TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+        RETURN
+            COUNTROWS (
+                FILTER (
+                    dim_match,
+                    dim_match[is_no_result] = FALSE ()
+                        && ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b ) || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) )
+                )
+            )
+
+    // Share of those meetings the row franchise won; blank under 8 meetings (too few to read).
+    // Format: percentage. Reference: Mumbai Indians beat Chennai Super Kings in 21 of 41 (51.2%).
+    MEASURE '_Measures'[H2H Win %] =
+        VAR a = VALUES ( dim_team[team_id] )
+        VAR b =
+            CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ), TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+        VAR games =
+            FILTER (
+                dim_match,
+                dim_match[is_no_result] = FALSE ()
+                    && ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b ) || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) )
+            )
+        VAR n = COUNTROWS ( games )
+        RETURN IF ( n >= 8, DIVIDE ( COUNTROWS ( FILTER ( games, dim_match[winner_id] IN a ) ), n ) )
+
+// ----------------------------------------------------------------- Forecast
+// Folder: Forecast. Reads the tables written by src/model_extras.py: Elo ratings and 20,000
+// simulated 2027 seasons. Power BI only shows them; the simulation needs a loop over matches.
+
+    // Format: percentage. Reference: Royal Challengers Bengaluru 16.5%, Lucknow Super Giants 6.8%.
+    MEASURE '_Measures'[Title Odds] = SUM ( pred_2027[Title %] )
+    MEASURE '_Measures'[Final Odds] = SUM ( pred_2027[Final %] )
+    MEASURE '_Measures'[Playoff Odds] = SUM ( pred_2027[Playoffs %] )
+    MEASURE '_Measures'[Expected Wins 2027] = SUM ( pred_2027[Expected Wins] )
+    MEASURE '_Measures'[Rating 2027] = AVERAGE ( pred_2027[Rating 2027] )
+
+    // The favourite, whatever is selected on the page (REMOVEFILTERS ignores the team slicer).
+    MEASURE '_Measures'[Predicted Champion] =
+        CALCULATE ( SELECTEDVALUE ( pred_2027[Franchise] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+    MEASURE '_Measures'[Champion Title Odds] =
+        CALCULATE ( [Title Odds], REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+
+    // Yellow for the favourite, steel blue for the rest (bar colour: fx > Field value).
+    MEASURE '_Measures'[Forecast Colour] = IF ( MAX ( pred_2027[Forecast Rank] ) = 1, "#E8A800", "#7FA6CC" )
+
+    // The funnel: the selected team's path, or the favourite's when no single team is selected.
+    MEASURE '_Measures'[Stage Probability] =
+        IF (
+            HASONEVALUE ( pred_2027[Franchise] ),
+            SUM ( pred_2027_path[Probability] ),
+            CALCULATE ( SUM ( pred_2027_path[Probability] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+        )
+    MEASURE '_Measures'[Path Title] =
+        "Road to the 2027 title: " & IF ( HASONEVALUE ( pred_2027[Franchise] ), SELECTEDVALUE ( pred_2027[Franchise] ), [Predicted Champion] )
+
+    // Match predictor: the Elo win chance of team A (pred_2027) against team B (dim_opponent).
+    // Format: percentage. Reference: CSK v MI = 51.2%.
+    MEASURE '_Measures'[Team A Win Probability] =
+        VAR a = SELECTEDVALUE ( pred_2027[Rating 2027] )
+        VAR b = SELECTEDVALUE ( dim_opponent[Opponent Rating] )
+        RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), 1 / ( 1 + POWER ( 10, ( b - a ) / 400 ) ) )
+    MEASURE '_Measures'[Matchup Label] =
+        SELECTEDVALUE ( pred_2027[Short], "Pick team A" ) & "  v  " & SELECTEDVALUE ( dim_opponent[Opponent Short], "pick team B" )
+
+    // Season-end Elo rating (1500 = average). Format: 0.
+    MEASURE '_Measures'[Elo Rating] = AVERAGE ( elo_season[Elo] )
+
+    // How often each simple rule picked the winner in 2022-26, with a 95% Wilson interval.
+    MEASURE '_Measures'[Picks Winner %] = AVERAGE ( model_scorecard[Picks Winner %] )
+    MEASURE '_Measures'[Picks Winner CI Low] = AVERAGE ( model_scorecard[CI Low] )
+    MEASURE '_Measures'[Picks Winner CI High] = AVERAGE ( model_scorecard[CI High] )
+    MEASURE '_Measures'[Scorecard Matches] = SUM ( model_scorecard[Matches] )
+
+EVALUATE
+ROW ( "Title odds, all teams", [Title Odds], "Favourite", [Predicted Champion], "Favourite odds", [Champion Title Odds] )

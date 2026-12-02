@@ -246,8 +246,7 @@ def table_tmdl(name: str, t: dict, measures: list[dict], sort_by: dict) -> str:
         out.append("")
     calc = "dax" in t
     for c, typ, src in t["cols"]:
-        hidden = c.endswith("_id") or c in ("measure_home", "phase_order", "era_order", "group_order",
-                                            "Month_No", "Weekday_No")
+        hidden = c.endswith("_id") or c in mb.HIDDEN
         summ = "none" if (name.startswith("dim_") or c.endswith("_id") or typ not in ("int64", "double")
                           or name == "_Measures") else "sum"
         out.append(f"\tcolumn {q(c)}")
@@ -310,7 +309,7 @@ def relationships_tmdl() -> str:
 
 def write_model():
     T, E = build_tables()
-    measures = mb.parse(ROOT / "powerbi" / "measures.dax") + mb.parse(ROOT / "powerbi" / "measures_optional.dax")
+    measures = mb.all_measures()
     if MODEL.exists():
         shutil.rmtree(MODEL)
     d = MODEL / "definition"

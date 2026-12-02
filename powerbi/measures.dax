@@ -235,8 +235,8 @@ DEFINE
 // ----------------------------------------------------------------- Formatting
 // Folder: Formatting. Used by conditional formatting (fx > Field value).
 
-    // Gold for Impact Player seasons, grey before.
-    MEASURE '_Measures'[Era Colour] = IF ( MAX ( dim_season[season_year] ) >= 2023, "#A57A1C", "#8F8A7A" )
+    // CSK yellow for Impact Player seasons, steel blue before.
+    MEASURE '_Measures'[Era Colour] = IF ( MAX ( dim_season[season_year] ) >= 2023, "#E8A800", "#7FA6CC" )
 
     // Who or what a drill-through page is about (used as the page header card).
     MEASURE '_Measures'[Selected Player] = SELECTEDVALUE ( dim_player[player_name], "All players" )
