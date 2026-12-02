@@ -1,0 +1,429 @@
+// Every measure, ready for Table tools > New measure: copy from the name down to the blank line.
+
+// 1. Folder: Base. Format: #,0
+Total Runs = CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[is_super_over] = FALSE () )
+
+// 2. Folder: Base. Format: #,0
+Batter Runs = CALCULATE ( SUM ( fact_deliveries[runs_batter] ), fact_deliveries[is_super_over] = FALSE () )
+
+// 3. Folder: Base. Format: #,0
+Legal Balls = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_legal] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+// 4. Folder: Base. Format: #,0
+Balls Faced = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_ball_faced] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+// 5. Folder: Base. Format: #,0
+Fours = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_four] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+// 6. Folder: Base. Format: #,0
+Sixes = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_six] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+// 7. Folder: Base. Format: #,0
+Dot Balls = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_dot] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+
+// 8. Folder: Base. Format: #,0
+Matches = COUNTROWS ( dim_match )
+
+// 9. Folder: Base. Format: #,0
+Matches (balls) = DISTINCTCOUNT ( fact_deliveries[match_id] )
+
+// 10. Folder: Base. Format: #,0
+Seasons = CALCULATE ( DISTINCTCOUNT ( dim_season[season_year] ), fact_deliveries )
+
+// 11. Folder: Batting. Format: 0.00
+Run Rate = DIVIDE ( [Total Runs], [Legal Balls] ) * 6
+
+// 12. Folder: Batting. Format: 0.0
+Strike Rate = DIVIDE ( [Batter Runs], [Balls Faced] ) * 100
+
+// 13. Folder: Batting. Format: 0.0%
+Boundary % = DIVIDE ( [Fours] + [Sixes], [Legal Balls] )
+
+// 14. Folder: Batting. Format: 0.0%
+Dot Ball % = DIVIDE ( [Dot Balls], [Legal Balls] )
+
+// 15. Folder: Batting. Format: 0.0
+Sixes per Match = DIVIDE ( [Sixes], [Matches (balls)] )
+
+// 16. Folder: Batting. Format: #,0
+Dismissals =
+    CALCULATE (
+        COUNTROWS ( fact_deliveries ),
+        fact_deliveries[is_dismissal] = TRUE (),
+        fact_deliveries[is_super_over] = FALSE (),
+        USERELATIONSHIP ( fact_deliveries[player_out_id], dim_player[player_id] )
+    )
+
+// 17. Folder: Batting. Format: 0.0
+Batting Average = DIVIDE ( [Batter Runs], [Dismissals] )
+
+// 18. Folder: Batting. Format: 0.0%
+Lower Order Runs % = DIVIDE ( CALCULATE ( [Batter Runs], dim_batting_position[group_order] = 4 ), [Batter Runs] )
+
+// 19. Folder: Bowling. Format: #,0
+Runs Conceded =
+    CALCULATE (
+        SUM ( fact_deliveries[bowler_runs] ),
+        fact_deliveries[is_super_over] = FALSE (),
+        USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] )
+    )
+
+// 20. Folder: Bowling. Format: #,0
+Balls Bowled = CALCULATE ( [Legal Balls], USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] ) )
+
+// 21. Folder: Bowling. Format: #,0
+Bowler Wickets =
+    CALCULATE (
+        COUNTROWS ( fact_deliveries ),
+        fact_deliveries[is_bowler_wicket] = TRUE (),
+        fact_deliveries[is_super_over] = FALSE (),
+        USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] )
+    )
+
+// 22. Folder: Bowling. Format: 0.00
+Economy = DIVIDE ( [Runs Conceded], [Balls Bowled] ) * 6
+
+// 23. Folder: Bowling. Format: 0.0
+Bowling Average = DIVIDE ( [Runs Conceded], [Bowler Wickets] )
+
+// 24. Folder: Bowling. Format: 0.0
+Bowling Strike Rate = DIVIDE ( [Balls Bowled], [Bowler Wickets] )
+
+// 25. Folder: Bowling. Format: 0.00
+League Economy = CALCULATE ( [Economy], REMOVEFILTERS ( dim_player ) )
+
+// 26. Folder: Team. Format: 0.00
+Run Rate Conceded = CALCULATE ( [Run Rate], USERELATIONSHIP ( fact_deliveries[bowling_team_id], dim_team[team_id] ) )
+
+// 27. Folder: Team. Format: #,0
+Wins = CALCULATE ( COUNTROWS ( dim_match ), USERELATIONSHIP ( dim_match[winner_id], dim_team[team_id] ) )
+
+// 28. Folder: Team. Format: #,0
+Matches Played =
+    VAR teams = VALUES ( dim_team[team_id] )
+    RETURN COUNTROWS ( FILTER ( dim_match, dim_match[team1_id] IN teams || dim_match[team2_id] IN teams ) )
+
+// 29. Folder: Team. Format: #,0
+Decided Matches Played =
+    VAR teams = VALUES ( dim_team[team_id] )
+    RETURN
+        COUNTROWS (
+            FILTER (
+                dim_match,
+                ( dim_match[team1_id] IN teams || dim_match[team2_id] IN teams )
+                    && dim_match[is_no_result] = FALSE ()
+            )
+        )
+
+// 30. Folder: Team. Format: 0.0%
+Win % = DIVIDE ( [Wins], [Decided Matches Played] )
+
+// 31. Folder: Team. Format: #,0
+Titles = CALCULATE ( [Wins], dim_match[stage] = "Final" )
+
+// 32. Folder: Match. Format: 0.0
+Avg First Innings Total =
+    VAR valid =
+        FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+    RETURN AVERAGEX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+
+// 33. Folder: Match. Format: 0.0%
+200+ Innings % =
+    VAR t =
+        ADDCOLUMNS (
+            FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+            "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+        )
+    VAR batted = FILTER ( t, NOT ISBLANK ( [@fi] ) )   // with a team selected: only matches it batted first
+    RETURN DIVIDE ( COUNTROWS ( FILTER ( batted, [@fi] >= 200 ) ), COUNTROWS ( batted ) )
+
+// 34. Folder: Match. Format: 0.0%
+Field First % = DIVIDE ( CALCULATE ( COUNTROWS ( dim_match ), dim_match[toss_decision] = "field" ), [Matches] )
+
+// 35. Folder: Match. Format: 0.0%
+Toss Winner Win % =
+    VAR decided = FILTER ( dim_match, dim_match[is_no_result] = FALSE () )
+    RETURN DIVIDE ( COUNTROWS ( FILTER ( decided, dim_match[toss_winner_id] = dim_match[winner_id] ) ), COUNTROWS ( decided ) )
+
+// 36. Folder: Match. Format: 0.0%
+Chasing Win % =
+    VAR d = FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () )
+    RETURN DIVIDE ( COUNTROWS ( FILTER ( d, dim_match[winner_id] = dim_match[chase_team_id] ) ), COUNTROWS ( d ) )
+
+// 37. Folder: Trend. Format: 0.00
+Run Rate Prev Season =
+    VAR y = SELECTEDVALUE ( dim_season[season_year] )
+    RETURN CALCULATE ( [Run Rate], REMOVEFILTERS ( dim_season ), dim_season[season_year] = y - 1 )
+
+// 38. Folder: Trend. Format: +0.00;-0.00;0.00
+Run Rate YoY Change = [Run Rate] - [Run Rate Prev Season]
+
+// 39. Folder: Trend. Format: 0.0
+Pre-2023 Trend Forecast =
+    VAR fit =
+        LINESTX ( FILTER ( ALL ( dim_season ), dim_season[season_year] <= 2022 ), [Avg First Innings Total], dim_season[season_year] )
+    VAR slope = MAXX ( fit, [Slope1] )
+    VAR intercept = MAXX ( fit, [Intercept] )
+    VAR yr = SELECTEDVALUE ( dim_season[season_year] )   // blank when several seasons (or the blank row) are in context
+    RETURN IF ( NOT ISBLANK ( yr ), slope * yr + intercept )
+
+// 40. Folder: Trend. Format: 0.0
+Pre-2023 Trend Forecast (fixed) =
+    VAR yr = SELECTEDVALUE ( dim_season[season_year] )
+    RETURN IF ( NOT ISBLANK ( yr ), 0.8771481733086316 * yr - 1604.009266306069 )
+
+// 41. Folder: Trend. Format: +0.0;-0.0;0.0
+Above Trend =
+    VAR f = [Pre-2023 Trend Forecast]
+    RETURN IF ( NOT ISBLANK ( f ), [Avg First Innings Total] - f )
+
+// 42. Folder: Formatting. Format: text
+Era Colour = IF ( MAX ( dim_season[season_year] ) >= 2023, "#E8A800", "#7FA6CC" )
+
+// 43. Folder: Formatting. Format: text
+Selected Player = SELECTEDVALUE ( dim_player[player_name], "All players" )
+
+// 44. Folder: Formatting. Format: text
+Selected Franchise = SELECTEDVALUE ( dim_team[Franchise], "All franchises" )
+
+// 45. Folder: Data quality. Format: #,0
+No-Result Matches = CALCULATE ( [Matches], dim_match[is_no_result] = TRUE () )
+
+// 46. Folder: Data quality. Format: #,0
+DLS Matches = CALCULATE ( [Matches], dim_match[is_dls] = TRUE () )
+
+// 47. Folder: Data quality. Format: #,0
+Tied Matches = CALCULATE ( [Matches], dim_match[is_tie] = TRUE () )
+
+// 48. Folder: Data quality. Format: #,0
+Reduced-Overs Matches = CALCULATE ( [Matches], dim_match[is_reduced] = TRUE () )
+
+// 49. Folder: Data quality. Format: #,0
+Super Over Matches = CALCULATE ( [Matches], dim_match[has_super_over] = TRUE () )
+
+// 50. Folder: Scorecards. Format: #,0
+Fifties = CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_fifty] = TRUE (), fact_batting_innings[is_super_over] = FALSE () )
+
+// 51. Folder: Scorecards. Format: #,0
+Hundreds = CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_hundred] = TRUE (), fact_batting_innings[is_super_over] = FALSE () )
+
+// 52. Folder: Scorecards. Format: #,0
+Highest Score = CALCULATE ( MAX ( fact_batting_innings[runs] ), fact_batting_innings[is_super_over] = FALSE () )
+
+// 53. Folder: Scorecards. Format: #,0
+Innings Batted = CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_super_over] = FALSE () )
+
+// 54. Folder: Scorecards. Format: text
+Best Figures =
+    VAR best =
+        TOPN ( 1,
+            FILTER ( fact_bowling_innings, fact_bowling_innings[is_super_over] = FALSE () ),
+            fact_bowling_innings[wickets], DESC,
+            fact_bowling_innings[runs_conceded], ASC )
+    RETURN MAXX ( best, fact_bowling_innings[figures] )
+
+// 55. Folder: Scorecards. Format: #,0
+Five-Wicket Hauls = CALCULATE ( COUNTROWS ( fact_bowling_innings ), fact_bowling_innings[wickets] >= 5, fact_bowling_innings[is_super_over] = FALSE () )
+
+// 56. Folder: Scorecards. Format: #,0
+Highest Team Total = CALCULATE ( MAX ( fact_team_innings[runs] ), fact_team_innings[is_super_over] = FALSE () )
+
+// 57. Folder: Impact Player. Format: #,0
+Impact Subs = CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )
+
+// 58. Folder: Impact Player. Format: #,0
+Impact Sub Appearances = CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )
+
+// 59. Folder: Impact Player. Format: #,0
+Appearances = COUNTROWS ( fact_appearances )
+
+// 60. Folder: Fielding. Format: #,0
+Catches =
+    CALCULATE (
+        COUNTROWS ( fact_fielding ),
+        fact_fielding[wicket_kind] IN { "caught", "caught and bowled" },
+        fact_fielding[is_super_over] = FALSE ()
+    )
+
+// 61. Folder: DRS. Format: #,0
+DRS Reviews = COUNTROWS ( fact_reviews )
+
+// 62. Folder: DRS. Format: 0.0%
+DRS Overturned % = DIVIDE ( CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () ), [DRS Reviews] )
+
+// 63. Folder: Depth. Format: #,0
+First Innings in Band =
+    VAR lo = MIN ( dim_score_band[Band Min] )
+    VAR hi = MAX ( dim_score_band[Band Max] )
+    VAR t =
+        ADDCOLUMNS (
+            FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+            "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+        )
+    RETURN COUNTROWS ( FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi ) )
+
+// 64. Folder: Depth. Format: 0.0%
+First Innings in Band % = DIVIDE ( [First Innings in Band], CALCULATE ( [First Innings in Band], REMOVEFILTERS ( dim_score_band ) ) )
+
+// 65. Folder: Depth. Format: 0.0%
+Chase Win % by Band =
+    VAR lo = MIN ( dim_score_band[Band Min] )
+    VAR hi = MAX ( dim_score_band[Band Max] )
+    VAR t =
+        ADDCOLUMNS (
+            FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+            "@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+        )
+    VAR inband = FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi )
+    RETURN DIVIDE ( COUNTROWS ( FILTER ( inband, dim_match[winner_id] = dim_match[chase_team_id] ) ) + 0, COUNTROWS ( inband ) )   // + 0: none won = 0%, not blank
+
+// 66. Folder: Depth. Format: 0.0
+First Innings Runs per Match =
+    VAR valid =
+        FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+    VAR runs = SUMX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+    VAR n =
+        COUNTROWS (
+            FILTER ( valid, NOT ISBLANK ( CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1, REMOVEFILTERS ( dim_phase ) ) ) )
+        )
+    RETURN DIVIDE ( runs, n )
+
+// 67. Folder: Depth. Format: #,0
+Runs from Sixes = 6 * [Sixes]
+
+// 68. Folder: Depth. Format: #,0
+Runs from Fours = 4 * [Fours]
+
+// 69. Folder: Depth. Format: #,0
+Runs from Extras = CALCULATE ( SUM ( fact_deliveries[runs_extras] ), fact_deliveries[is_super_over] = FALSE () )
+
+// 70. Folder: Depth. Format: #,0
+Runs Run = [Total Runs] - [Runs from Sixes] - [Runs from Fours] - [Runs from Extras]
+
+// 71. Folder: Depth. Format: 0.0%
+Six Run Share = DIVIDE ( [Runs from Sixes], [Total Runs] )
+
+// 72. Folder: Depth. Format: 0.0
+Runs per Over = [Run Rate]
+
+// 73. Folder: Depth. Format: 0.0
+League Strike Rate = CALCULATE ( [Strike Rate], REMOVEFILTERS ( dim_player ) )
+
+// 74. Folder: Depth. Format: 0.0
+League Batting Average = CALCULATE ( [Batting Average], REMOVEFILTERS ( dim_player ) )
+
+// 75. Folder: Depth. Format: 0.0
+League Avg First Innings = CALCULATE ( [Avg First Innings Total], REMOVEFILTERS ( dim_venue ) )
+
+// 76. Folder: Depth. Format: #,0
+H2H Matches =
+    VAR a = VALUES ( dim_team[team_id] )
+    VAR b =
+        CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ), TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+    RETURN
+        COUNTROWS (
+            FILTER (
+                dim_match,
+                dim_match[is_no_result] = FALSE ()
+                    && ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b ) || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) )
+            )
+        )
+
+// 77. Folder: Depth. Format: 0.0%
+H2H Win % =
+    VAR a = VALUES ( dim_team[team_id] )
+    VAR b =
+        CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ), TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+    VAR games =
+        FILTER (
+            dim_match,
+            dim_match[is_no_result] = FALSE ()
+                && ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b ) || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) )
+        )
+    VAR n = COUNTROWS ( games )
+    RETURN IF ( n >= 8, DIVIDE ( COUNTROWS ( FILTER ( games, dim_match[winner_id] IN a ) ), n ) )
+
+// 78. Folder: Forecast. Format: 0.0%
+Title Odds = SUM ( pred_2027[Title %] )
+
+// 79. Folder: Forecast. Format: 0.0%
+Final Odds = SUM ( pred_2027[Final %] )
+
+// 80. Folder: Forecast. Format: 0.0%
+Playoff Odds = SUM ( pred_2027[Playoffs %] )
+
+// 81. Folder: Forecast. Format: 0.0
+Expected Wins 2027 = SUM ( pred_2027[Expected Wins] )
+
+// 82. Folder: Forecast. Format: 0
+Rating 2027 = AVERAGE ( pred_2027[Rating 2027] )
+
+// 83. Folder: Forecast. Format: text
+Predicted Champion = CALCULATE ( SELECTEDVALUE ( pred_2027[Franchise] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+
+// 84. Folder: Forecast. Format: 0.0%
+Champion Title Odds = CALCULATE ( [Title Odds], REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+
+// 85. Folder: Forecast. Format: text
+Forecast Colour = IF ( MAX ( pred_2027[Forecast Rank] ) = 1, "#E8A800", "#7FA6CC" )
+
+// 86. Folder: Forecast. Format: 0.0%
+Stage Probability =
+    IF (
+        HASONEVALUE ( pred_2027[Franchise] ),
+        SUM ( pred_2027_path[Probability] ),
+        CALCULATE ( SUM ( pred_2027_path[Probability] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+    )
+
+// 87. Folder: Forecast. Format: text
+Path Title = "Road to the 2027 title: " & IF ( HASONEVALUE ( pred_2027[Franchise] ), SELECTEDVALUE ( pred_2027[Franchise] ), [Predicted Champion] )
+
+// 88. Folder: Forecast. Format: 0.0%
+Team A Win Probability =
+    VAR a = SELECTEDVALUE ( pred_2027[Rating 2027] )
+    VAR b = SELECTEDVALUE ( dim_opponent[Opponent Rating] )
+    RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), 1 / ( 1 + POWER ( 10, ( b - a ) / 400 ) ) )
+
+// 89. Folder: Forecast. Format: text
+Matchup Label = SELECTEDVALUE ( pred_2027[Short], "Pick team A" ) & "  v  " & SELECTEDVALUE ( dim_opponent[Opponent Short], "pick team B" )
+
+// 90. Folder: Forecast. Format: 0
+Elo Rating = AVERAGE ( elo_season[Elo] )
+
+// 91. Folder: Forecast. Format: 0.0%
+Picks Winner % = AVERAGE ( model_scorecard[Picks Winner %] )
+
+// 92. Folder: Forecast. Format: 0.0%
+Picks Winner CI Low = AVERAGE ( model_scorecard[CI Low] )
+
+// 93. Folder: Forecast. Format: 0.0%
+Picks Winner CI High = AVERAGE ( model_scorecard[CI High] )
+
+// 94. Folder: Forecast. Format: #,0
+Scorecard Matches = SUM ( model_scorecard[Matches] )
+
+// 95. Folder: Winning. Format: 0.0%
+Factor Win % = AVERAGE ( match_factors[Win % With Edge] )
+
+// 96. Folder: Winning. Format: +0.00;-0.00;0.00
+Run Rate Gap = AVERAGE ( team_season[Run Rate Gap] )
+
+// 97. Folder: Winning. Format: 0.0%
+Season Win % = AVERAGE ( team_season[Season Win %] )
+
+// 98. Folder: Winning. Format: 0.00
+Gap Win Correlation =
+    VAR mx = AVERAGE ( team_season[Run Rate Gap] )
+    VAR my = AVERAGE ( team_season[Season Win %] )
+    VAR cov = SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) * ( team_season[Season Win %] - my ) )
+    VAR sx = SQRT ( SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) ^ 2 ) )
+    VAR sy = SQRT ( SUMX ( team_season, ( team_season[Season Win %] - my ) ^ 2 ) )
+    RETURN DIVIDE ( cov, sx * sy )
+
+// 99. Folder: Winning. Format: text
+Champions With Top Gap =
+    FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () && team_season[Gap Rank] <= 2 ) ), "0" )
+    & " of " & FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () ) ), "0" )
+
+// 100. Folder: Winning. Format: text
+Champion Colour = IF ( CALCULATE ( COUNTROWS ( team_season ), team_season[Champion] = TRUE () ) > 0, "#E8A800", "#7FA6CC" )

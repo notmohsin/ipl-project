@@ -162,6 +162,23 @@ def columns_tex(T) -> str:
     return "\n".join(out)
 
 
+def write_pq_files(T, E):
+    """Plain-text copies of every query, numbered in build order: copy from these, never from the PDF."""
+    d = ROOT / "powerbi" / "desktop" / "power_query"
+    d.mkdir(exist_ok=True)
+    for f in d.glob("*.pq"):
+        f.unlink()
+    order = MAPS + ["pq_team_innings"] + [n for n in T if "m" in T[n]]
+    order = MAPS + [n for n in T if "m" in T[n] and n not in ("dim_season", "dim_phase", "_Measures")] + \
+        ["dim_season", "dim_phase", "pq_team_innings"]
+    for i, n in enumerate(order, 1):
+        code = E[n]["m"] if n in E else T[n]["m"]
+        (d / f"{i:02d}_{n}.pq").write_text(code + "\n", encoding="utf-8")
+    dax = T["dim_date"]["dax"]
+    (d / "dim_date.dax").write_text("dim_date =\n" + dax + "\n", encoding="utf-8")
+    return order
+
+
 def pq_tex(T, E) -> str:
     """Appendix: the M code of every query, as it appears in Advanced Editor."""
     out = []
@@ -232,6 +249,7 @@ def measures_tex(measures) -> tuple[str, str]:
     for m in measures:
         by_folder.setdefault(m["folder"], []).append(m)
     out = []
+    plain = []
     i = 0
     for folder, ms in by_folder.items():
         out.append(r"\section*{Folder: " + esc(folder) + f" ({len(ms)} measures)" + "}")
@@ -252,6 +270,7 @@ def measures_tex(measures) -> tuple[str, str]:
                 if not lines[0].strip():
                     body = f"{m['name']} =\n" + textwrap.indent(textwrap.dedent("\n".join(lines)), "    ").strip("\n")
             out.append(r"\begin{lstlisting}" "\n" + code_ascii(body) + "\n" r"\end{lstlisting}")
+            plain.append(f"// {i}. Folder: {folder}. Format: {m['fmt'] or 'text'}\n{body}\n")
     # summary: measures grouped by format (for bulk-setting formats in Model view)
     by_fmt = OrderedDict()
     for m in measures:
@@ -265,6 +284,9 @@ def measures_tex(measures) -> tuple[str, str]:
     folder_tex = (r"\begin{longtable}{@{}lrp{12cm}@{}}\toprule \textsf{\textbf{Folder}} & \textsf{\textbf{n}} & "
                   r"\textsf{\textbf{Measures, in the order to create them}}\\ \midrule\endhead" "\n" +
                   "\n".join(folder_rows) + "\n" r"\bottomrule\end{longtable}" "\n")
+    (ROOT / "powerbi" / "desktop" / "measures_one_by_one.txt").write_text(
+        "// Every measure, ready for Table tools > New measure: copy from the name down to the blank line.\n\n"
+        + "\n".join(plain), encoding="utf-8")
     return "\n".join(out), fmt_tex + "\n" + folder_tex
 
 
@@ -302,7 +324,7 @@ def well_name(vtype, role):
     if vtype == "decompositionTreeVisual":
         return {"Analyze": "Analyze", "ExplainBy": "Explain by"}[role]
     if vtype == "card":
-        return "Fields"
+        return "Data"
     if vtype == "slicer":
         return "Field"
     if vtype == "tableEx":
@@ -347,15 +369,20 @@ def filter_text(f) -> str:
     if f["type"] == "TopN":
         q = f["filter"]["From"][0]["Expression"]["Subquery"]["Query"]
         by = q["OrderBy"][0]["Expression"]["Measure"]["Property"]
-        return f"{fld}: Top N, top {q['Top']} by [{esc(by)}]"
+        return (f"drag {fld} in; Filter type \\emph{{Top N}}; Show items \\emph{{Top}} {q['Top']}; drag "
+                f"\\code{{[{esc(by)}]}} into \\emph{{By value}}; Apply filter")
     cond = f["filter"]["Where"][0]["Condition"]
     if "Comparison" in cond:
         c = cond["Comparison"]
-        return f"{fld} {OPS[c['ComparisonKind']]} {esc(litval(c['Right']['Literal']['Value']))}"
+        words = {0: "is", 1: "is greater than", 2: "is greater than or equal to", 3: "is less than",
+                 4: "is less than or equal to"}[c["ComparisonKind"]]
+        return (f"drag {fld} in; Filter type \\emph{{Advanced filtering}}; Show items when the value "
+                f"\\emph{{{words}}} \\textbf{{{esc(litval(c['Right']['Literal']['Value']))}}}; Apply filter")
     if "In" in cond:
         vals = [litval(v[0]["Literal"]["Value"]) for v in cond["In"]["Values"]]
         vals = ["True" if v == "true" else v for v in vals]
-        return f"{fld} is " + ", ".join(esc(v) for v in vals)
+        return f"drag {fld} in; Filter type \\emph{{Basic filtering}}; tick only " + ", ".join(
+            "\\textbf{" + esc(v) + "}" for v in vals)
     return fld
 
 
@@ -379,12 +406,17 @@ def describe_objects(v) -> list[str]:
             rule = fr["FillRule"]
             r = rule.get("linearGradient3") or rule.get("linearGradient2")
             lo, hi = litval(r["min"]["color"]["Literal"]["Value"]), litval(r["max"]["color"]["Literal"]["Value"])
-            s = f"Conditional formatting, background colour on [{esc(meas)}]: gradient lowest {esc(lo)}"
+            s = (f"Heatmap colours: in the Build pane right-click \\code{{[{esc(meas)}]}} in the Values well "
+                 f"$\\rightarrow$ Conditional formatting $\\rightarrow$ Background color. Format style \\emph{{Gradient}}. "
+                 f"Minimum: \\emph{{Lowest value}}, colour {esc(lo)}")
             if "mid" in r:
                 mid = litval(r["mid"]["color"]["Literal"]["Value"])
-                at = f" at {litval(r['mid']['value']['Literal']['Value'])}" if "value" in r["mid"] else ""
-                s += f", centre {esc(mid)}{at}"
-            out.append(s + f", highest {esc(hi)}")
+                if "value" in r["mid"]:
+                    at = f"\\emph{{Custom}}, value {litval(r['mid']['value']['Literal']['Value'])}"
+                else:
+                    at = "\\emph{Middle value}"
+                s += f". Tick \\emph{{Add a middle color}}; Center: {at}, colour {esc(mid)}"
+            out.append(s + f". Maximum: \\emph{{Highest value}}, colour {esc(hi)}. OK")
     for k, lst in obj.items():
         if k.endswith("AxisReferenceLine"):
             p = lst[0]["properties"]
@@ -392,8 +424,15 @@ def describe_objects(v) -> list[str]:
             axis = {"x": "X-axis", "y": "Y-axis"}.get(ax) or ("X-axis (value axis)" if vt == "clusteredBarChart"
                                                               else "Y-axis")
             val = lit_of(p["value"])
-            out.append(f"Analytics: {axis} constant line at {esc(val)}, name ``{esc(lit_of(p['displayName']))}'', "
-                       f"dashed, colour {esc(lit_of(p['lineColor']['solid']['color']))}, data label on")
+            if val.startswith("fx ["):
+                vtxt = (f"Value: click \\emph{{fx}} and pick \\code{{{esc(val[3:])}}} (no fx button? see recipe "
+                        f"``Lines that follow a measure'' in Section 6.5)")
+            else:
+                vtxt = f"Value \\textbf{{{esc(val)}}}"
+            out.append(f"Reference line: Analytics pane (magnifier icon at the top of Visualizations) $\\rightarrow$ "
+                       f"\\emph{{{axis} constant line}} $\\rightarrow$ + Add. {vtxt}. Double-click its name, type "
+                       f"``{esc(lit_of(p['displayName']))}''. Color {esc(lit_of(p['lineColor']['solid']['color']))}, "
+                       f"Line style \\emph{{Dashed}}, Data label \\emph{{On}}")
     for item in obj.get("dataPoint", []):
         p = item.get("properties", {})
         sel = item.get("selector", {})
@@ -402,7 +441,10 @@ def describe_objects(v) -> list[str]:
             continue
         ce = fill["solid"]["color"]
         if "expr" in ce and "Measure" in ce["expr"]:
-            out.append(f"Colours: fx $\\rightarrow$ Format style Field value $\\rightarrow$ [{esc(ce['expr']['Measure']['Property'])}]")
+            card = {"clusteredBarChart": "Bars", "scatterChart": "Markers", "funnel": "Colors"}.get(vt, "Columns")
+            out.append(f"Colour from a measure: Format visual $\\rightarrow$ Visual $\\rightarrow$ {card} $\\rightarrow$ "
+                       f"Color: click \\emph{{fx}} $\\rightarrow$ Format style \\emph{{Field value}} $\\rightarrow$ What "
+                       f"field should we base this on: \\code{{[{esc(ce['expr']['Measure']['Property'])}]}} $\\rightarrow$ OK")
             continue
         colr = lit_of(ce)
         if "data" in sel and "scopeId" in sel["data"][0]:
@@ -410,9 +452,11 @@ def describe_objects(v) -> list[str]:
             val = litval(cmp_["Right"]["Literal"]["Value"])
             out.append(f"COLOURBY:{esc(val)} = {esc(colr)}")
         elif "metadata" in sel:
-            out.append(f"Colour of [{esc(sel['metadata'].split('.', 1)[1])}] = {esc(colr)}")
+            out.append(f"Colour: Format visual $\\rightarrow$ Visual $\\rightarrow$ Columns/Lines $\\rightarrow$ Series "
+                       f"\\code{{[{esc(sel['metadata'].split('.', 1)[1])}]}} $\\rightarrow$ Color {esc(colr)}")
         else:
-            out.append(f"Colour {esc(colr)}")
+            card = {"clusteredBarChart": "Bars", "funnel": "Colors"}.get(vt, "Columns")
+            out.append(f"Colour: Format visual $\\rightarrow$ Visual $\\rightarrow$ {card} $\\rightarrow$ Color {esc(colr)}")
     # collapse per-series colours
     series = [s[len("COLOURBY:"):] for s in out if s.startswith("COLOURBY:")]
     out = [s for s in out if not s.startswith("COLOURBY:")]
@@ -425,9 +469,12 @@ def describe_objects(v) -> list[str]:
             parts = []
             for c, ks in base.items():
                 parts.append(f"{c} for " + (", ".join(ks) if len(ks) <= 3 else f"the other {len(ks)}"))
-            out.append("Colours per category: " + "; ".join(parts))
+            out.append("Colours: Format visual $\\rightarrow$ Visual $\\rightarrow$ Colors, turn \\emph{Show all} on, then: "
+                       + "; ".join(parts))
         else:
-            out.append("Colours per series: " + "; ".join(series))
+            card = "Bars" if vt == "clusteredBarChart" else "Columns"
+            out.append(f"Colours: Format visual $\\rightarrow$ Visual $\\rightarrow$ {card} $\\rightarrow$ Color, turn "
+                       f"\\emph{{Show all}} on, then: " + "; ".join(series))
     for item in obj.get("lineStyles", []):
         p = item["properties"]
         sel = item.get("selector", {}).get("metadata")
@@ -439,32 +486,36 @@ def describe_objects(v) -> list[str]:
         if "showMarker" in p:
             bits.append("markers " + ("on" if lit_of(p["showMarker"]) == "true" else "off"))
         who = f" for [{esc(sel.split('.', 1)[1])}]" if sel else ""
-        out.append("Lines" + who + ": " + ", ".join(bits))
+        out.append("Format visual $\\rightarrow$ Visual $\\rightarrow$ Lines" + (" (Series: " + who[5:] + ")" if who else "")
+                   + ": " + ", ".join(bits) + (" (markers are under Visual $\\rightarrow$ Markers)" if "showMarker" in p else ""))
     for item in obj.get("valueAxis", []):
         p = item["properties"]
         if "start" in p:
-            out.append(f"Value axis range {lit_of(p['start'])} to {lit_of(p['end'])}")
+            out.append(f"Format visual $\\rightarrow$ Visual $\\rightarrow$ Y-axis $\\rightarrow$ Range: Minimum "
+                       f"{lit_of(p['start'])}, Maximum {lit_of(p['end'])}")
     for item in obj.get("categoryAxis", []):
         if "axisType" in item["properties"]:
-            out.append("X-axis type: Categorical (one bar per season, no scrolling)")
+            out.append("Format visual $\\rightarrow$ Visual $\\rightarrow$ X-axis $\\rightarrow$ Type: \\emph{Categorical} "
+                       "(one bar per season, no scroll bar)")
     for item in obj.get("legend", []):
         p = item["properties"]
         if lit_of(p.get("show", {"expr": {"Literal": {"Value": "true"}}})) == "false":
-            out.append("Legend off")
+            out.append("Format visual $\\rightarrow$ Visual $\\rightarrow$ Legend: Off")
         elif "position" in p:
-            out.append("Legend: top")
+            out.append("Format visual $\\rightarrow$ Visual $\\rightarrow$ Legend $\\rightarrow$ Options $\\rightarrow$ "
+                       "Position: \\emph{Top}")
     for item in obj.get("labels", []):
         if vt in ("card", "textbox"):
             continue
         if lit_of(item["properties"].get("show", {"expr": {"Literal": {"Value": "false"}}})) == "true":
-            out.append("Data labels on")
+            out.append("Format visual $\\rightarrow$ Visual $\\rightarrow$ Data labels: On")
     for item in obj.get("sentimentColors", []):
         p = item["properties"]
-        out.append(esc(f"Sentiment colours: increase {lit_of(p['increaseFill']['solid']['color'])}, decrease "
-                       f"{lit_of(p['decreaseFill']['solid']['color'])}, total {lit_of(p['totalFill']['solid']['color'])}"))
+        out.append("Format visual $\\rightarrow$ Visual $\\rightarrow$ " + esc(f"Sentiment colors: Increase {lit_of(p['increaseFill']['solid']['color'])}, decrease "
+                       f"{lit_of(p['decreaseFill']['solid']['color'])}, Total {lit_of(p['totalFill']['solid']['color'])}"))
     if vt == "gauge":
         p = obj["axis"][0]["properties"]
-        out.append(f"Gauge axis: min {lit_of(p['min'])}, max {lit_of(p['max'])}, target {lit_of(p['target'])}")
+        out.append(f"Format visual $\\rightarrow$ Visual $\\rightarrow$ Gauge axis: Min {lit_of(p['min'])}, Max {lit_of(p['max'])}, Target {lit_of(p['target'])}")
     if vt == "scatterChart":
         cl = obj.get("categoryLabels", [])
         if cl and lit_of(cl[-1]["properties"]["show"]) == "false" or any(
@@ -473,39 +524,50 @@ def describe_objects(v) -> list[str]:
             pass
     if vt == "card":
         p = obj["labels"][0]["properties"]
-        out.append(f"Callout value {lit_of(p['fontSize'])} pt, colour {esc(lit_of(p['color']['solid']['color']))}")
+        out.append(f"Format visual $\\rightarrow$ Visual $\\rightarrow$ Callout values $\\rightarrow$ Values: font size "
+                   f"{lit_of(p['fontSize'])}, colour {esc(lit_of(p['color']['solid']['color']))}")
     if vt == "slicer":
         mode = lit_of(obj["data"][0]["properties"]["mode"])
-        out.append(f"Slicer style: {'Between (range)' if mode == 'Between' else mode}")
-        out.append(f"Header text ``{esc(lit_of(obj['header'][0]['properties']['text']))}''")
+        out.append(f"Format visual $\\rightarrow$ Visual $\\rightarrow$ Slicer settings $\\rightarrow$ Options $\\rightarrow$ "
+                   f"Style: \\emph{{{mode}}}")
+        out.append(f"Format visual $\\rightarrow$ Visual $\\rightarrow$ Slicer header $\\rightarrow$ Title text: "
+                   f"``{esc(lit_of(obj['header'][0]['properties']['text']))}''")
         if "selection" in obj:
             single = lit_of(obj["selection"][0]["properties"]["singleSelect"]) == "true"
-            out.append("Single select on" if single else "Multi-select with ``Select all''")
+            out.append("Slicer settings $\\rightarrow$ Selection $\\rightarrow$ Single select: On" if single else
+                       "Slicer settings $\\rightarrow$ Selection $\\rightarrow$ Show ``Select all'' option: On")
         if "general" in obj:
             w = obj["general"][0]["properties"]["filter"]["filter"]["Where"][0]["Condition"]["In"]["Values"][0][0]
-            out.append(f"Saved with ``{esc(litval(w['Literal']['Value']))}'' selected")
+            out.append(f"Click ``{esc(litval(w['Literal']['Value']))}'' in the slicer before you save, so the page opens with it")
         if "syncGroup" in vis:
-            out.append("Synced across pages (View $\\rightarrow$ Sync slicers)")
+            out.append("Sync: View $\\rightarrow$ Sync slicers, tick \\emph{Sync} and \\emph{Visible} for every page "
+                       "that has this slicer")
         else:
-            out.append("Not synced")
+            out.append("Not synced (leave every box in View $\\rightarrow$ Sync slicers unticked for it)")
     t = vco.get("title")
     if t and vt not in ("textbox",):
         p = t[0]["properties"]
         if lit_of(p.get("show", {"expr": {"Literal": {"Value": "true"}}})) != "false" and "text" in p:
             tx = p["text"]
             if "expr" in tx and "Measure" in tx["expr"]:
-                out.insert(0, f"Title: fx $\\rightarrow$ Field value $\\rightarrow$ [{esc(tx['expr']['Measure']['Property'])}] (a dynamic title)")
+                out.insert(0, f"Dynamic title: Format visual $\\rightarrow$ General $\\rightarrow$ Title $\\rightarrow$ next "
+                              f"to Text click \\emph{{fx}} $\\rightarrow$ Format style \\emph{{Field value}} $\\rightarrow$ "
+                              f"\\code{{[{esc(tx['expr']['Measure']['Property'])}]}} $\\rightarrow$ OK")
     if "visualTooltip" in vco:
-        out.append("General $\\rightarrow$ Tooltips: type Report page, page ``Season tooltip''")
+        out.append("Tooltip page: Format visual $\\rightarrow$ General $\\rightarrow$ Tooltips $\\rightarrow$ Page: "
+                   "\\emph{Season tooltip} (if a Type box shows, pick \\emph{Report page} first)")
     if v.get("isHidden"):
-        out.append("Hidden at start (eye icon in the Selection pane); shown by the Help bookmark")
+        out.append("Hide it: View $\\rightarrow$ Selection, click the eye icon next to this text box. The Help "
+                   "button shows it again")
     if vt == "actionButton":
         vl = vco["visualLink"][0]["properties"]
         typ = lit_of(vl["type"])
         if typ == "Bookmark":
-            out.append(f"Action: Bookmark ``{esc(lit_of(vl['bookmark']))}''")
+            bm = {"bm_help_on": "Help on", "bm_help_off": "Help off"}.get(lit_of(vl["bookmark"]), lit_of(vl["bookmark"]))
+            out.append(f"Format button $\\rightarrow$ Action: On $\\rightarrow$ Type \\emph{{Bookmark}} $\\rightarrow$ "
+                       f"Bookmark ``{esc(bm)}'' (make the bookmarks first, see the box below this page's list)")
         else:
-            out.append(f"Action: {typ}")
+            out.append(f"Format button $\\rightarrow$ Action: On $\\rightarrow$ Type \\emph{{{typ}}}")
     return out
 
 
@@ -602,13 +664,17 @@ def pages_tex(pages) -> str:
         binding = getattr(p, "binding", None)
         if binding and binding["type"] == "Drillthrough":
             fexpr = p.filters[0]["field"]
-            info.append(r"\item[] \textbf{Page type:} Drill-through. Format page $\rightarrow$ Page information: "
-                        r"Page type \emph{Drillthrough}; drag " + fname(fexpr) + r" into the \emph{Drill through} well. "
-                        r"``Keep all filters'' on.")
+            info.append(r"\item[] \textbf{Make it a drill-through page:} click empty canvas; in the Build pane of "
+                        r"Visualizations scroll to \emph{Drill through} and drag " + fname(fexpr) + r" into \emph{Add "
+                        r"drill-through fields here}; turn \emph{Keep all filters} On. Power BI adds a Back button "
+                        r"by itself: move it to the position of visual 1 below, or delete it and add visual 1.")
+            info.append(r"\item[] \textbf{Hide the page:} right-click its tab $\rightarrow$ \emph{Hide page}.")
         if binding and binding["type"] == "Tooltip":
-            info.append(r"\item[] \textbf{Page type:} Tooltip. Format page $\rightarrow$ Page information: "
-                        r"Page type \emph{Tooltip}; Canvas settings: type \emph{Tooltip} (320 $\times$ 240). "
-                        r"Hide the page (right-click the tab $\rightarrow$ Hide).")
+            info.append(r"\item[] \textbf{Make it a tooltip page:} click empty canvas; Format pane $\rightarrow$ "
+                        r"\emph{Canvas settings} $\rightarrow$ Type \emph{Tooltip} (320 $\times$ 240); \emph{Page "
+                        r"information} $\rightarrow$ turn \emph{Tooltip} On (older Desktop: \emph{Allow use as "
+                        r"tooltip}); \menu{View > Page view > Actual size} while you build it. No left rail on this page.")
+            info.append(r"\item[] \textbf{Hide the page:} right-click its tab $\rightarrow$ \emph{Hide page}.")
         out.append(r"\begin{itemize}[leftmargin=0pt]" + "\n".join(info) + r"\end{itemize}")
         out.append(wireframe(p, content))
         if not content:
@@ -623,7 +689,11 @@ def pages_tex(pages) -> str:
             lines = [head]
             title = visual_title(v)
             if title and vt not in ("textbox",):
-                lines.append(r"\vrow{Title}{" + esc(title) + "}")
+                if title.startswith("(dynamic"):
+                    lines.append(r"\vrow{Title}{set by a measure, see the first Format step}")
+                else:
+                    lines.append(r"\vrow{Title}{Format visual $\rightarrow$ General $\rightarrow$ Title $\rightarrow$ Text: ``"
+                                 + esc(title) + "''}")
             if vt == "textbox":
                 paras = [t for t in text_of_textbox(v) if t.strip()]
                 if paras:
@@ -634,19 +704,24 @@ def pages_tex(pages) -> str:
                 for pr in rr["projections"]:
                     s = fname(pr["field"])
                     if pr.get("displayName"):
-                        s += f" (rename to ``{esc(pr['displayName'])}'')"
+                        s += f" (then double-click it in the well and type ``{esc(pr['displayName'])}'')"
                     fields.append(s)
                 lines.append(r"\vrow{" + well_name(vt, role) + "}{" + "; ".join(fields) + "}")
             sd = vis.get("query", {}).get("sortDefinition")
             if sd:
                 s0 = sd["sort"][0]
-                lines.append(r"\vrow{Sort}{" + fname(s0["field"]) + ", " + s0["direction"].lower() + "}")
+                lines.append(r"\vrow{Sort}{Click \emph{More options} (\ldots) at the visual's top right $\rightarrow$ "
+                             r"Sort axis $\rightarrow$ " + fname(s0["field"]) + r"; then again $\rightarrow$ Sort axis "
+                             r"$\rightarrow$ \emph{Sort " + s0["direction"].lower() + "}}")
             fl = v.get("filterConfig", {}).get("filters", [])
             if fl:
-                lines.append(r"\vrow{Filters on this visual}{" + "; ".join(filter_text(f) for f in fl) + "}")
+                for k, f_ in enumerate(fl):
+                    lines.append(r"\vrow{" + ("Visual filters" if k == 0 else "") + "}{$\\triangleright$ Filters pane "
+                                 r"$\rightarrow$ \emph{Filters on this visual}: " + filter_text(f_) + "}")
             fmt = describe_objects(v)
             if fmt:
-                lines.append(r"\vrow{Format}{" + "; ".join(fmt) + "}")
+                for k, f_ in enumerate(fmt):
+                    lines.append(r"\vrow{" + ("Format" if k == 0 else "") + "}{$\\triangleright$ " + f_ + "}")
             out.append("\n".join(lines))
         out.append(r"\end{visualsteps}")
         inter = getattr(p, "interactions", [])
@@ -720,6 +795,8 @@ def main():
     (OUT / "kit.tex").write_text(kit)
     (OUT / "columns.tex").write_text(columns_tex(T))
     (OUT / "pq.tex").write_text(pq_tex(T, E))
+    order = write_pq_files(T, E)
+    (OUT / "pqorder.tex").write_text(", ".join(f"\\code{{{i:02d}\\_{esc(n)}.pq}}" for i, n in enumerate(order, 1)))
     (OUT / "rels.tex").write_text(rels_tex())
     (OUT / "sortby.tex").write_text(sortby_tex())
     mtex, msummary = measures_tex(measures)
