@@ -1,0 +1,29 @@
+{
+  "k": 6,
+  "regress": 0.05,
+  "sigma": 11.4,
+  "n_sims": 20000,
+  "seed": 2027,
+  "train_2009_2021": {
+    "matches": 814,
+    "log_loss": 0.6895377946312514,
+    "brier": 0.24819052149667548,
+    "accuracy": 0.547911547911548
+  },
+  "test_2022_2026": {
+    "matches": 362,
+    "log_loss": 0.7013472185228131,
+    "brier": 0.25407154224553546,
+    "accuracy": 0.4889502762430939
+  },
+  "coin_flip": {
+    "log_loss": 0.6931471805599453,
+    "brier": 0.25,
+    "accuracy": 0.5
+  },
+  "favourite": {
+    "Franchise": "Royal Challengers Bengaluru",
+    "Title %": 0.165,
+    "Playoffs %": 0.5319
+  }
+}

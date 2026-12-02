@@ -1,7 +1,7 @@
 # IPL pipeline: Cricsheet JSON -> parquet -> star-schema tables -> .xlsx for Power BI
 PY := .venv/bin/python
 
-.PHONY: data ingest tables export test download explore web
+.PHONY: data ingest tables export test download explore web extras
 
 data: ingest tables export test   ## full rebuild
 
@@ -20,6 +20,9 @@ export:     ## tables + mappings -> data/export/*.xlsx
 
 web:        ## one cleaned workbook for building on app.powerbi.com -> data/export/web/
 	$(PY) src/export_web_workbook.py
+
+extras:     ## Elo ratings, 2027 forecast, predictor scorecard, score bands -> data/export/model_extras.xlsx
+	$(PY) src/model_extras.py
 
 test:       ## validation checks
 	$(PY) -m pytest -q
