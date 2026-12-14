@@ -146,6 +146,8 @@
 \let\oldus\_
 \renewcommand{\_}{\oldus\allowbreak}
 \setlength{\emergencystretch}{3em}
+\newcommand{\typed}[1]{``\textsf{\color{navy}#1}''}
+\frenchspacing
 
 \begin{document}
 
@@ -159,7 +161,7 @@
   \node[anchor=north west,text width=16.5cm,font=\sffamily] at ([xshift=2.3cm,yshift=-2.4cm]current page.north west) {
     {\color{cskyellow}\fontsize{12.5}{16}\selectfont\bfseries BUAN 301 \textperiodcentered{} IPL 2008--2026 \textperiodcentered{} BUILD GUIDE}\\[0.7cm]
     {\color{white}\fontsize{36}{42}\selectfont\bfseries\spaceskip=0.28em plus 0.1em Rebuild it in\\ Power BI Desktop}\\[0.5cm]
-    {\color{mist}\fontsize{16}{20}\selectfont From sixteen Excel files to the finished\\ eleven-page report, one click at a time}
+    {\color{mist}\fontsize{16}{20}\selectfont From sixteen Excel files to the finished\\ twelve-page report, one click at a time}
   };
   \node[anchor=north west,text width=15.5cm,font=\sffamily\color{navy}] at ([xshift=2.3cm,yshift=-12.6cm]current page.north west) {
     {\Large\bfseries What you will build}\\[8pt]
@@ -169,12 +171,13 @@
       {\color{slate}Model} & \ntables{} tables \textperiodcentered{} \nrels{} relationships (\nactive{} active, \ninactive{} inactive) \textperiodcentered{} 1 date table\\
       {\color{slate}DAX} & \nmeasures{} measures in \nfolders{} display folders\\
       {\color{slate}Report} & \nvisible{} pages + \nhidden{} hidden (2 drill-through, 1 tooltip) \textperiodcentered{} \nvisuals{} visuals\\
-      {\color{slate}Time} & about 8--10 hours in five stages, each ending with a checkpoint
+      {\color{slate}Time} & about 10--12 hours in five stages, each ending with a checkpoint
     \end{tabular}
   };
   \node[anchor=south west,text width=16cm,font=\sffamily\small\color{slate}] at ([xshift=2.3cm,yshift=1.6cm]current page.south west)
     {Every table, step, relationship, measure and visual in this guide is generated from the same code that builds the
-    project's \code{IPL.pbip}, so what you read here is exactly what the finished file contains.};
+    project's \code{IPL.pbip}. A check in that code stops the guide from being built if any setting of any visual is
+    not written out as a step, so what you read here is exactly what the finished file contains.};
 \end{tikzpicture}
 \end{titlepage}
 
@@ -184,19 +187,19 @@
 \markboth{How to use this guide}{}
 
 The project already exists as a finished Power BI project file (\code{powerbi/desktop/IPL.pbip}). This guide shows you
-how to build the same thing \emph{by hand} in Power BI Desktop, starting from the raw Excel files. You will understand
-every part of it, and you will be able to rebuild it on any lab PC.
+how to build the same thing \emph{by hand} in Power BI Desktop, starting from the raw Excel files. Every action is a
+numbered step: what to click, what to drag where, and what to type. Nothing is left as ``format it nicely''.
 
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{navy}}p{2.9cm}X>{\sffamily\color{slate}}r@{}}
 \toprule
-Chapter 1 & Software, the five settings to change before you load anything, and the shape of what you are building. & 15 min\\
-Chapter 2 & \textbf{The data you start with}: the sixteen files, what each row means, what to skip, where to copy them. & 15 min\\
-Chapter 3 & \textbf{Stage 1, Power Query}: load and clean every table, step by named step. & 1.5 h\\
+Chapter 1 & Software, a tour of the screen, the six settings to change before you load anything, and the shape of the model. & 15 min\\
+Chapter 2 & \textbf{The data you start with}: the sixteen files, what each row means, where to copy them. & 15 min\\
+Chapter 3 & \textbf{Stage 1, Power Query}: load and clean every table, step by step. & 1.5 h\\
 Chapter 4 & \textbf{Stage 2, the model}: date table, \nrels{} relationships, sort orders, hidden columns. & 1 h\\
 Chapter 5 & \textbf{Stage 3, DAX}: the \nmeasures{} measures, three ways to enter them, and how to check them. & 1--2 h\\
-Chapter 6 & \textbf{Stage 4, report set-up}: theme, canvas, the left rail, and the formatting recipes used everywhere. & 1 h\\
-Chapter 7 & \textbf{Stage 5, page by page}: every visual with its position, fields, filters and formatting. & 3--4 h\\
+Chapter 6 & \textbf{Stage 4, report set-up}: theme, canvas, the left rail, all fifteen pages, the synced Season slicer. & 1.5 h\\
+Chapter 7 & \textbf{Stage 5, page by page}: every one of the \nvisuals{} visuals as numbered steps. & 4--5 h\\
 Chapter 8 & Final checks, saving, publishing, and fixes for the errors you are most likely to hit. & 30 min\\
 Appendices & A: all Power Query code. B: every column. C: every measure in full. D: the theme file. E: the quick route. & ---\\
 \bottomrule
@@ -205,15 +208,25 @@ Appendices & A: all Power Query code. B: every column. C: every measure in full.
 
 Four kinds of box appear throughout:
 
-\begin{keyidea}[Why]The reason behind a step, which you will be asked about in the viva.\end{keyidea}
-\begin{caution}A trap: something that silently gives wrong numbers if you skip it.\end{caution}
+\begin{keyidea}[Why]The reason behind a step, which you may be asked about in the viva.\end{keyidea}
+\begin{caution}A trap: something that silently gives wrong numbers or a wrong look if you skip it.\end{caution}
 \checkpoint{A test you run at the end of a stage. Do not move on until it passes.}
 \begin{sayit}[Shortcut]A faster way to do the same thing, once you understand the slow way.\end{sayit}
 
-\paragraph{Conventions} Menu paths look like \menu{Home > Transform data}. Table and column names look like
-\code{fact\_deliveries[runs\_total]}, and measures look like \code{[Run Rate]}. Positions are given as
-\emph{x, y, w, h} in pixels on a 1280 $\times$ 720 canvas. Type them into
-\menu{Format visual > General > Properties > Size / Position}.
+\paragraph{Conventions}
+\begin{itemize}
+  \item Ribbon and menu paths look like \menu{Home > Transform data}: click \emph{Home}, then \emph{Transform data}.
+        Format-pane paths look like \menu{Format visual > Visual > Data labels}: the Format icon at the top of the
+        Visualizations pane, then the \emph{Visual} tab, then the card called \emph{Data labels} (click its name to
+        open it; the switch next to the name turns it on or off).
+  \item Text you type exactly is shown like \typed{this}. Type it without the quote marks.
+  \item Tables and columns look like \code{fact\_deliveries[runs\_total]}; measures look like \code{[Run Rate]}.
+        Measures live in the \code{\_Measures} table, inside folders.
+  \item Colours are hex codes such as \texttt{\#0B2545}. Every colour box has \emph{More colors} (or \emph{Custom
+        color}) at its bottom, with a \emph{Hex} field: type the six characters after the \#.
+  \item Sizes and positions are pixels on a 1280 $\times$ 720 page: Height, Width, Horizontal (x, from the left) and
+        Vertical (y, from the top).
+\end{itemize}
 
 \tableofcontents
 
@@ -228,31 +241,31 @@ Four kinds of box appear throughout:
 & Route A: open the project & Route B: build by hand (this guide)\\
 \midrule
 What you do & Copy the data, open \code{IPL.pbip}, refresh, save as \code{.pbix} & Build every query, relationship, measure and visual yourself\\
-Time & 20 minutes & 8--10 hours, in five stages\\
+Time & 20 minutes & 10--12 hours, in five stages\\
 You learn & Nothing new & Every decision, in the order Power BI needs it\\
 Use it when & You need a working file \emph{now} & You want to understand and own every part of it\\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-Route A takes one page and is in Appendix~\ref{app:quick}. The rest of this guide is Route B. A good plan is to do
-Route A first, so you have a finished reference file open in a second window, then build Route B next to it and
-compare as you go.
+Route A takes one page and is in Appendix~\ref{app:quick}. The rest of this guide is Route B. The best plan is to do
+Route A first, so you have the finished file open in a second Desktop window, then build Route B next to it and
+compare each page as you go. When a step here and the finished file disagree, the finished file is right: tell me.
 
 \section{Software}
 
 \begin{itemize}
-  \item \textbf{Power BI Desktop} (Windows), any 2024 or later release. Everything in Chapters 3--7 works in
-        any recent version. Two optional shortcuts need newer features: \emph{DAX query view} (2024+) and
-        \emph{TMDL view} (2025+). Both are marked as optional where they appear.
+  \item \textbf{Power BI Desktop} for Windows, the current release (Microsoft Store or the download page). Any 2025 or
+        later release has every feature used here. \emph{DAX query view} and \emph{TMDL view}, used only for the
+        optional shortcuts in Chapter~5, are on by default in current releases.
   \item No Excel needed. Power BI reads the \code{.xlsx} files directly.
-  \item The project folder copied to the PC (USB stick or OneDrive). If you copy only parts, you need:
+  \item The project folder on the PC (USB stick or OneDrive). If you copy only parts, you need:
         \code{data/export/} (the data), \code{powerbi/ipl\_theme.json} (the theme), the three
         \code{powerbi/measures*.dax} files, and from \code{powerbi/desktop/} the folder \code{power\_query/} and the
-        files \code{measures\_one\_by\_one.txt} and \code{measures\_tmdl\_view\_script.tmdl}. These are the text
-        files you copy code from.
+        files \code{measures\_one\_by\_one.txt} and \code{measures\_tmdl\_view\_script.tmdl}. These are the plain-text
+        files you copy code from. \textbf{Always copy code from these files, never from this PDF}: copying from a PDF
+        can drop spaces and turn the en dash in the era names into a hyphen.
 \end{itemize}
-
 
 \clearpage
 \section{A two-minute tour of the screen}
@@ -261,7 +274,7 @@ compare as you go.
 \begin{center}
 \begin{tikzpicture}[font=\sffamily\scriptsize,x=0.95cm,y=0.95cm]
   \draw[mist,fill=white] (0,0) rectangle (15,8.4);
-  \fill[navy!85] (0,7.6) rectangle (15,8.4); \node[text=white,anchor=west] at (0.2,8.0) {File \quad Home \quad Insert \quad Modeling \quad View \quad Design \quad Optimize \quad Help \quad (Format / Table tools / Column tools appear when relevant)};
+  \fill[navy!85] (0,7.6) rectangle (15,8.4); \node[text=white,anchor=west] at (0.2,8.0) {File \quad Home \quad Insert \quad Modeling \quad View \quad Optimize \quad Help \quad (Format / Table tools / Column tools / Measure tools appear when relevant)};
   \fill[bgblue] (0,6.6) rectangle (15,7.6); \node[text=navy] at (7.5,7.1) {the ribbon: buttons of the tab you clicked};
   \fill[mist!50] (0,0) rectangle (0.8,6.6);
   \foreach \y/\t in {6.0/Report,5.2/Table,4.4/Model,3.6/DAX,2.8/TMDL} {\draw[slate,fill=white] (0.15,\y-0.3) rectangle (0.65,\y+0.3); \node[text=navy,font=\sffamily\tiny,rotate=90] at (0.4,\y) {\t};}
@@ -271,53 +284,65 @@ compare as you go.
   \draw[steel,fill=white] (11.0,0) rectangle (13.0,6.4); \node[text=navy,align=center,text width=1.8cm] at (12.0,3.2) {\textbf{Visual-izations}\\[2pt] top icons:\\Build visual\\Format visual\\Analytics\\[3pt]then the visual icons and the wells};
   \draw[steel,fill=white] (13.1,0) rectangle (15,6.4); \node[text=navy,align=center,text width=1.7cm] at (14.05,3.2) {\textbf{Data}\\every table; click the arrow to see its columns and measures};
 \end{tikzpicture}
-\fig{Power BI Desktop. The left column switches views. The three panes on the right can be collapsed with their
-arrows: if one is missing, open it from the \menu{View} tab.}
+\fig{Power BI Desktop. The left column switches views. The panes on the right can be collapsed with their arrows: if
+one is missing, open it from the \menu{View} tab.}
 \end{center}
 
 \begin{itemize}
   \item \textbf{Views} (left column): \emph{Report} (build pages), \emph{Table} (see the rows), \emph{Model}
-        (relationships), \emph{DAX query} and \emph{TMDL} (code shortcuts, optional).
-  \item \textbf{Visualizations pane}: three icons at its top. \emph{Build visual} (the wells where fields go),
-        \emph{Format visual} (all formatting, in two tabs: \emph{Visual} and \emph{General}, with a search box), and
-        \emph{Analytics} (reference lines). When nothing is selected, the Format icon shows the \emph{page}'s
-        settings (canvas, background, page information).
-  \item \textbf{Data pane}: your tables. A column has a type icon next to it, and a measure has a calculator icon.
-  \item \textbf{Power Query editor} (\menu{Home > Transform data}): a separate window. Queries are listed on the left,
-        the data preview sits in the middle, and \emph{Applied steps} (every change you made, in order) are on the
-        right. Click a step to see the data at that moment. The \texttt{x} next to a step deletes it.
-  \item \textbf{Undo} is Ctrl+Z, and it works in Report view. In Power Query, delete the last applied step instead.
-  \item \textbf{Hex colours}: in any colour box choose \emph{More colors} (or \emph{Custom color}) and type the six
-        characters after \#, for example \texttt{0B2545}.
+        (relationships and column properties), \emph{DAX query} and \emph{TMDL} (code shortcuts, optional).
+  \item \textbf{Visualizations pane}: three icons at its top. \emph{Build visual} (the visual icons, and below them
+        the \emph{wells}: named boxes such as X-axis, Y-axis, Legend, Values, where fields go), \emph{Format visual}
+        (all formatting, in two tabs, \emph{Visual} and \emph{General}, with a search box at the top), and
+        \emph{Analytics} (reference lines). When no visual is selected, the Format icon shows the \emph{page}'s
+        settings. For a text box, button or navigator the pane is called \emph{Format text box}, \emph{Format
+        button}, \emph{Format navigator}, with the same idea.
+  \item \textbf{Data pane}: your tables. A column has a type icon next to it; a measure has a calculator icon.
+  \item \textbf{Power Query editor} (\menu{Home > Transform data}): a separate window. \emph{Queries} are listed on
+        the left, the data preview is in the middle, and \emph{Applied steps} (every change, in order) is on the
+        right. Click a step to see the data at that moment; the \texttt{x} next to a step deletes it.
+  \item \textbf{Undo} is Ctrl+Z in Report view. In Power Query, delete the last applied step instead.
+  \item \textbf{The search box} at the top of the Format pane finds any setting: type ``title'', ``legend'',
+        ``subtotals''. Use it whenever a label here is not exactly where you look.
 \end{itemize}
 
 \begin{caution}[Version drift]
-Microsoft updates Desktop every month. This guide's menu names were checked against Microsoft's own documentation
-in December 2026. If a label is slightly different on your PC, type its main word into the search box at the top of
-the Desktop window (or the Format pane's search box). The feature is almost always still there under a nearby name.
+Microsoft updates Desktop every month. The menu names in this guide were checked against Microsoft's documentation in
+December 2026. If a label is slightly different on your PC, type its main word into the Format pane's search box, or
+into the search box at the top of the Desktop window. The feature is almost always there under a nearby name.
 \end{caution}
 
-\section{Five settings to change before loading anything}
+\section{Six settings to change before loading anything}
 \label{sec:settings}
 
-Open a blank report, then \menu{File > Options and settings > Options}.
-
 \begin{enumerate}
-  \item Left list, under \textbf{CURRENT FILE}, click \menu{Data Load}. In its \emph{Relationships} section,
-        \textbf{untick} ``Autodetect new relationships after data is loaded''.
-  \item Same page, \emph{Time intelligence} section: \textbf{untick} ``Auto date/time''.
-  \item Left list, under \textbf{GLOBAL}, \menu{Data Load}: \textbf{untick} ``Auto date/time for new files'', so the
-        next file starts clean too.
-  \item \textbf{CURRENT FILE} \menu{Regional Settings}: Locale for import = \emph{English (United States)}. The workbooks
-        use a decimal point and ISO dates.
-  \item Click OK. Then \menu{File > Save as}: save now as \code{IPL.pbix} in a folder of its own, and save often after that.
+  \item Open Power BI Desktop and click \emph{Blank report}.
+  \item \menu{File > Options and settings > Options}. A window opens with a list on the left in two groups:
+        \textbf{GLOBAL} (every file) and \textbf{CURRENT FILE} (this file only).
+  \item Under \textbf{CURRENT FILE}, click \menu{Data Load}. In the \emph{Relationships} section, \textbf{untick}
+        \emph{Autodetect new relationships after data is loaded}. In the \emph{Time intelligence} section,
+        \textbf{untick} \emph{Auto date/time}.
+  \item Under \textbf{CURRENT FILE}, click \menu{Regional Settings}. Set \emph{Locale for import} to
+        \emph{English (United States)}. The workbooks use a decimal point and ISO dates.
+  \item Under \textbf{CURRENT FILE}, click \menu{Privacy}. Choose \emph{Ignore the Privacy Levels and potentially
+        improve performance}.
+  \item Under \textbf{GLOBAL}, click \menu{Data Load}: \textbf{untick} \emph{Auto date/time for new files}. Then
+        under \textbf{GLOBAL}, click \menu{Privacy}: if it says \emph{Always combine data according to your Privacy
+        Level settings for each source}, change it to \emph{Combine data according to each file's Privacy Level
+        settings}, so that step 5 is obeyed.
+  \item Click OK. Then \menu{File > Save as}: save now as \code{IPL.pbix} in a folder of its own. Press Ctrl+S often
+        from now on.
 \end{enumerate}
 
-\begin{caution}[Why settings 1 and 2 matter]
-Autodetect would link \code{dim\_score\_band} and \code{dim\_opponent} to other tables because their column names
-match. Those two tables are \emph{meant} to have no relationships (Section~\ref{sec:disconnected}), so the links would
-quietly break the score-band and match-predictor visuals. Auto date/time adds a hidden date table for every date
-column and makes \code{season\_year} slicers sprout date hierarchies. We build one proper date table ourselves.
+\begin{caution}[Why these settings matter]
+\textbf{Autodetect} would link \code{dim\_score\_band} and \code{dim\_opponent} to other tables because column names
+match. Those two tables are meant to have no relationships (Section~\ref{sec:disconnected}), so the links would quietly
+break the score-band and match-predictor visuals. \textbf{Auto date/time} adds a hidden date table for every date
+column; we build one proper date table ourselves. \textbf{Privacy}: \code{dim\_team} reads one Excel file and merges
+in another. With privacy levels switched on, Power Query may stop with a \emph{Formula.Firewall} error or ask you to
+classify every file. Both files are your own, so ignoring privacy levels is safe here. (If a yellow bar
+\emph{Information is required about data privacy} still appears: click \emph{Continue} and set every file to
+\emph{Organizational}.)
 \end{caution}
 
 \section{The shape of what you are building}
@@ -356,8 +381,9 @@ column and makes \code{season\_year} slicers sprout date hierarchies. We build o
   \draw[rel] (ts) -- (ds);
 \end{tikzpicture}
 \fig{Solid arrows: active relationships (filters flow along the arrow, from the one side to the many side). Dashed:
-some of the 15 inactive ``role-playing'' links, switched on inside measures with \code{USERELATIONSHIP}. Dashed boxes:
-tables made in Python (\code{model\_extras.xlsx}). \code{match\_factors} and \code{model\_scorecard} stand alone.}
+some of the \ninactive{} inactive ``role-playing'' links, switched on inside measures with \code{USERELATIONSHIP}.
+Dashed boxes: tables made in Python (\code{model\_extras.xlsx}). \code{match\_factors} and \code{model\_scorecard}
+stand alone.}
 \end{center}
 
 \begin{keyidea}[Why a star schema]
@@ -371,10 +397,10 @@ over'' depending only on what the visual puts on its axis.
 
 \section{The starter kit: sixteen files}
 
-Everything comes from \code{data/export/} in the project folder. Python made these files from Cricsheet's
-ball-by-ball JSON (\code{make data}, plus \code{make extras} for the last workbook). In Power BI you only ever read the
-\code{.xlsx} files. Each workbook has one sheet with the same name as the file. \code{model\_extras.xlsx} is the
-exception: it has eight sheets.
+Everything comes from \code{data/export/} in the project folder. The files are already built and checked: you do not
+need Python. (They were made from Cricsheet's ball-by-ball JSON with \code{make data}, plus \code{make extras} for the
+last workbook.) Each workbook has one sheet with the same name as the file, except \code{model\_extras.xlsx}, which has
+eight sheets.
 
 {\small\input{desktop/kit}}
 
@@ -385,7 +411,7 @@ set the column types.
 \section{What the eight model-extras sheets are}
 
 These come from \code{src/model\_extras.py}. They need loops over thousands of matches or simulated seasons, which
-are Python's job and not Power BI's. Power BI only displays them.
+are Python's job, not Power BI's. Power BI only displays them.
 
 \begin{itemize}
   \item \textbf{Elo ratings} (\code{elo\_season}, \code{pred\_2027}): every team starts at 1500 and gains or loses
@@ -403,14 +429,12 @@ are Python's job and not Power BI's. Power BI only displays them.
 \section{Files in the folder you do not need}
 
 \code{fact\_overs}, \code{fact\_partnerships}, \code{fact\_wickets}, \code{fact\_match\_officials} and
-\code{fact\_replacements} are exported too, but the report never uses them. Every number they could give is already
-available from \code{fact\_deliveries} and \code{fact\_appearances}. Leave them out: the file stays smaller and the
-model stays readable.
+\code{fact\_replacements} are exported too, but the report never uses them. Leave them out: the file stays smaller
+and the model stays readable.
 
 \section{Tables you build inside Power BI}
 
-Five more tables are not loaded from files. You make them yourself, which is the point: each one shows a different
-Power BI skill.
+Five more tables are not loaded from files. You make them yourself, and each shows a different Power BI skill.
 
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\ttfamily\color{navy}}lX@{}}
@@ -427,17 +451,17 @@ pq\_team\_innings & Power Query \emph{Group By} that rebuilds team innings from 
 \section{Copy the files to the lab PC}
 
 \begin{enumerate}
-  \item Make the folder \code{C:\textbackslash ipl\textbackslash export\textbackslash}.
+  \item In File Explorer make the folder \code{C:\textbackslash ipl\textbackslash export\textbackslash}.
   \item Copy the \textbf{sixteen} files above into it: the fifteen single-sheet workbooks plus \code{model\_extras.xlsx}.
-        Copying all of \code{data/export/} is fine too. The extra five files are simply ignored.
-  \item If you use a different folder, that is fine: you will type its path once, in the \code{DataFolder} parameter
-        (Section~\ref{sec:param}).
+        Copying all of \code{data/export/} is fine too; the extra files are simply ignored.
+  \item A different folder is fine: you type its path once, in the \code{DataFolder} parameter
+        (Section~\ref{sec:param}). Keep the backslash at the end.
 \end{enumerate}
 
 \section{The columns you will meet most}
 
-\code{fact\_deliveries} has one row per ball. Nearly every measure is a filtered count or sum over it, so learn
-these columns first (the full list of every table is in Appendix~\ref{app:columns}):
+\code{fact\_deliveries} has one row per ball. Nearly every measure is a filtered count or sum over it, so learn these
+columns first (every column of every table is in Appendix~\ref{app:columns}):
 
 \begin{center}\small
 \begin{tabularx}{\textwidth}{@{}>{\ttfamily\color{navy}}lX@{}}
@@ -465,232 +489,337 @@ deleting rows, so nothing is ever thrown away.
 \chapter{Stage 1: Power Query, load and clean}
 \label{ch:pq}
 
-Open \menu{Home > Transform data} to reach the Power Query editor. Work through the sections in order: later queries
-depend on earlier ones. Every query's final code is in Appendix~\ref{app:pq}. If you get stuck,
-\menu{Home > Advanced Editor}, paste the code, and compare.
+\section{Clicking or pasting: how this chapter works}
+
+There are two ways to make each query, and they give the same result:
+
+\begin{itemize}
+  \item \textbf{Paste}: every query's finished code is a text file in \code{powerbi/desktop/power\_query/}, numbered
+        in the order to create them. Pasting is fast and exact: every column type is already set.
+  \item \textbf{Click}: build it with the Power Query buttons. This is what you are marked on, and what you will be
+        asked about in the viva.
+\end{itemize}
+
+This chapter does both, in the right places: you \emph{click} the one table that teaches the basic recipe
+(\code{map\_franchise}) and every query that shows a transformation (merges, Replace Values, Custom and Conditional
+columns, Group By, Index, Reference, Blank Query, Enter Data). You \emph{paste} the plain loads whose only step is
+``set the column types''. For the three cleaned tables you paste the load first, delete the cleaning steps, and redo
+them by clicking, so the column types are exactly right and you still build every transformation yourself.
+
+The files, in order (\code{DataFolder} and \code{\_Measures} have no file: you make them by hand in
+Sections~\ref{sec:param} and~\ref{sec:measures}):
+
+{\footnotesize\input{desktop/pqorder}}.
+
+\section{Open the Power Query editor}
+
+In Report view: \menu{Home > Transform data} (click the top half of the button). The \emph{Power Query Editor} window
+opens. It is empty for now. Keep it open for the whole chapter; you only leave it with \emph{Close \& Apply} at the
+end (Section~\ref{sec:apply}).
 
 \section{The DataFolder parameter}
 \label{sec:param}
 
-\step{Home > Manage Parameters > New Parameter}
-Name \code{DataFolder}, Type \emph{Text}, Suggested values \emph{Any value}, Current value
-\code{C:\textbackslash ipl\textbackslash export\textbackslash}, with the \textbf{trailing backslash}.
+\begin{enumerate}
+  \item \menu{Home > Manage Parameters} (top half of the button). The \emph{Manage Parameters} window opens.
+  \item Click \emph{New} at the top left.
+  \item Name: \typed{DataFolder}. Description: leave empty. Tick \emph{Required}.
+  \item Type: \emph{Text}. Suggested Values: \emph{Any value}.
+  \item Current Value: \typed{C:\textbackslash ipl\textbackslash export\textbackslash}, \textbf{with the backslash at
+        the end} (or your own folder, also ending in a backslash).
+  \item Click OK. \code{DataFolder} appears in the Queries list on the left, showing the path.
+\end{enumerate}
 
 \begin{keyidea}[Why a parameter]
 Every query builds its file path as \code{DataFolder \& "name.xlsx"}. Moving the project to another PC is then one
-edit (\menu{Home > Edit parameters}), not sixteen. Viva point: this is how you make a report portable.
+edit (\menu{Home > Edit parameters} in Report view), not sixteen. Viva point: this is how you make a report portable.
 \end{keyidea}
 
-\section{The recipe for one Excel table}
+\section{The recipe for one Excel table, by clicking: map\_franchise}
 \label{sec:recipe}
 
-Do this once by clicking, for \code{map\_franchise}:
-
 \begin{enumerate}
-  \item In the Power Query editor: \menu{Home > New Source > Excel workbook}. Browse to
+  \item \menu{Home > New Source > Excel workbook}. Browse to
         \code{C:\textbackslash ipl\textbackslash export\textbackslash map\_franchise.xlsx} and click Open.
-  \item The \emph{Navigator} window opens. Tick the sheet \code{map\_franchise} on the left and click \emph{OK}. (In
-        Report view the same window has \emph{Load} and \emph{Transform Data} buttons instead. Always pick
-        \emph{Transform Data}, never Load.)
-  \item The query appears on the left. \emph{Applied steps} on the right shows \emph{Source}, \emph{Navigation},
-        \emph{Promoted Headers} and \emph{Changed Type}.
-  \item Each column header has a small type icon: \code{ABC} text, \code{123} whole number, \code{1.2} decimal, a
-        calendar for date, and a tick-and-cross for True/False. Compare them with Appendix~\ref{app:columns}. To fix
-        one, click the icon and choose the right type. If Power Query asks ``Replace current'' or ``Add new step'',
-        click \emph{Replace current}.
-  \item \menu{Home > Advanced Editor}. In the line that starts \code{Source =}, select the text in quotes,
-        \code{"C:\textbackslash ipl\textbackslash export\textbackslash map\_franchise.xlsx"}, including the quote
-        marks, and type \code{DataFolder \& "map\_franchise.xlsx"} in its place. Click Done. If a yellow warning
-        appears, a quote or the \code{\&} is missing.
-  \item Optional but good for the viva: rename the steps (right-click > Rename) to \emph{Source}, \emph{Sheet},
-        \emph{Promoted headers}, \emph{Set types}, as in Appendix~\ref{app:pq}.
+  \item The \emph{Navigator} window opens. On the left, tick the sheet \code{map\_franchise} (the one with a sheet
+        icon). Click \emph{OK}. (Started from Report view, this window shows \emph{Load} and \emph{Transform Data}
+        instead: always choose \emph{Transform Data}, never Load.)
+  \item The query \code{map\_franchise} appears on the left. \emph{Applied steps} on the right lists
+        \emph{Source}, \emph{Navigation}, \emph{Promoted Headers} and \emph{Changed Type}.
+  \item Check the types. Each column header has a small type icon: \code{ABC} text, \code{123} whole number,
+        \code{1.2} decimal number, a calendar for date, a tick-and-cross for True/False, and \code{ABC123} for
+        ``any'' (not yet typed). All five columns of \code{map\_franchise} must be \code{ABC} (Text). To change a
+        type, click the icon and choose the type. If Power Query asks \emph{Change Column Type}, click
+        \emph{Replace current}.
+  \item Make the path use the parameter. \menu{Home > Advanced Editor}. The line that starts \code{Source =}
+        contains the path in quotes:
+        \code{"C:\textbackslash ipl\textbackslash export\textbackslash map\_franchise.xlsx"}. Select exactly that
+        text, \emph{including both quote marks}, and type \typed{DataFolder \& "map\_franchise.xlsx"} in its place.
+        Click \emph{Done}. If a yellow warning bar appears, a quote mark or the \code{\&} is missing: reopen the
+        Advanced Editor and compare with file \code{01\_map\_franchise.pq}.
+  \item Optional, good for the viva: right-click each applied step $\rightarrow$ \emph{Rename}, and call them
+        \emph{Source}, \emph{Sheet}, \emph{Promoted headers}, \emph{Set types}, as in Appendix~\ref{app:pq}.
 \end{enumerate}
 
-\begin{sayit}[Shortcut for every other query: paste the code]
-Every query's finished code is in a text file in \code{powerbi/desktop/power\_query/}, numbered in the order to
-create them:
+\checkpoint{\code{map\_franchise} shows 19 rows (the row count is at the bottom left of the window) and 5 columns:
+\code{team\_name}, \code{franchise}, \code{short\_code}, \code{status}, \code{rename\_note}.}
 
-{\footnotesize\input{desktop/pqorder}}.
+\section{The paste recipe, for every other file}
+\label{sec:paste}
 
-For each file: open it in Notepad and copy all of it (Ctrl+A, Ctrl+C). In Power Query choose \menu{Home > New
-Source > Blank Query}, then \menu{Home > Advanced Editor}. Select everything in the box, paste (Ctrl+V) and click
-Done. Then right-click the new query (it is called \emph{Query1}), choose \emph{Rename}, and type the table name
-without the number and \code{.pq}, for example \code{dim\_player}.
+\begin{enumerate}
+  \item In File Explorer open the numbered file in Notepad (right-click $\rightarrow$ \emph{Open with} $\rightarrow$
+        Notepad). Ctrl+A, Ctrl+C.
+  \item In Power Query: \menu{Home > New Source > Blank Query}. A query called \emph{Query1} appears.
+  \item \menu{Home > Advanced Editor}. Click in the box, Ctrl+A to select what is there, Ctrl+V to paste, then
+        \emph{Done}.
+  \item Right-click \emph{Query1} in the Queries list $\rightarrow$ \emph{Rename}. Type the name from the file name
+        without the number and \code{.pq}: \code{06\_fact\_deliveries.pq} becomes \typed{fact\_deliveries}.
+        \textbf{Names must match exactly}: later queries and every measure refer to them by name.
+  \item Look at the preview: the column headers carry type icons, and there is no error row.
+\end{enumerate}
 
-\textbf{Copy from the text files, not from this PDF.} PDF copying can lose spaces, line breaks and the en dash in the
-era names. The names must match exactly, because later queries refer to earlier ones by name (\code{dim\_team} uses
-\code{map\_franchise}).
-\end{sayit}
+\begin{caution}[``Please specify how to connect'' or a credentials prompt]
+The first time a query reads a file, Power Query may show a yellow bar \emph{Please specify how to connect} or
+\emph{Edit credentials}. Click it, keep \emph{Windows} / \emph{Anonymous} access as offered, and click
+\emph{Connect}. If it asks about privacy levels, go back to Section~\ref{sec:settings}, step 5.
+\end{caution}
 
-\section{The two lookup queries (load off)}
+\section{The second lookup, and load off for both}
 
-Build \code{map\_franchise} (above) and \code{map\_venue} with the recipe. Then, for each, right-click the query in
-the Queries pane on the left and click \textbf{Enable load} to untick it. If Power Query warns that data will be
-removed, click Continue. Its name turns italic. Other queries can still use it, but it will
-not appear in the model.
+\begin{enumerate}
+  \item Paste \code{02\_map\_venue.pq} and name it \typed{map\_venue} (41 rows).
+  \item Right-click \code{map\_franchise} in the Queries list and click \emph{Enable load} to untick it. A
+        \emph{Possible Data Loss Warning} appears: click \emph{Continue}. The query name turns italic.
+  \item Do the same for \code{map\_venue}.
+\end{enumerate}
+
+\begin{keyidea}[Why load off]
+The two maps are only used inside \code{dim\_team} and \code{dim\_venue}. Loading them too would add two tables
+the report never uses, with names that clash with the real dimensions.
+\end{keyidea}
 
 \section{The ten tables loaded as they are}
 
-Use the recipe for \code{dim\_player}, \code{dim\_wicket\_kind}, \code{dim\_batting\_position},
-\code{fact\_deliveries}, \code{fact\_team\_innings}, \code{fact\_batting\_innings}, \code{fact\_bowling\_innings},
-\code{fact\_appearances}, \code{fact\_fielding} and \code{fact\_reviews}.
+Paste files \code{03} to \code{12}, in order: \code{dim\_player}, \code{dim\_wicket\_kind},
+\code{dim\_batting\_position}, \code{fact\_deliveries}, \code{fact\_team\_innings}, \code{fact\_batting\_innings},
+\code{fact\_bowling\_innings}, \code{fact\_appearances}, \code{fact\_fielding}, \code{fact\_reviews}. Each has four
+steps: Source, Sheet, Promoted headers, Set types.
 
-\begin{caution}[Types to double-check]
-Every \code{is\_*} and \code{has\_*} column must be \emph{True/False}, not text. Measures compare them with
-\code{TRUE ()}, and a text ``TRUE'' never matches. \code{player\_id}, \code{batter\_id}, \code{bowler\_id} and the
-other player keys are \emph{text}: Cricsheet registry IDs such as \code{"1c2a64cd"}. Team, venue and match IDs are
-whole numbers. \code{fact\_deliveries} takes the longest to load (about 30 MB). That is normal.
-\end{caution}
+\begin{keyidea}[What \emph{Set types} does, and what to say in the viva]
+Every \code{is\_*} and \code{has\_*} column is True/False, because measures compare them with \code{TRUE ()} and a
+text ``TRUE'' never matches. \code{player\_id}, \code{batter\_id}, \code{bowler\_id} and the other player keys are
+Text: Cricsheet registry IDs such as \code{"1c2a64cd"}. Team, venue and match IDs are whole numbers. \code{overs} in
+the innings tables is Text (``19.3'' means 19 overs and 3 balls, not 19.3 of anything). If you load a file by
+clicking instead, Power Query guesses the types from the first rows and can guess wrong: check every column against
+Appendix~\ref{app:columns}.
+\end{keyidea}
+
+\code{fact\_deliveries} takes the longest to preview (about 30 MB). That is normal.
 
 \section{dim\_team: merge in the franchise mapping}
 
-Load \code{dim\_team} with the recipe (two columns: \code{team\_id}, \code{team\_name}), then:
+\begin{enumerate}
+  \item Paste \code{13\_dim\_team.pq} and name it \typed{dim\_team}. In \emph{Applied steps} it has seven steps.
+  \item Delete the last three (\emph{Merge franchise mapping}, \emph{Expand franchise}, \emph{Rename for report}):
+        click the \texttt{x} next to \emph{Rename for report}, then the next one up, and so on. Two columns remain:
+        \code{team\_id} and \code{team\_name}. You now rebuild the cleaning by clicking.
+  \item With \code{dim\_team} selected: \menu{Home > Merge Queries} (the top half of the button: \emph{Merge Queries},
+        not \emph{Merge Queries as New}).
+  \item The \emph{Merge} window shows \code{dim\_team} at the top. Click the \code{team\_name} column header in its
+        preview, so it turns green.
+  \item In the drop-down below it choose \code{map\_franchise}. Click its \code{team\_name} header too.
+  \item \emph{Join Kind}: \emph{Left Outer (all from first, matching from second)}. The message at the bottom must
+        say the selection matches \textbf{19 of 19} rows from the first table. Click OK.
+  \item A new column \code{map\_franchise} appears at the far right, with \emph{Table} in every cell. Click the
+        two-arrow icon in its header. In the list, untick \emph{(Select all columns)}, then tick only
+        \code{franchise}, \code{short\_code} and \code{status}. \textbf{Untick} \emph{Use original column name as
+        prefix}. OK.
+  \item Double-click the header \code{franchise} and type \typed{Franchise} (capital F), Enter. The report binds to
+        \code{dim\_team[Franchise]}.
+\end{enumerate}
 
-\step{1. Home > Merge Queries (the top half of the button, not ``Merge Queries as New'')}
-With \code{dim\_team} selected: the top table is \code{dim\_team}, so click its \code{team\_name} header in the
-preview. Choose \code{map\_franchise} in the drop-down below it and click its \code{team\_name} header. The dialog should
-report a match for 19 of 19 rows.
-Join kind \emph{Left Outer}. OK. Rename the step \emph{Merge franchise mapping}.
-\step{2. Expand the new column}
-A new column appears at the far right (named \code{map\_franchise} if you clicked, or \code{map} if you pasted), with
-\emph{Table} in every cell. Click the two-arrow icon in its header. Tick only \code{franchise}, \code{short\_code} and
-\code{status}, and \textbf{untick} ``Use original column name as prefix''.
-\step{3. Rename franchise to Franchise}
-Double-click the header. The report binds to \code{dim\_team[Franchise]} with a capital F.
-
-\checkpoint{19 rows. \menu{View > Column distribution} on \code{Franchise}: 15 distinct values. For example, Delhi
-Daredevils and Delhi Capitals both map to \emph{Delhi Capitals}, Kings XI Punjab to \emph{Punjab Kings}, and Royal
-Challengers Bangalore to \emph{Royal Challengers Bengaluru}. No nulls in
-\code{Franchise}; a null means a team name is missing from the mapping file.}
+\checkpoint{19 rows; columns \code{team\_id}, \code{team\_name}, \code{Franchise}, \code{short\_code},
+\code{status}. Tick \menu{View > Column distribution}: \code{Franchise} has 15 distinct values and no
+\emph{null}. For example, Delhi Daredevils and Delhi Capitals both map to \emph{Delhi Capitals}, Kings XI Punjab to
+\emph{Punjab Kings}, Royal Challengers Bangalore to \emph{Royal Challengers Bengaluru}. A null would mean a team name
+missing from the mapping file.}
 
 \section{dim\_venue: merge in the venue mapping}
 
-The same pattern. Merge \code{dim\_venue[venue\_name]} with \code{map\_venue[venue\_name]} (Left Outer). Expand
-\code{venue}, \code{city} and \code{country}, and rename them to \code{Venue}, \code{City} and \code{Country}. You can
-do this in the expand dialog, or by renaming afterwards. Then remove the raw \code{city\_name} column (right-click >
-Remove).
+\begin{enumerate}
+  \item Paste \code{14\_dim\_venue.pq}, name it \typed{dim\_venue}, and delete its last three steps (\emph{Merge venue
+        mapping}, \emph{Expand venue}, \emph{Remove raw city}). Columns left: \code{venue\_id}, \code{venue\_name},
+        \code{city\_name}.
+  \item \menu{Home > Merge Queries}. Top: click \code{venue\_name}. Drop-down: \code{map\_venue}, click its
+        \code{venue\_name}. Join Kind \emph{Left Outer}. The message must say \textbf{41 of 41}. OK.
+  \item Expand the new \code{map\_venue} column: tick only \code{venue}, \code{city}, \code{country}; untick \emph{Use
+        original column name as prefix}; OK.
+  \item Rename the three new headers (double-click each): \code{venue} $\rightarrow$ \typed{Venue}, \code{city}
+        $\rightarrow$ \typed{City}, \code{country} $\rightarrow$ \typed{Country}.
+  \item Right-click the \code{city\_name} header $\rightarrow$ \emph{Remove}. (The mapping's \code{City} is complete;
+        the raw one has blanks.)
+\end{enumerate}
 
-\checkpoint{41 rows, 36 distinct \code{Venue} values. For example, ``Feroz Shah Kotla, Delhi'' and ``Arun Jaitley Stadium'' become
-one ground, \emph{Arun Jaitley Stadium}.}
+\checkpoint{41 rows; columns \code{venue\_id}, \code{venue\_name}, \code{Venue}, \code{City}, \code{Country}.
+Column distribution on \code{Venue}: 36 distinct. ``Feroz Shah Kotla, Delhi'' and ``Arun Jaitley Stadium'' are one
+ground, \emph{Arun Jaitley Stadium}.}
 
 \section{dim\_match: three small fixes}
 
-Load \code{dim\_match} with the recipe, then add three steps:
+\begin{enumerate}
+  \item Paste \code{15\_dim\_match.pq}, name it \typed{dim\_match}, and delete its last three steps (\emph{Label league
+        matches}, \emph{Chasing team won}, \emph{Playoff flag}).
+  \item \textbf{Label league matches.} Click the \code{stage} column header. \menu{Transform > Replace Values}. Value To
+        Find: \typed{null} (lower case, nothing else). Replace With: \typed{League}. OK. Cricsheet leaves
+        \code{stage} empty for league games and fills it only for playoffs (Qualifier 1, Eliminator, ...).
+  \item \textbf{Chasing team won.} \menu{Add Column > Custom Column}. New column name \typed{chasing\_won}. In
+        \emph{Custom column formula}, after the \code{=} that is already there, type
+        \typed{[winner\_id] <> null and [winner\_id] = [chase\_team\_id]}. Click OK. The new column's icon shows
+        \code{ABC123} (``any''): click it and choose \emph{True/False}. (Desktop's Custom Column window has no type
+        box, so every custom or conditional column needs this one click afterwards.)
+  \item \textbf{Playoff flag.} Custom Column again: name \typed{is\_playoff}, formula \typed{[stage] <> "League"}.
+        OK, then set its icon to \emph{True/False}.
+\end{enumerate}
 
-\step{1. Label league matches}
-Click the \code{stage} header, then \menu{Transform > Replace Values}. Value to find: \code{null}. Replace with:
-\code{League}. Cricsheet leaves \code{stage} empty for league games and fills it only for playoffs (Qualifier 1,
-Eliminator, ...).
-\step{2. Chasing team won}
-\menu{Add Column > Custom Column}. New column name \code{chasing\_won}. Under \emph{Custom column formula}, after
-the \code{=} that is already there, type
-\code{[winner\_id] <> null and [winner\_id] = [chase\_team\_id]} and click OK. The new column's type icon shows
-\code{ABC123} (any type): click it and choose True/False.
-\step{3. Playoff flag}
-Custom Column \code{is\_playoff} = \code{[stage] <> "League"}, type True/False.
-
-\section{dim\_season: built from dim\_match}
-
-\step{1. Right-click dim\_match > Reference}
-This makes a new query that starts from \code{dim\_match}'s result. Rename it \code{dim\_season}.
-\step{2. Transform > Group By}
-Keep \emph{Basic} selected. Group by \code{season\_label}. New column \code{first\_match\_date}, operation \emph{Min}, column \code{match\_date}.
-\step{3. Add Column > Custom Column}
-\code{season\_year} = \code{Date.Year([first\_match\_date])}, type Whole number.
-\step{4. Sort season\_year ascending, then Add Column > Index Column > From 1}
-Rename the index to \code{edition}: 2008 is edition 1.
-\step{5. Add Column > Conditional Column, three times}
-The dialog reads like a sentence: \emph{If} [Column Name] [Operator] [Value] \emph{Then} [Output]. Click \emph{Add
-Clause} for a second ``Else If'' line, and type the last answer in \emph{Else}. Use \emph{is greater than or equal
-to} as the operator.\\
-\code{era}: if \code{season\_year} $\geq$ 2023 then ``Impact Player era'' else ``Pre-Impact Player''.\\
-\code{era\_group}: $\geq$ 2023 ``2023--26 Impact Player''; else $\geq$ 2018 ``2018--22''; else ``2008--17''.\\
-\code{era\_order}: the same tests giving 3, 2, 1 (Whole number). It sorts the eras in time order.
-
-\begin{caution}[Type the en dash]
-The era names contain an en dash (--), not a hyphen. Measures such as \code{[Era Colour]} and the visual colours
-compare against the exact text ``2023--26 Impact Player''. The safest way is to paste the step from
-Appendix~\ref{app:pq}.
-\end{caution}
-
-\checkpoint{19 rows, 2008 to 2026, editions 1--19. Season label ``2007/08'' gets \code{season\_year} 2008, ``2009/10'' gets 2010 and
-``2020/21'' gets 2020 (that season was played in the UAE in Sep--Nov 2020).}
-
-\section{dim\_phase: typed in}
-
-\step{1. Home > New Source > Blank Query}
-If you see no formula bar above the preview, tick \menu{View > Formula Bar}. Click in the formula bar, replace what
-is there with \code{= \{0..19\}} (curly braces, two dots), and press Enter. A list of 20 numbers appears.
-\step{2. List Tools > Transform > To Table}
-Click OK in the dialog. Rename the query \code{dim\_phase}. Double-click the header \code{Column1}, rename it
-\code{over\_no}, and set its type to Whole number.
-\step{3. Three columns}
-Conditional column \code{Phase}: \code{over\_no} $\leq$ 5 ``Powerplay''; $\leq$ 14 ``Middle''; else ``Death''.\\
-Conditional column \code{phase\_order}: the same tests giving 1, 2, 3.\\
-Custom column \code{Over} = \code{[over\_no] + 1}: the 1--20 numbering people expect.
+\checkpoint{1,243 rows. Filter arrow on \code{stage}: no \emph{null} left; \emph{League} plus the playoff stages.
+\code{chasing\_won} and \code{is\_playoff} show the True/False icon.}
 
 \section{The eight model-extras tables}
 
-\menu{New Source > Excel workbook > model\_extras.xlsx}, tick \textbf{all eight} sheets, then Transform Data. You
-get eight queries. In each one, change the path in Source to \code{DataFolder \& "model\_extras.xlsx"} and check the
-types: the \code{\%} columns are decimals (0.165, not 16.5), \code{Champion}, \code{Is Favourite} and
-\code{Active 2027} are True/False, and \code{season\_year} is a whole number.
+Paste files \code{16} to \code{23} with the paste recipe: \code{pred\_2027}, \code{pred\_2027\_path},
+\code{dim\_opponent}, \code{elo\_season}, \code{model\_scorecard}, \code{dim\_score\_band}, \code{match\_factors},
+\code{team\_season}. All eight read different sheets of \code{model\_extras.xlsx}.
+
+\begin{caution}[Percentages are fractions]
+The \code{\%} columns hold 0.165, not 16.5: they are Decimal numbers, and the measures format them as percentages.
+\code{Champion}, \code{Is Favourite} and \code{Active 2027} are True/False.
+\end{caution}
+
+\section{dim\_season: built from dim\_match}
+
+\begin{enumerate}
+  \item In the Queries list, right-click \code{dim\_match} $\rightarrow$ \emph{Reference} (not Duplicate). A new query
+        \emph{dim\_match (2)} appears, which starts from \code{dim\_match}'s result. Right-click it $\rightarrow$
+        \emph{Rename} $\rightarrow$ \typed{dim\_season}.
+  \item \menu{Transform > Group By}. Keep \emph{Basic}. \emph{Group by}: \code{season\_label}. \emph{New column
+        name}: \typed{first\_match\_date}. \emph{Operation}: \emph{Min}. \emph{Column}: \code{match\_date}. OK. You
+        now have 19 rows.
+  \item \menu{Add Column > Custom Column}. Name \typed{season\_year}, formula \typed{Date.Year([first\_match\_date])},
+        OK. Click its \code{ABC123} icon $\rightarrow$ \emph{Whole number}.
+  \item Click the arrow in the \code{season\_year} header $\rightarrow$ \emph{Sort Ascending}.
+  \item \menu{Add Column > Index Column > From 1}. Double-click the new \code{Index} header and rename it
+        \typed{edition}. 2008 is edition 1.
+  \item \menu{Add Column > Conditional Column}. The window reads like a sentence: \emph{If} [Column Name]
+        [Operator] [Value] \emph{Then} [Output], and \emph{Else} at the bottom. Fill it in:
+        New column name \typed{era}; Column Name \code{season\_year}; Operator \emph{is greater than or equal to};
+        Value \typed{2023}; Output \typed{Impact Player era}; Else \typed{Pre-Impact Player}. OK. Set the type to
+        Text (\code{ABC}).
+  \item Conditional Column again, name \typed{era\_group}. First line: \code{season\_year} \emph{is greater than or
+        equal to} \typed{2023}, Output \typed{2023--26 Impact Player}. Click \emph{Add Clause} for a second
+        \emph{Else If} line: \code{season\_year} \emph{is greater than or equal to} \typed{2018}, Output
+        \typed{2018--22}. Else \typed{2008--17}. OK. Type Text.
+  \item Conditional Column again, name \typed{era\_order}: the same two tests with Outputs \typed{3} and \typed{2},
+        Else \typed{1}. OK. Type \emph{Whole number}.
+\end{enumerate}
+
+\begin{caution}[The dash in the era names is an en dash]
+``2023--26'' contains an en dash (--), not a hyphen (-). Measures such as \code{[Era Colour]} and the colour steps in
+Chapter~\ref{ch:pages} compare against the exact text. Type it with \textbf{Alt+0150} (hold Alt, type 0150 on the
+number pad, release Alt), or copy the three names from \code{24\_dim\_season.pq} in Notepad.
+\end{caution}
+
+\checkpoint{19 rows, \code{season\_year} 2008 to 2026, \code{edition} 1--19. Season label ``2007/08'' gets 2008,
+``2009/10'' gets 2010 and ``2020/21'' gets 2020 (that season was played in the UAE in Sep--Nov 2020). Compare your
+applied steps with \code{24\_dim\_season.pq}: same steps, maybe different step names.}
+
+\section{dim\_phase: typed in}
+
+\begin{enumerate}
+  \item \menu{Home > New Source > Blank Query}. If there is no formula bar above the preview, tick
+        \menu{View > Formula Bar}.
+  \item Click in the formula bar, replace what is there with \typed{= \{0..19\}} (curly braces, two dots) and press
+        Enter. A list of 20 numbers appears.
+  \item \menu{List Tools > Transform > To Table} (in the \emph{Convert} group). In the \emph{To Table} window keep
+        the delimiter \emph{None} and click OK.
+  \item Rename the query \typed{dim\_phase}. Double-click the header \code{Column1}, type \typed{over\_no}, and set its
+        type to \emph{Whole number}.
+  \item \menu{Add Column > Conditional Column}: name \typed{Phase}; \code{over\_no} \emph{is less than or equal to}
+        \typed{5} $\rightarrow$ \typed{Powerplay}; Add Clause: \code{over\_no} \emph{is less than or equal to}
+        \typed{14} $\rightarrow$ \typed{Middle}; Else \typed{Death}. OK. Type Text.
+  \item Conditional Column \typed{phase\_order}: the same tests giving \typed{1}, \typed{2}, Else \typed{3}. Type
+        Whole number.
+  \item \menu{Add Column > Custom Column}: name \typed{Over}, formula \typed{[over\_no] + 1}; set its icon to Whole number. This is the
+        1--20 numbering people expect.
+\end{enumerate}
+
+\checkpoint{20 rows. Overs 0--5 Powerplay (6 overs), 6--14 Middle (9), 15--19 Death (5).}
 
 \section{pq\_team\_innings: the Group By showcase (load off)}
 
-This query rebuilds every team innings from the ball-by-ball rows, then checks it against \code{fact\_team\_innings}.
-It shows that Power Query can aggregate, and it proves the two sources agree.
+This query rebuilds every team innings from the ball-by-ball rows and checks the count against
+\code{fact\_team\_innings}. It shows Power Query can aggregate, and proves the two sources agree.
 
-\step{1. Right-click fact\_deliveries > Reference; rename to pq\_team\_innings}
-\step{2. Four custom columns that turn flags into numbers}
-\code{legal\_n} = \code{Number.From([is\_legal])}, and the same for \code{four\_n} (\code{is\_four}),
-\code{six\_n} (\code{is\_six}) and \code{out\_n} (\code{is\_dismissal}). All Whole number.
-\step{3. Transform > Group By, choose Advanced}
-Click \emph{Add grouping} until there are four group-by boxes, and \emph{Add aggregation} until there are six
-aggregation rows.
-Group by \code{match\_id}, \code{innings\_no}, \code{batting\_team\_id}, \code{is\_super\_over}. Aggregations (all
-\emph{Sum}): \code{runs} of \code{runs\_total}, \code{wickets} of \code{out\_n}, \code{legal\_balls} of
-\code{legal\_n}, \code{fours} of \code{four\_n}, \code{sixes} of \code{six\_n}, \code{extras} of
-\code{runs\_extras}.
-\step{4. Custom column overs}
-so that 117 balls becomes ``19.3'':
+\begin{enumerate}
+  \item Right-click \code{fact\_deliveries} $\rightarrow$ \emph{Reference}. Rename the new query
+        \typed{pq\_team\_innings}.
+  \item Four Custom Columns that turn True/False flags into 1/0 (after each, set its icon to \emph{Whole number}):
+        \typed{legal\_n} = \typed{Number.From([is\_legal])}; \typed{four\_n} = \typed{Number.From([is\_four])};
+        \typed{six\_n} = \typed{Number.From([is\_six])}; \typed{out\_n} = \typed{Number.From([is\_dismissal])}.
+  \item \menu{Transform > Group By}. Choose \emph{Advanced}. Click \emph{Add grouping} until there are four
+        \emph{Group by} boxes: \code{match\_id}, \code{innings\_no}, \code{batting\_team\_id}, \code{is\_super\_over}.
+  \item Click \emph{Add aggregation} until there are six rows, each with Operation \emph{Sum}: \typed{runs} of
+        \code{runs\_total}; \typed{wickets} of \code{out\_n}; \typed{legal\_balls} of \code{legal\_n};
+        \typed{fours} of \code{four\_n}; \typed{sixes} of \code{six\_n}; \typed{extras} of \code{runs\_extras}. OK.
+  \item Custom Column \typed{overs} (then set its icon to \emph{Text}), so that 117 balls becomes ``19.3'':
 \begin{lstlisting}[language=PQ]
 Text.From(Number.IntegerDivide([legal_balls], 6)) & "." & Text.From(Number.Mod([legal_balls], 6))
 \end{lstlisting}
-\step{5. Untick Enable load}
+  \item Right-click \code{pq\_team\_innings} in the Queries list $\rightarrow$ untick \emph{Enable load}.
+\end{enumerate}
 
-\checkpoint{The preview's row count (bottom left; Column profiling based on \emph{entire data set}) is \ptirows, the
-same as \code{fact\_team\_innings}.}
+\checkpoint{The preview shows at most 1,000 rows, so count them properly: \menu{Transform > Count Rows}. The preview
+becomes one number: \textbf{\ptirows}, the same as the row count of \code{fact\_team\_innings}. Now delete that
+\emph{Counted Rows} step (the \texttt{x} next to it), or the query stays a single number.}
 
 \section{The \_Measures table}
+\label{sec:measures}
 
-Still in Power Query: \menu{Home > Enter Data}. A small grid opens. Double-click the header \emph{Column1} and type
-\code{measure\_home}. Click the first cell and type 1. In the \emph{Name} box at the bottom type \code{\_Measures}
-(underscore first), then click OK. Once it holds measures you will hide \code{measure\_home}. Power BI then shows the table with
-a calculator icon at the top of the Data pane.
+\begin{enumerate}
+  \item \menu{Home > Enter Data}. A small grid opens (\emph{Create Table}).
+  \item Double-click the header \emph{Column1} and type \typed{measure\_home}. Click the first cell and type
+        \typed{1}.
+  \item In the \emph{Name} box at the bottom type \typed{\_Measures} (underscore first). OK.
+\end{enumerate}
+
+Leave \code{measure\_home} visible for now: you hide it in Chapter~5 once the table holds measures. (A table whose only
+column is hidden disappears from the Data pane, and then you cannot click it to add measures.)
 
 \section{Close \& Apply}
+\label{sec:apply}
 
-\menu{Home > Close \& Apply} (top left of the Power Query window). Loading takes a minute or two, and a window
-counts the rows as they load. If a query shows an error there, click \emph{View errors}, and compare that query with
-its text file.
+\menu{Home > Close \& Apply} (top left of the Power Query window). Loading takes a minute or two, and a window counts
+the rows as they load. If a query shows an error, click \emph{View errors}, then compare that query with its text file.
 
-\checkpoint{In Table view, click each table and read the row count at the bottom left. These are the counts to expect:
+\checkpoint{Click the \emph{Table view} icon (left column, second). Click each table in the Data pane on the right;
+the row count is shown at the bottom left. Expect:
 
 \medskip\centering\footnotesize\input{desktop/rows}
 
 \medskip\raggedright
-\code{dim\_date} appears in Chapter 4. Any other difference means a step is missing. Re-open Power Query and compare
-that query with Appendix~\ref{app:pq}.}
+\code{dim\_date} appears in Chapter~4. Any other difference means a step is missing: \menu{Home > Transform data}
+again and compare that query with its file.}
 
 % =============================================================================  4
 \chapter{Stage 2: the model}
 
 \section{dim\_date: a calculated table}
 
-\step{Modeling > New table}
-A formula bar opens with \code{Table =}. Select all of it and paste the contents of
-\code{powerbi/desktop/power\_query/dim\_date.dax} (shown below), then press Enter.
+\begin{enumerate}
+  \item In Report view or Table view: \menu{Modeling > New table}. A formula bar opens above the canvas showing
+        \code{Table =}.
+  \item Open \code{powerbi/desktop/power\_query/dim\_date.dax} in Notepad, Ctrl+A, Ctrl+C. Click in the formula bar,
+        Ctrl+A, Ctrl+V, then press Enter (or click the tick). The code:
 \begin{lstlisting}
 dim_date =
 ADDCOLUMNS (
@@ -702,67 +831,107 @@ ADDCOLUMNS (
     "Weekday", FORMAT ( [Date], "ddd" )
 )
 \end{lstlisting}
-\step{Mark it as the date table}
-Click \code{dim\_date} in the Data pane, then \menu{Table tools > Mark as date table} (or right-click the table and
-choose \emph{Mark as date table}). In the dialog, switch it on, choose \code{Date} as the date column, and save.
-Power BI checks the column has one row per day with no gaps, which \code{CALENDAR} guarantees.
+  \item In the Data pane click the column \code{dim\_date[Date]}. On the \menu{Column tools} tab set \emph{Data type}
+        \emph{Date} and pick the \emph{Format} that reads like \texttt{2001-03-14} (yyyy-mm-dd).
+  \item Mark it as the date table: click the table \code{dim\_date} in the Data pane $\rightarrow$ \menu{Table tools >
+        Mark as date table} (in the \emph{Calendars} group). In the window switch \emph{Mark as a date table} On,
+        \emph{Choose a date column}: \code{Date}. Wait for \emph{Validated successfully}, then click \emph{Save}.
+        Power BI checks that the column has one row per day with no gaps, which \code{CALENDAR} guarantees.
+\end{enumerate}
+
+\checkpoint{\code{dim\_date} has 6,940 rows (1 Jan 2008 to 31 Dec 2026) and six columns.}
 
 \section{Relationships}
 \label{sec:rels}
 
-Go to Model view (the left edge of the window has a column of icons: Report, Table, Model, DAX query, TMDL. Model
-is the one that looks like three linked boxes). Then \menu{Modeling > Manage relationships} (in Model view it is
-also on the Home tab), and \emph{New relationship}. The dialog has a \emph{From table} drop-down (pick the table, then
-click the column in its preview), a \emph{To table} drop-down below it, then \emph{Cardinality}, \emph{Cross filter
-direction}, and the tick box \emph{Make this relationship active}. Click Save (or OK). For each row of the table
-below, choose the \emph{from} table and column, then the \emph{to} table and column. Cardinality is
-\textbf{Many to one} and Cross filter direction is \textbf{Single} for every row. Untick ``Make this relationship
-active'' for the rows marked inactive.
+\begin{enumerate}
+  \item Open \emph{Model view} (left column, third icon: three linked boxes).
+  \item \menu{Home > Manage relationships}. The window lists existing relationships; it should be empty (Autodetect is
+        off). If anything is listed, select it and click \emph{Delete}.
+  \item Click \emph{New relationship}. In the editor:
+  \begin{enumerate}[label=\alph*.]
+    \item \emph{From table}: pick the table in the ``From'' column of the list below, then click its column (in the
+          column list or the preview, so it is highlighted).
+    \item \emph{To table}: pick the ``To'' table, then click its column.
+    \item \emph{Cardinality}: \textbf{Many to one (*:1)}. \emph{Cross-filter direction}: \textbf{Single}.
+    \item \emph{Make this relationship active}: ticked for the rows marked \textbf{Active}, \textbf{unticked} for the
+          rows marked inactive. Leave \emph{Apply security filter in both directions} unticked.
+    \item Click \emph{Save} (or OK).
+  \end{enumerate}
+  \item Repeat for all \nrels{} rows, \textbf{in the order of the list}. Then close the window.
+\end{enumerate}
 
-\begin{keyidea}[Why fifteen are inactive: role-playing dimensions]
-A ball has a batting team \emph{and} a bowling team, and a batter, a bowler, a non-striker and possibly a dismissed
+{\small\input{desktop/rels}}
+
+\begin{keyidea}[Why \ninactive{} are inactive: role-playing dimensions]
+A ball has a batting team \emph{and} a bowling team; a batter, a bowler, a non-striker and possibly a dismissed
 player. They all point to the same \code{dim\_team} or \code{dim\_player}. Power BI allows only one active path
-between two tables, so the main role (batting team, batter) is active. The others are inactive, and a measure turns
-one on when it needs it, for example \code{CALCULATE ( ..., USERELATIONSHIP ( fact\_deliveries[bowler\_id],
+between two tables, so the main role (batting team, batter) is active and the others are inactive. A measure turns one
+on when it needs it, for example \code{CALCULATE ( ..., USERELATIONSHIP ( fact\_deliveries[bowler\_id],
 dim\_player[player\_id] ) )} for economy. All of \code{dim\_match}'s team links are inactive. That is why match-level
 measures such as \code{[Matches]} ignore the Franchise slicer, and the report says so.
 \end{keyidea}
 
-{\small\input{desktop/rels}}
+\begin{caution}[``Ambiguous path'' or a relationship that will not go active]
+If Power BI refuses to make a relationship active, or makes it inactive by itself, a relationship you made earlier
+has the wrong state: open Manage relationships and compare the \emph{Active} column with the list, row by row.
+Row 44 (\code{elo\_season} to \code{pred\_2027}) is correct even though five old franchises in \code{elo\_season}
+have no partner in \code{pred\_2027}: those rows are filtered out on page~9.
+\end{caution}
 
 \begin{sayit}[Shortcut]
-Dragging a column onto its partner in the Model diagram creates a relationship in one move. Power BI makes the
-second link between two tables inactive on its own. Afterwards, open Manage relationships, check the
-\emph{Active} column against the table above, and fix any that differ.
+In the Model diagram you can drag a column onto its partner column in another table; Power BI opens the same editor
+with both columns filled in. Check cardinality, direction and the Active tick before you save.
 \end{sayit}
 
 \section{The two disconnected tables}
 \label{sec:disconnected}
 
-\code{dim\_score\_band} and \code{dim\_opponent} get \textbf{no relationships}. A visual puts each score band, or
-each opponent, on its axis. The measure then reads that row's \code{Band Min}/\code{Band Max}, or its rating, and
-uses it to filter the real tables. Delete any relationship that appears on them. \code{match\_factors} and
-\code{model\_scorecard} also stand alone, because they are already summaries.
+\code{dim\_score\_band} and \code{dim\_opponent} get \textbf{no relationships}. A visual puts each score band, or each
+opponent, on its axis; the measure reads that row's \code{Band Min}/\code{Band Max}, or its rating, and uses it to
+filter the real tables. \code{match\_factors} and \code{model\_scorecard} also stand alone, because they are already
+summaries.
 
-\checkpoint{\menu{Manage relationships} lists \textbf{\nrels} relationships: \nactive{} active and \ninactive{} inactive.
-None touches \code{dim\_score\_band} or \code{dim\_opponent}.}
+\checkpoint{\menu{Home > Manage relationships} lists \textbf{\nrels} relationships: \nactive{} active and \ninactive{}
+inactive. None touches \code{dim\_score\_band}, \code{dim\_opponent}, \code{match\_factors} or
+\code{model\_scorecard}.}
 
 \section{Sort by column}
 
-Text columns sort A--Z by default, which puts ``Death'' before ``Powerplay''. For each row below, select the column
-in Table view, then \menu{Column tools > Sort by column}:
+Text columns sort A--Z, which puts ``Death'' before ``Powerplay''. For each row of the table:
+
+\begin{enumerate}
+  \item In the Data pane (Report or Table view), click the column in the first two columns of the table, for example
+        \code{dim\_phase[Phase]}.
+  \item \menu{Column tools > Sort by column} $\rightarrow$ pick the column in the third column of the table
+        (\code{phase\_order}).
+\end{enumerate}
 
 \begin{center}\small\input{desktop/sortby}\end{center}
 
-\section{Hide what the report should not show}
+\checkpoint{Table view, \code{dim\_phase}: nothing changes in the rows, but any visual with \code{Phase} on its axis
+now reads Powerplay, Middle, Death.}
 
-In Model view, right-click and \emph{Hide in report view} every column ending in \code{\_id}, plus
-\input{desktop/hidden}, and \code{\_Measures[measure\_home]}.
+\section{Hide columns, and stop summing year and order numbers}
+\label{sec:hide}
 
-\begin{caution}[Summarisation of number columns]
-Select \code{season\_year}, \code{edition}, \code{Over}, \code{over\_no}, \code{batting\_position} and the other
-numeric columns of the \code{dim\_} tables, and set \menu{Column tools > Summarization} to \emph{Don't summarize}.
-Also untick the thousands separator on \code{season\_year}, or the slicer will show ``2,008''.
+Two properties, set in Model view for several columns at once:
+
+\begin{enumerate}
+  \item Model view. In the Data pane on the right, expand a table (click its arrow).
+  \item Click the first column to change, then Ctrl+click the others. The \emph{Properties} pane (next to the Data
+        pane; \menu{View > Properties} if it is closed) now edits all the selected columns together.
+  \item For the columns in the middle column of the table below: \emph{Properties > General} $\rightarrow$ \emph{Is
+        hidden} \textbf{On}. They stay in the model and in measures, but not in the field lists you drag from.
+  \item For the columns in the right-hand column: \emph{Properties > Advanced} $\rightarrow$ \emph{Summarize by}
+        \textbf{None}. A year or a position number should never be added up.
+\end{enumerate}
+
+{\small\input{desktop/hide}}
+
+\begin{caution}[The Season slicer must say 2008, not 2,008]
+Click \code{dim\_season[season\_year]}. On \menu{Column tools}, the \emph{Format} must be \emph{Whole number} and the
+comma (thousands separator) button must \emph{not} be highlighted. If it is, click it.
 \end{caution}
 
 % =============================================================================  5
@@ -770,64 +939,82 @@ Also untick the thousands separator on \code{season\_year}, or the slicer will s
 
 \section{How they are organised}
 
-All \nmeasures{} measures live on \code{\_Measures}, in \nfolders{} display folders: \folderlist. The first two
-files, \code{measures.dax} and \code{measures\_optional.dax}, build the core report. \code{measures\_story.dax} adds
-the richer visuals, the 2027 forecast and the ``what makes a winning team'' measures.
+All \nmeasures{} measures live on \code{\_Measures}, in \nfolders{} display folders: \folderlist. They come from three
+files: \code{measures.dax} (\nmcore{} measures, the core report), \code{measures\_optional.dax} (\nmopt) and
+\code{measures\_story.dax} (\nmstory{}: the richer visuals, the 2027 forecast and the ``what makes a winning team''
+measures).
 
 \begin{caution}[Order matters]
-Many measures reference earlier ones: \code{[Run Rate]} uses \code{[Total Runs]} and \code{[Legal Balls]}.
-Create them in the order below, which is the order of the files. If a measure shows ``cannot find name'', a
-measure it needs does not exist yet.
+Many measures use earlier ones: \code{[Run Rate]} uses \code{[Total Runs]} and \code{[Legal Balls]}. Create them in
+the order below, which is the order of the files. If a measure shows ``cannot find name'', a measure it needs does not
+exist yet.
 \end{caution}
 
 {\small\input{desktop/measure_summary}}
 
+There are three ways to enter them. \textbf{Route 3 does everything in one paste}, including formats and folders;
+Route 1 teaches the most. Pick one.
+
 \section{Route 1: one at a time (best for learning)}
 
 \begin{enumerate}
-  \item In Report view, click \code{\_Measures} in the Data pane, then \menu{Table tools > New measure} (also on
-        \menu{Home} and \menu{Modeling}). A formula bar opens above the canvas.
-  \item Open \code{powerbi/desktop/measures\_one\_by\_one.txt} in Notepad. Each measure there starts with a comment
-        line, then \code{Name = formula}. Copy from the name down to the end of the formula, select everything in
-        the formula bar, paste, and press Enter (or click the tick). Example:
+  \item Report view. In the Data pane click the table \code{\_Measures}, then \menu{Table tools > New measure}. A
+        formula bar opens above the canvas with \code{Measure =}.
+  \item Open \code{powerbi/desktop/measures\_one\_by\_one.txt} in Notepad. Each measure starts with a comment line
+        (\code{// 1. Folder: Volume. Format: \#,0}) followed by \code{Name = formula}. Select from the name down to
+        the end of the formula, Ctrl+C.
+  \item Click in the formula bar, Ctrl+A, Ctrl+V, press Enter (or click the tick). Example:
         \code{Run Rate = DIVIDE ( [Total Runs], [Legal Balls] ) * 6}.
-  \item With the new measure still selected, use the \menu{Measure tools} tab: \emph{Format} drop-down
-        (\emph{Whole number}, \emph{Decimal number}, \emph{Percentage}, or \emph{Custom} with the code typed in),
-        the decimal places box, and the thousands-separator button (the comma). The format for each is in the
-        comment line, and next to its name in Appendix~\ref{app:measures}.
-  \item Red error underline? The measure uses another measure that does not exist yet. Go back and create the
-        earlier ones first: the file is in the right order.
-  \item Go to Model view, click the measure in the Data pane, and in the \emph{Properties} pane type the folder name in
-        \emph{Display folder}. Press Enter.
+  \item Set its format from the comment line. With the measure selected, on the \menu{Measure tools} tab click into
+        the \emph{Format} box, select what is there, type the code exactly, for example \typed{\#,0} or
+        \typed{0.0\%} or \typed{+0.00;-0.00;0.00}, and press Enter. If the box will not take it: Model view,
+        \emph{Properties > Formatting > Format} $\rightarrow$ \emph{Custom}, and type it in \emph{Custom format}.
+        (Text measures, format ``text'', need nothing.)
+  \item Set its folder: Model view, click the measure, \emph{Properties} pane $\rightarrow$ \emph{Display folder}: type
+        the folder name from the comment line, Enter. (Faster: do all folders at the end, Ctrl+clicking every
+        measure of one folder.)
+  \item Red underline or ``cannot find name''? A measure it uses does not exist yet: create the earlier ones first.
 \end{enumerate}
 
-\section{Route 2: DAX query view (all of one file at once)}
+\section{Route 2: DAX query view (one file at a time)}
 
 \begin{enumerate}
-  \item Open DAX query view (the fourth icon in the left column, a table with ``DAX'' on it).
-  \item Open \code{powerbi/measures.dax} in Notepad, copy everything, and paste it into a new query tab.
-  \item Click \menu{Run}. The \code{EVALUATE} at the end shows check numbers, and the measures are defined for this
-        query only.
-  \item Click \menu{Update model with changes} in the command bar at the top of the query (it shows a count, such as
-        ``(64)''). Or click the small grey link \emph{Update model: Add new measure} above each \code{MEASURE} line.
-        Check the Data pane: the measures now sit in \code{\_Measures}.
-  \item Repeat for \code{measures\_optional.dax}, then \code{measures\_story.dax}.
-  \item Formats and folders are not set by DAX query view. In Model view, Ctrl-click every measure of one format
-        (the list above groups them) and set \emph{Format} once for all of them. Do the same for each folder's
-        \emph{Display folder}.
+  \item Open DAX query view (left column, fourth icon).
+  \item Open \code{powerbi/measures.dax} in Notepad, Ctrl+A, Ctrl+C. Click in the query tab, Ctrl+A, Ctrl+V.
+  \item Click \menu{Run}. The \code{EVALUATE} at the end returns check numbers; the measures exist only inside this
+        query so far.
+  \item Click \menu{Update model with changes} in the bar above the query (it should count \nmcore{} measures), or
+        click the grey \emph{Update model: Add new measure} link above each \code{MEASURE} line. The measures appear
+        in \code{\_Measures} in the Data pane.
+  \item Repeat with \code{measures\_optional.dax} (\nmopt) and then \code{measures\_story.dax} (\nmstory).
+  \item DAX query view does not set formats or folders. In Model view, Ctrl+click every measure that shares one format
+        in the list above, then \emph{Properties > Formatting > Format}: \emph{Custom}, and type the code once for all
+        of them. Do the same for each folder with \emph{Properties > Display folder}.
 \end{enumerate}
 
-\section{Route 3: TMDL view (everything, including formats and folders)}
+\section{Route 3: TMDL view (everything at once)}
 
-TMDL view is the last icon in the left column (generally available since September 2025, so no preview setting is
-needed; older lab builds may not have it). Open
-\code{powerbi/desktop/measures\_tmdl\_view\_script.tmdl} in Notepad, copy all of it, paste it into TMDL view, then
-click \menu{Apply} in the command bar (\emph{Preview} first shows what will change). It redefines \code{\_Measures} with all \nmeasures{} measures, their formats and folders. Run it
-only after every table in Chapter~3 exists. If Apply reports an error, use Route 2 instead.
+\begin{enumerate}
+  \item Only after Chapter~3 and 4 are done: every table the measures read must exist.
+  \item Open TMDL view (left column, fifth icon).
+  \item Open \code{powerbi/desktop/measures\_tmdl\_view\_script.tmdl} in Notepad, Ctrl+A, Ctrl+C. Click in the TMDL
+        editor, Ctrl+V.
+  \item Click \menu{Apply} in the bar above the editor (\emph{Preview} first shows what will change). The script
+        redefines \code{\_Measures} with all \nmeasures{} measures, their formats and folders. It replaces the whole
+        table, so any measure you typed there yourself is replaced by the script's copy, and \code{measure\_home} comes
+        out already hidden.
+  \item If a banner asks you to refresh, click \emph{Refresh now}. If Apply reports an error, use Route 2 instead.
+\end{enumerate}
+
+\section{Hide the dummy column}
+
+Now that \code{\_Measures} holds measures: Model view, click \code{\_Measures[measure\_home]}, \emph{Properties} $\rightarrow$
+\emph{Is hidden} On. The table moves to the top of the Data pane with a calculator icon.
 
 \section{Check the numbers}
 
-\checkpoint{Make a temporary Table visual with these measures and no filters. It must show exactly:
+\checkpoint{Report view: add a temporary page (the \textbf{+} after the page tabs). Click the \emph{Table} visual icon
+and drag in these measures, with no filters. It must show exactly:
 
 \medskip\centering
 \begin{tabular}{@{}lr@{\hspace{2em}}lr@{}}
@@ -841,217 +1028,153 @@ only after every table in Chapter~3 exists. If Apply reports an error, use Route
 \end{tabular}
 
 \medskip\raggedright
-Then put \code{dim\_season[season\_year]} in the table. \code{[Run Rate]} should read 8.31 for 2008 and 9.88 for 2026.
-Every other number is in \code{docs/reference\_numbers.md} and \code{docs/reference\_numbers\_story.md}. Delete the
-test page when everything matches.}
+Then drag \code{dim\_season[season\_year]} into the table too: \code{[Run Rate]} reads 8.31 for 2008 and 9.88 for 2026.
+Every other number is in \code{docs/reference\_numbers.md} and \code{docs/reference\_numbers\_story.md}. When all match,
+right-click the page tab $\rightarrow$ \emph{Delete page}.}
 
 % =============================================================================  6
 \chapter{Stage 4: report set-up}
+\label{ch:setup}
+
+This chapter builds everything that is the same on every page: the theme, the canvas, the navy left rail with its
+page navigator and Season slicer, and the header. Then it makes all fifteen pages at once by duplicating page~1, and
+sets up the three hidden pages. Chapter~\ref{ch:pages} then fills each page with its visuals.
+
+\section{How to read the visual steps}
+\label{sec:read}
+
+Every visual in this chapter and the next is a numbered list. The yellow box gives its number on the page sketch, its
+type, and its position. Then the steps run in the order you click:
+
+\begin{enumerate}
+  \item \textbf{Insert}: click an \emph{empty} part of the canvas first. If a visual is selected, clicking a visual
+        icon \emph{changes that visual's type} instead of adding a new one. (If that happens: Ctrl+Z.)
+  \item \textbf{Fields}: drag each field from the Data pane into the named well. Measures are in \code{\_Measures},
+        inside their folders; columns are in their tables.
+  \item \textbf{Size and position}: four numbers typed into \menu{Format visual > General > Properties}. Typing is
+        exact; dragging is not.
+  \item \textbf{Cards}: the \emph{Card} icon makes the current card visual (its settings are under \emph{Callout
+        values}). The finished file of Route A uses the older card style; they look the same once formatted.
+  \item \textbf{Title, filters, formatting}: each a separate step. Anything not mentioned stays as the theme left it.
+\end{enumerate}
+
+\begin{keyidea}[Three habits that save an hour]
+\textbf{Search}: the Format pane's search box finds any setting by name (``subtotals'', ``category label'').
+\textbf{Hex colours}: in a colour box choose \emph{More colors}, then type the six characters into \emph{Hex}.
+\textbf{Ctrl+S} after every visual.
+\end{keyidea}
 
 \section{Theme and canvas}
 
-\step{1. Import the theme}
-\menu{Design} tab on the ribbon, then \menu{Themes} (the gallery's drop-down arrow), then \menu{Browse for themes}
-(or \menu{Import theme}). Pick \code{powerbi/ipl\_theme.json} (Appendix~\ref{app:theme}). In older Desktop builds the
-Themes gallery is on the \menu{View} tab instead. Afterwards the page turns light blue (\#E3EFFA) and new visuals get
-white cards with soft shadows. If the page did not change colour, the theme was not imported.
-\step{2. Canvas size}
-Click an \emph{empty} part of the page, so that no visual is selected. The Format pane now shows the page settings
-instead of a visual's. Open \menu{Canvas settings} and set Type \emph{16:9}, which is 1280 $\times$ 720. Set Vertical
-alignment to \emph{Top}.
-\step{3. Page view}
-\menu{View > Page view > Fit to page}.
-
-\section{Recommended build order}
-
 \begin{enumerate}
-  \item The \textbf{left rail} on page 1 (next section). Then right-click the page tab at the bottom and choose
-        \emph{Duplicate page}. Repeat until you have eleven pages. Rename each tab exactly as in
-        Chapter~\ref{ch:pages}: double-click the tab name and type. The page navigator lists the tab names.
-  \item The \textbf{Season tooltip} page and the two \textbf{drill-through} pages (Team detail, Player profile).
-        Other pages point to them, so they must exist first. They are the last three sections of Chapter~\ref{ch:pages}.
-  \item Pages 1--11, in order. Press Ctrl+S after every page.
+  \item \textbf{Import the theme.} Ribbon \menu{Design > Themes} (the gallery's drop-down arrow) $\rightarrow$
+        \emph{Import theme} (older builds: \menu{View > Themes > Browse for themes}). Pick
+        \code{powerbi/ipl\_theme.json} and click Open. The theme file is printed in Appendix~\ref{app:theme}.
+  \item Click an \emph{empty} part of the page. The Format pane now shows the page's settings (\emph{Format page}).
+  \item \menu{Canvas settings}: Type \emph{16:9} (1280 $\times$ 720). Vertical alignment \emph{Top}.
+  \item \menu{Canvas background}: check that the colour is \texttt{\#E3EFFA} (light blue, from the theme) and set
+        \emph{Transparency} to \texttt{0}\%. If the page still looks white, the theme was not imported.
+  \item Ribbon \menu{View > Page view > Fit to page}.
 \end{enumerate}
 
-\section{The left rail and header (on every page)}
+\begin{keyidea}[What the theme does for you]
+Every chart gets a white card with a pale blue border (\texttt{\#C9DCEF}, rounded 10 px) and a soft shadow, titles in
+Segoe UI Semibold 12 navy, axis labels in slate, and the data colours of the report. Text boxes, buttons and the page
+navigator get no card. The theme also switches \emph{titles on for every visual} (text boxes excepted), which is why
+many steps below say ``Title: Off''.
+\end{keyidea}
+
+\section{Text colours in text boxes}
+\label{sec:textcolour}
+
+Text boxes are formatted with the small floating toolbar that appears above the box while you type: font, size,
+bold, italic, and a font-colour button (an \emph{A} with a coloured bar under it). To give selected words an exact
+colour, open that colour drop-down and choose \emph{Custom color} (or \emph{More colors}) at its bottom, then type the
+hex code. If your build offers only swatches there, use the theme swatches: \texttt{\#0B2545} (navy) is the theme's
+text colour, and \texttt{\#2B5C8F} (blue) and \texttt{\#D1495B} (coral) are theme colours. For \texttt{\#4A5D78}
+(slate), \texttt{\#F9CD05} (yellow) and \texttt{\#C9DCEF} (pale blue) pick the closest swatch. This is the only place
+in the guide where ``closest'' is good enough.
+
+\section{The left rail and header, on page 1}
 \label{sec:rail}
 
-For each element: insert it, then type its four numbers into \menu{Format > General > Properties}, in the Size
-(Height, Width) and Position (Horizontal, Vertical) boxes.
+Build these seven pieces on page~1, in this order (the order matters: later pieces sit on top of the navy panel). The
+first page tab is called \emph{Page 1}; leave its name for now.
 
-\begin{center}
-\begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{navy}}p{2.3cm}>{\small}l>{\small\raggedright\arraybackslash}X@{}}
-\toprule
-Element & x, y, w, h & How\\
-\midrule
-Navy panel & 0, 0, 192, 720 & \menu{Insert > Text box}. Type ``IPL'', press Enter, then type ``2008--2026 \textperiodcentered{} the scoring story''. Select ``IPL'' and use the floating toolbar to set Segoe UI Bold, 22, colour \#F9CD05. Set the second line to size 9, colour \#C9DCEF. Then \menu{Format text box > Effects}: Background \emph{On}, colour \#0B2545 (in the colour box choose \emph{More colors} and type the hex). Visual border and Shadow \emph{Off}.\\
-Page navigator & 10, 74, 172, 330 & \menu{Insert > Buttons > Navigator > Page navigator}. In \menu{Format navigator}, set \emph{Grid layout} Orientation to \emph{Vertical}. Under \emph{Pages}, turn \emph{Show hidden pages} and \emph{Show tooltip pages} \emph{Off}. Under \emph{Style}, find \emph{Apply settings to > State}. Pick \emph{Default}: Fill \#163A63, Text font Segoe UI Semibold 10, colour white, Border off. Then pick \emph{Selected}: Fill \#F9CD05, Text colour \#0B2545.\\
-Season slicer & 10, 414, 172, 86 & Click empty canvas, then the \emph{Slicer} icon in Visualizations (the plain one, not Button, List or Input slicer). Drag \code{dim\_season[season\_year]} into \emph{Field}. \menu{Format visual > Visual > Slicer settings > Options > Style}: \emph{Between}. \menu{Slicer header > Title text}: ``Season''. Later, \menu{View > Sync slicers} with this slicer selected: tick \emph{Sync} and \emph{Visible} for every page whose rail keeps it.\\
-Franchise slicer & 10, 508, 172, 64 & Only on page 2. Same as above with \code{dim\_team[Franchise]}, Style \emph{Dropdown}, title ``Franchise (batting side)''.\\
-So what? card & 10, 582, 172, 130 & Text box: ``So what?'' (Segoe UI Bold 11, \#0B2545), Enter, then the page's message (size 9). Effects > Background \emph{On}, \#F9CD05. Text per page in Chapter~\ref{ch:pages}.\\
-Title & 204, 4, 1066, 44 & Text box, Segoe UI Bold 19, \#0B2545: the page's \emph{finding}, not a label.\\
-Yellow rule & 212, 48, 64, 6 & \menu{Insert > Shapes > Rectangle}. \menu{Format shape > Style}: Fill \#F9CD05, Border off.\\
-Subtitle & 204, 54, 1066, 30 & Text box, Segoe UI 10, \#4A5D78: scope, definitions, how to read the page.\\
-\bottomrule
-\end{tabularx}
-\end{center}
+\input{desktop/rail}
 
-\begin{caution}[Text boxes and the theme]
-The theme already removes borders and shadows from text boxes. If a text box still shows a white card, turn
-\menu{Effects > Background} and \menu{Visual border} off by hand.
-\end{caution}
+\checkpoint{Page 1 shows a navy rail on the left with ``IPL'' in yellow, a column of page buttons (for now just one,
+\emph{Page 1}), the Season slicer reading 2008 to 2026, a yellow So-what card, and the bold title with a short yellow
+rule under it. In the Sync slicers pane, Advanced options show the group name \code{season\_year}.}
 
-The content area is x 204--1268, y 88--712. Every visual in Chapter~\ref{ch:pages} sits inside it.
-
-\section{How to add any visual (the same five moves every time)}
-\label{sec:addvisual}
+\section{All fifteen pages}
+\label{sec:pagesetup}
 
 \begin{enumerate}
-  \item Click an \textbf{empty} part of the canvas. If a visual is selected, the next click \emph{changes} that
-        visual's type instead of adding a new one.
-  \item Click the visual's icon in the Visualizations pane. Hover an icon to see its name (``Clustered column
-        chart'', ``Matrix'', ``Card'', \ldots).
-  \item Drag fields from the Data pane on the right into the named boxes (``wells'') of the Build visual tab:
-        X-axis, Y-axis, Legend, Values, and so on. Chapter~\ref{ch:pages} names the well for every field. Measures
-        are in the \code{\_Measures} table, inside their folders. Columns are in their tables.
-  \item Type the size and position (\menu{Format visual > General > Properties}).
-  \item Work down the visual's \emph{Format} steps in Chapter~\ref{ch:pages}.
+  \item Right-click the \emph{Page 1} tab at the bottom $\rightarrow$ \emph{Duplicate page}. Do this \textbf{thirteen}
+        times, always from page~1, so there are fourteen pages with the same rail. The copies keep the Season slicer
+        in its sync group.
+  \item Rename every tab exactly as in the table below: double-click the tab name (or right-click $\rightarrow$
+        \emph{Rename page}) and type. Then drag the tabs into this order. The page navigator lists the visible pages
+        in tab order, with these names, so spelling counts.
+  \item Make the fifteenth page, the tooltip page, as a new blank page (below).
+  \item On pages 4, 9 and 10 delete the Season slicer; on page 11 delete the So-what card. (Chapter~\ref{ch:pages}
+        reminds you on each page.)
 \end{enumerate}
 
-\begin{sayit}[Can't find a setting? Use the search box]
-The Format pane has a \textbf{search box} at its top. Type ``title'', ``legend'', ``data labels'', ``tooltips'' or
-``background'' and it shows only that setting. If a label in this guide differs slightly from your version (Microsoft
-renames things now and then), search for its main word.
-\end{sayit}
+{\small\input{desktop/pagesetup}}
 
-\section{Formatting recipes used on many pages}
-\label{sec:recipes}
+\paragraph{The three hidden pages} Set these up now, before any other page points to them. Their visuals come in
+Chapter~\ref{ch:pages}.
 
-Each visual's \emph{Format} steps in Chapter~\ref{ch:pages} give the exact path. These recipes explain the ones that
-need more than one click.
+\input{desktop/hiddensetup}
 
-\paragraph{Rename a field in one visual} In the Build pane, double-click the field in its well (or right-click it and
-choose \emph{Rename for this visual}), type the new name, and press Enter. Only that visual changes. This is how a card
-shows ``Runs per over'' under its number.
+\checkpoint{\menu{View > Sync slicers} with the Season slicer on page~1 selected: \emph{Sync} and \emph{Visible} are
+ticked for exactly these \nseasonpages{} pages: \input{desktop/seasonpages}. On the others, neither is ticked. The page
+navigator on page~1 shows twelve buttons, 1 to 12, and no hidden page.}
 
-\paragraph{Cards} Desktop's \emph{Card} is now the redesigned card visual. Its number's font is under
-\menu{Format visual > Visual > Callout values > Values}, and the label under the number is the field's (renamed)
-name. If you open the finished \code{IPL.pbip} instead, its cards are the older card style. They look the same.
+\section{The Franchise slicer (page 2 only)}
+\label{sec:franchise}
 
-\paragraph{Exact size and position} \menu{Format visual > General > Properties}: Height, Width, Horizontal,
-Vertical. If the numbers jump when you drag, turn off \menu{View > Snap to grid}. Typing the numbers is always exact.
+Build it when you reach page~2 in Chapter~\ref{ch:pages}. It is the only slicer on that one page, so it needs no
+syncing.
 
-\paragraph{Filters on this visual} Select the visual, open the \emph{Filters} pane (the narrow pane next to
-Visualizations; click it if it is collapsed), and find the section \emph{Filters on this visual}. Drag the field (or
-measure) from the Data pane into the box \emph{Add data fields here}. Then open its card:
-\begin{itemize}
-  \item \emph{Basic filtering}: tick the listed items.
-  \item \emph{Advanced filtering}: pick ``is greater than or equal to'' and type the number, then click
-        \emph{Apply filter}. Measures always use this one.
-  \item \emph{Top N}: Show items \emph{Top}, type 12, drag the measure into \emph{By value}, then click
-        \emph{Apply filter}.
-\end{itemize}
+\input{desktop/rail_franchise}
 
-\paragraph{Background gradient (heatmap matrix)} In the Build pane, right-click the measure in the matrix's
-\emph{Values} well (or click its little down-arrow) and choose \menu{Conditional formatting > Background color}. In
-the dialog:
-\begin{itemize}
-  \item Format style \emph{Gradient}.
-  \item Minimum \emph{Lowest value} with the first colour. Click the colour box, then \emph{More colors}, and type the
-        hex.
-  \item Tick \emph{Add a middle color}. Center: \emph{Middle value}, or \emph{Custom} with the number the guide gives
-        (0.5 for win \%, 1500 for Elo). The custom centre makes the middle colour mean ``average'' rather than
-        ``halfway between whatever is on screen''.
-  \item Maximum \emph{Highest value} with the last colour. Click \emph{OK}.
-\end{itemize}
+\section{When a reference line has no fx button}
+\label{rec:measureline}
 
-\paragraph{Colours per series or category} \menu{Format visual > Visual > Columns} (\emph{Bars} on a bar chart,
-\emph{Colors} on a treemap). Turn \emph{Show all} on, and a colour box appears for every series. Eras are always
-2008--17 \#A7BBD1, 2018--22 \#2B5C8F and 2023--26 \#E8A800, so the same thing has the same colour on every page.
+Five reference lines take their value from a measure (the league par on page~6; league strike rate, league batting
+average and league economy on page~8; the league DRS average on page~12), so they move with the Season slicer. If your Analytics pane has no \emph{fx}
+button next to the line's Value:
 
-\paragraph{Colour from a measure (fx Field value)} \menu{Format visual > Visual > Columns} (or Bars or Markers),
-\emph{Color}. Click the small \emph{fx} button next to the colour box. Format style \emph{Field value}. ``What field
-should we base this on?'' gets the colour measure (\code{[Era Colour]}, \code{[Forecast Colour]} or \code{[Champion
-Colour]}), then click OK. The measure returns a hex code like \code{"\#E8A800"}, so the highlight follows the data.
-
-\paragraph{Constant (reference) lines} Select the visual. At the top of the Visualizations pane click the
-\emph{Analytics} icon (a magnifying glass over a chart). Expand \emph{X-Axis constant line} or \emph{Y-Axis constant
-line}, as the guide says, and click \emph{+ Add}. Type the Value. Double-click the line's name and type the name the
-guide gives. Set Color, \emph{Line style: Dashed}, and \emph{Data label: On}. If the label shows a number and you want
-the name, set the data label's \emph{Text} to \emph{Name}.
-
-\paragraph{Lines that follow a measure} Three lines use a measure as their value: the league par on page 6, and the
-league strike rate, league batting average and league economy on page 8. If the Value box has an \emph{fx} button,
-click it and pick the measure. The line will then move with the Season slicer. If there is no fx button, use the fixed
-number instead:
 \begin{enumerate}
   \item Copy the chart (Ctrl+C, Ctrl+V). The copy keeps the chart's filters.
-  \item With the copy selected, click the \emph{Card} icon. The copy becomes a card.
-  \item Put the league measure in its \emph{Data} well, read the number, then delete the copy.
-  \item Type that number as the constant line's Value.
+  \item With the copy selected, click the \emph{Card} icon: the copy becomes a card.
+  \item Put the league measure in its well, read the number, then delete the copy.
+  \item Type that number as the line's Value.
 \end{enumerate}
-The line no longer moves with the slicer, and that is fine for the presentation.
 
-\paragraph{Dynamic title} \menu{Format visual > General > Title}. Next to \emph{Text}, click \emph{fx}. Choose Format
-style \emph{Field value} and the title measure (\code{[Path Title]}, \code{[Matchup Label]}), then OK. The title then
-changes with the selection.
-
-\paragraph{Sorting} Hover the visual and click \emph{More options} (\ldots) at its top right, then
-\emph{Sort axis}. Pick the field. Open it again, and pick \emph{Sort ascending} or \emph{Sort descending}.
-
-\paragraph{Categorical X-axis} \menu{Format visual > Visual > X-axis > Type: Categorical}. On the default continuous
-axis, Power BI draws years with gaps and can add a scroll bar.
-
-\paragraph{Dashed series line} Line chart \menu{Format visual > Visual > Lines}. In the \emph{Series} drop-down at
-the top of that card, choose the series. Then set Line style \emph{Dashed} and width 2. Turn its markers off under
-\emph{Markers} (choose the same series there).
-
-\paragraph{Report-page tooltip} First build the \emph{Season tooltip} page (Chapter~\ref{ch:pages}, near the end).
-Then select the chart, open \menu{Format visual > General > Tooltips}, and set \emph{Page} to \emph{Season tooltip}.
-If a \emph{Type} box is shown, choose \emph{Report page} first. Hover a season to test it.
-
-\paragraph{Edit interactions} Select the slicer, then \menu{Format} ribbon tab, \menu{Edit interactions}. Small
-icons appear above every other visual. Click the \emph{None} icon (a circle with a line through it) on each visual
-the slicer must not filter. Click \menu{Edit interactions} again to finish.
-
-\paragraph{Drill-through page} On the target page, click empty canvas. In the Build pane of Visualizations, scroll
-down to the \emph{Drill through} section and drag the field (for example \code{dim\_team[Franchise]}) into
-\emph{Add drill-through fields here}. Turn \emph{Keep all filters} on. Power BI adds a Back button by itself. To use
-it, right-click that field's value in any visual and choose \emph{Drill through > page name}.
-
-\paragraph{Bookmarks (the Help button)} Open \menu{View > Selection} and \menu{View > Bookmarks}. Then:
-\begin{enumerate}
-  \item Make the help text box visible (eye icon in Selection). Click it in the Selection pane to select it.
-  \item In Bookmarks, click \emph{Add} and rename the bookmark ``Help on''.
-  \item Open its \emph{More options} (\ldots) menu: untick \emph{Data}, tick \emph{Display}, and choose
-        \emph{Selected visuals}.
-  \item Hide the text box (eye icon), keep it selected, add a second bookmark ``Help off'', and set the same options.
-  \item Set the two buttons' \menu{Action}: Type \emph{Bookmark}, one pointing to each bookmark.
-\end{enumerate}
-In Desktop, Ctrl+click a button to test it. A plain click only selects it.
-
+The line then stays put when the slicer moves. That is acceptable for the presentation; say so if asked.
 
 % =============================================================================  7
 \chapter{Stage 5: the pages, one by one}
 \label{ch:pages}
 
-Each page below starts with its title, subtitle and So-what text. Copy these into the rail text boxes you duplicated
-in Section~\ref{sec:rail}. A sketch of the page follows. The navy rail and header are on every page, and the numbered
-boxes are the content visuals. Then each visual is listed with its position, then its fields by well (the boxes in
-the Build pane), filters and formatting. \emph{Format} items not mentioned are left at the theme's default.
-
-\begin{keyidea}[How to read one visual's entry]
-The yellow number matches the sketch. Add the visual with the five moves in Section~\ref{sec:addvisual}. The grey
-labels on the left are the names of the wells in the Build pane (\emph{X-axis}, \emph{Values}, \emph{Legend}, and so
-on): drag the listed field into that well. Then do every $\triangleright$ step from top to bottom. Anything not
-listed stays as the theme left it. Check the visual against the page sketch, then go on to the next number.
-\end{keyidea}
+Each page section starts with the texts for its rail and header, which you duplicated from page~1. Then comes a
+sketch of the page: the navy rail and the header are on every page, and the numbered boxes are the content visuals
+(dashed = hidden at start). Then each visual's steps, in number order.
 
 \begin{keyidea}[The story the pages tell]
 Page 1 asks the grand question, ``What makes a winning IPL team?'', and pages 2--10 answer seven research questions,
-Q1--Q7, one or two pages each. Page 11 explains the data. Every title states the page's finding, so a reader who only
+Q1--Q7, one or two pages each. Page 11 explains the data, and page 12 is an extra: which umpires' decisions survive DRS. Every title states the page's finding, so a reader who only
 reads titles still gets the argument.
 \end{keyidea}
+
+\begin{caution}[Numbers in titles]
+Titles quote numbers (``85\%'', ``16 of 19''). After building a page, set the Season slicer to its full range
+(2008--2026) and check that the visuals show those numbers. If one differs, a filter step was missed.
+\end{caution}
 
 \input{desktop/pages}
 
@@ -1060,25 +1183,30 @@ reads titles still gets the argument.
 
 \section{Before you call it finished}
 
-\begin{itemize}
+\begin{enumerate}
   \item Click through every page with the Season slicer at its full range. The numbers in titles and subtitles
         (``85\%'', ``16 of 19'', ``RCB 16.5\%'') must match what the visuals show.
-  \item Drag the Season slicer to 2023--2026 on page 2. Every visual on page 2 and on the other synced pages should
-        change.
-  \item Right-click a franchise on page 7's matrix and choose \emph{Drill through > Team detail}. Right-click a
-        player on page 8 and choose \emph{Drill through > Player profile}. Back buttons return you.
-  \item Hover a season on page 3's line chart to see the tooltip page. On page 5, click Help and then Hide help.
-  \item Page 10: change team A and team B. The gauge and funnel move. The bars, the grid and the two favourite cards
-        do not (edit interactions).
-  \item \menu{View > Selection}: check the tab order. \menu{Format > General > Alt text} is filled in for the charts.
-  \item \menu{View > Performance analyzer > Start recording > Refresh visuals}: no visual should take more than about
-        a second.
-\end{itemize}
+  \item Page 2: drag the Season slicer to 2023--2026. Every visual on page~2 changes; go to page~3: its slicer shows
+        2023--2026 too (sync). Put it back to 2008--2026.
+  \item Page 7: right-click a franchise in the matrix $\rightarrow$ \emph{Drill through} $\rightarrow$ \emph{Team
+        detail}. Ctrl+click the Back button to return. Page 8: right-click a player $\rightarrow$ \emph{Drill through}
+        $\rightarrow$ \emph{Player profile}.
+  \item Page 3: hover a season on the line chart: the four-card tooltip page appears. Page 5: Ctrl+click \emph{Help},
+        then \emph{Hide help}.
+  \item Page 10: change team A and team B. The gauge, the funnel and the selected-team card move; the title-odds
+        bars, the odds grid and the two favourite cards do not.
+  \item \menu{View > Selection}: on each page the \emph{Tab order} tab lists the visuals in a sensible order. Every
+        chart has its alt text (\menu{Format visual > General > Alt text}).
+  \item \menu{Optimize > Performance analyzer} $\rightarrow$ \emph{Start recording} $\rightarrow$ \emph{Refresh
+        visuals}: no visual should take more than about a second.
+  \item Click page~1 last, so the report opens there, and save.
+\end{enumerate}
 
 \section{Save and publish}
 
-\menu{File > Save} (\code{IPL.pbix}), then \menu{Home > Publish}, and choose your workspace. In the Power BI service,
-open the report once and check that the drill-through and bookmarks work there too.
+\menu{File > Save} (\code{IPL.pbix}). Then \menu{Home > Publish} and choose your workspace. In the Power BI service,
+open the report once and check that drill-through and the Help bookmarks work there too (in the service a plain click
+works; no Ctrl needed).
 
 \section{Common problems}
 
@@ -1087,16 +1215,22 @@ open the report once and check that the drill-through and bookmarks work there t
 \toprule
 \textbf{Symptom} & \textbf{Fix}\\
 \midrule
-\emph{DataSource.Error: Could not find file} & \code{DataFolder} is missing its trailing backslash, or points to the wrong folder. \menu{Transform data > Edit parameters}.\\
-A measure shows \emph{cannot find name} or \emph{column ... cannot be found} & A table or column has a different name (check capitals: \code{Franchise}, \code{Venue}), or a measure it uses has not been created yet.\\
+\emph{DataSource.Error: Could not find file} & \code{DataFolder} is missing its trailing backslash, or points to the wrong folder. \menu{Home > Transform data > Edit parameters}.\\
+\emph{Formula.Firewall} or a privacy-level prompt & Section~\ref{sec:settings}, step 5: ignore privacy levels for this file.\\
+A measure shows \emph{cannot find name} or \emph{column ... cannot be found} & A table or column has a different name (check capitals: \code{Franchise}, \code{Venue}), or a measure it uses does not exist yet.\\
 All counts with \code{= TRUE ()} come out blank & That flag column loaded as Text. Set it to True/False in Power Query.\\
-\emph{Ambiguous path} when making a relationship & You are making a second active path between two tables. Make it inactive (Section~\ref{sec:rels}).\\
-Score-band or match-predictor visuals show the same value in every row & A relationship was auto-created on \code{dim\_score\_band} or \code{dim\_opponent}. Delete it.\\
-Eras sorted 2018--22, 2008--17, ... & Sort \code{era\_group} by \code{era\_order}. The same fix applies to Phase, Stage, Factor and the others in the sort-by table.\\
-Era colours missing or wrong & The era text has a hyphen instead of an en dash. Re-paste the dim\_season step from Appendix~\ref{app:pq}.\\
-Season slicer shows 2,008 & Remove the thousands separator from \code{season\_year}, and set it to Don't summarize.\\
-Franchise slicer does nothing to \code{[Matches]} & Correct and intended: match-level links to \code{dim\_team} are inactive. Use \code{[Matches (balls)]} when you need the franchise filter.\\
-Heatmap colours look washed out & Set the gradient's middle value to \emph{Custom} with the given centre (0.5 or 1500).\\
+\emph{Ambiguous path} when making a relationship & A second active path between two tables. Compare the Active column with Section~\ref{sec:rels}.\\
+Score-band or match-predictor visuals show the same value in every row & A relationship was made on \code{dim\_score\_band} or \code{dim\_opponent}. Delete it.\\
+Eras sorted 2018--22, 2008--17, ... & Sort \code{era\_group} by \code{era\_order}; the same fix applies to Phase, Stage, Factor and the rest of the sort-by table.\\
+Era colours missing or wrong & The era text has a hyphen instead of an en dash. Fix the dim\_season step (Alt+0150).\\
+Season slicer shows 2,008 & Section~\ref{sec:hide}: thousands separator off, Summarize by None.\\
+A card shows 1K or 296K & \menu{Callout values > Values} $\rightarrow$ Display units \emph{None}.\\
+A card has two frames & \menu{Visual > Cards > Border}: Off.\\
+A matrix has a Total row or column & \menu{Visual > Row subtotals} and \menu{Column subtotals}: Off.\\
+A card, chart, slicer, button or navigator has an unwanted title & \menu{General > Title}: Off. The theme switches titles on everywhere.\\
+Two Season slicers on top of each other & One came from duplicating, one from ticking \emph{Visible} in Sync slicers. Delete one; check the group name on the other.\\
+Franchise slicer does nothing to \code{[Matches]} & Correct and intended: match-level links to \code{dim\_team} are inactive. \code{[Matches (balls)]} follows the franchise filter.\\
+A button does nothing when clicked & In Desktop, Ctrl+click it. A plain click only selects it.\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -1107,23 +1241,23 @@ Heatmap colours look washed out & Set the gradient's middle value to \emph{Custo
 \chapter{All Power Query code}
 \label{app:pq}
 
-Paste each into \menu{New Source > Blank Query > Advanced Editor}, then rename the query to the heading. The four
-helper queries come first (\code{DataFolder}, the two maps, \code{pq\_team\_innings}: all with load off), then the
-\nloaded{} loaded tables. \code{dim\_date} is DAX (Chapter~4), not Power Query.
+In the order you create them. Copy from the files in \code{powerbi/desktop/power\_query/}, not from here.
+\code{DataFolder} is made with \emph{Manage Parameters} and \code{\_Measures} with \emph{Enter Data}; their code is
+shown so you can compare. \code{dim\_date} is DAX (Chapter~4), not Power Query.
 
 {\small\input{desktop/pq}}
 
 \chapter{Every table and column}
 \label{app:columns}
 
-Types as Power BI names them. ``hidden'' means hide in report view; ``sort by'' gives the Sort-by column.
+Types as Power BI names them. ``hidden'' means \emph{Is hidden} on; ``sort by'' gives the Sort-by column.
 
 {\small\input{desktop/columns}}
 
 \chapter{Every measure in full}
 \label{app:measures}
 
-In creation order. The format is on the right of each name, and the grey line says what the measure does. The
+In creation order. The format code is on the right of each name, and the grey line says what the measure does. The
 comments in the \code{.dax} files say more, including the reference number each one was checked against.
 
 \input{desktop/measures}
@@ -1131,7 +1265,7 @@ comments in the \code{.dax} files say more, including the reference number each 
 \chapter{The theme file}
 \label{app:theme}
 
-\code{powerbi/ipl\_theme.json}. Import it with \menu{View > Themes > Browse for themes}.
+\code{powerbi/ipl\_theme.json}. Import it with \menu{Design > Themes > Import theme}.
 
 {\footnotesize\input{desktop/theme}}
 
@@ -1142,14 +1276,15 @@ comments in the \code{.dax} files say more, including the reference number each 
   \item Copy the sixteen files to \code{C:\textbackslash ipl\textbackslash export\textbackslash} (Chapter 2).
   \item Copy the whole \code{powerbi/desktop/} folder to the PC. Keep \code{IPL.pbip}, \code{IPL Model.SemanticModel}
         and \code{IPL Report.Report} side by side.
-  \item Current Desktop opens \code{.pbip} files directly (the project format is generally available since 2026).
-        Only on an old build that refuses: \menu{File > Options and settings > Options > Preview features}, tick
-        \emph{Power BI Project (.pbip) save option} and \emph{Store reports using enhanced metadata format (PBIR)},
-        then restart Desktop.
-  \item Double-click \code{IPL.pbip}. If the data lives elsewhere, use \menu{Transform data > Edit parameters >
-        DataFolder}.
-  \item \menu{Home > Refresh}. Then check the numbers in Chapter 5's checkpoint.
-  \item \menu{File > Save as > IPL.pbix}, then Publish.
+  \item Double-click \code{IPL.pbip} (or \menu{File > Open report > Browse this device} and pick it). Current Desktop
+        opens Power BI projects directly.
+  \item If Desktop says the file uses features it does not know, it is older than the project format: update Desktop.
+  \item If the data is not in \code{C:\textbackslash ipl\textbackslash export\textbackslash}: \menu{Home > Transform
+        data > Edit parameters}, \code{DataFolder}, with a backslash at the end.
+  \item Set the privacy option of Section~\ref{sec:settings}, step 5, then \menu{Home > Refresh}. Check the numbers in
+        Chapter~5's checkpoint.
+  \item \menu{File > Save as > Browse this device}, type \emph{Power BI files (*.pbix)}, name \code{IPL.pbix}. Then
+        Publish.
 \end{enumerate}
 
 Even on this route, read Chapters 3--5. In the viva you will be asked how the model was built, and ``I opened a

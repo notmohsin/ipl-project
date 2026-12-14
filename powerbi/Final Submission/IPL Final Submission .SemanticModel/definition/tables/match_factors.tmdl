@@ -1,0 +1,68 @@
+table match_factors
+	lineageTag: 90f907d1-39f1-47ef-9424-570d4ebf3f57
+
+	column Factor
+		dataType: string
+		lineageTag: 04dc0555-c62f-4940-adde-120aec2dc929
+		summarizeBy: none
+		sourceColumn: Factor
+		sortByColumn: 'Factor Order'
+
+	column 'Factor Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1c38fca1-fe70-4142-900d-6ea4d42ad91e
+		summarizeBy: none
+		sourceColumn: Factor Order
+
+	column 'Factor Group'
+		dataType: string
+		lineageTag: 3a2db6eb-9000-482f-be97-71731620f733
+		summarizeBy: none
+		sourceColumn: Factor Group
+
+		annotation SummarizationSetBy = Automatic
+
+	column Era
+		dataType: string
+		lineageTag: 77d9c764-7dc5-483e-a0be-354a0883459e
+		summarizeBy: none
+		sourceColumn: Era
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Win % With Edge'
+		dataType: double
+		lineageTag: 9f60e4d6-5cb1-49a5-8be2-415498a575e9
+		summarizeBy: sum
+		sourceColumn: Win % With Edge
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Matches
+		dataType: int64
+		formatString: 0
+		lineageTag: affb0639-77d8-4bd7-aa2a-3dca1ee6ead0
+		summarizeBy: sum
+		sourceColumn: Matches
+
+		annotation SummarizationSetBy = Automatic
+
+	partition match_factors = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+				    Sheet = Source{[Item="match_factors",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Factor", type text}, {"Factor Order", Int64.Type}, {"Factor Group", type text}, {"Era", type text}, {"Win % With Edge", type number}, {"Matches", Int64.Type}})
+				in
+				    #"Set types"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

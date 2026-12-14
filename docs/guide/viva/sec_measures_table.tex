@@ -1,0 +1,106 @@
+% GENERATED - do not edit
+{\footnotesize
+\begin{longtable}{@{}r>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule \textsf{\textbf{\#}} & \textsf{\textbf{Measure}} & \textsf{\textbf{Folder}} & \textsf{\textbf{Format}} & \textsf{\textbf{One-line meaning}} & \textsf{\textbf{Pages used}}\\ \midrule\endhead
+1 & \code{Total Runs} & Base & Whole number (\code{\#,0}) & Total runs (bat + extras) excluding super overs. & 1 The question, 6 Q4 Venues, Team detail, Season tooltip, 2 Q1 Scoring\\
+2 & \code{Batter Runs} & Base & Whole number (\code{\#,0}) & Runs off the bat excluding super overs. & 8 Q6 Players, Player profile, 3 Q1 Impact era\\
+3 & \code{Legal Balls} & Base & Whole number (\code{\#,0}) & Legal deliveries (no wides/no-balls) excluding super overs. & 1 The question, 6 Q4 Venues, Team detail, Season tooltip, 8 Q6 Players, 2 Q1 Scoring, Player profile\\
+4 & \code{Balls Faced} & Base & Whole number (\code{\#,0}) & Balls faced by batters (excludes wides) excluding super overs. & 8 Q6 Players, 3 Q1 Impact era, Player profile\\
+5 & \code{Fours} & Base & Whole number (\code{\#,0}) & Count of four-run boundaries excluding super overs. & \textcolor{coral}{not used on a page}\\
+6 & \code{Sixes} & Base & Whole number (\code{\#,0}) & Count of six-run boundaries excluding super overs. & 1 The question, Season tooltip\\
+7 & \code{Dot Balls} & Base & Whole number (\code{\#,0}) & Legal deliveries with zero total runs excluding super overs. & \textcolor{coral}{not used on a page}\\
+8 & \code{Matches} & Base & Whole number (\code{\#,0}) & Row count of dim\_match in filter context (ignores dim\_team). & 5 Q3 Toss, 6 Q4 Venues, 11 Data \& model\\
+9 & \code{Matches (balls)} & Base & Whole number (\code{\#,0}) & Distinct matches in fact\_deliveries (respects batting team). & 1 The question, Season tooltip\\
+10 & \code{Seasons} & Base & Whole number (\code{\#,0}) & Distinct seasons with deliveries in current filter context. & 1 The question\\
+11 & \code{Run Rate} & Batting & Decimal, 2 places (\code{0.00}) & Total runs per 6 legal balls. & 1 The question, 6 Q4 Venues, Team detail, Season tooltip, 2 Q1 Scoring\\
+12 & \code{Strike Rate} & Batting & Decimal, 1 place (\code{0.0}) & Batter runs per 100 balls faced. & 3 Q1 Impact era, 8 Q6 Players, Player profile\\
+13 & \code{Boundary \%} & Batting & Percentage, 1 place (\code{0.0\%}) & Share of legal balls that were fours or sixes. & \textcolor{coral}{not used on a page}\\
+14 & \code{Dot Ball \%} & Batting & Percentage, 1 place (\code{0.0\%}) & Share of legal balls that were dot balls. & \textcolor{coral}{not used on a page}\\
+15 & \code{Sixes per Match} & Batting & Decimal, 1 place (\code{0.0}) & Average sixes hit per match in fact\_deliveries. & Season tooltip\\
+16 & \code{Dismissals} & Batting & Whole number (\code{\#,0}) & Dismissals in non-super-overs via inactive player\_out\_id link. & 11 Data \& model, 8 Q6 Players, Player profile\\
+17 & \code{Batting Average} & Batting & Decimal, 1 place (\code{0.0}) & Batter runs per dismissal. & 8 Q6 Players, Player profile\\
+18 & \code{Lower Order Runs \%} & Batting & Percentage, 1 place (\code{0.0\%}) & Share of batter runs scored by batting position group 4. & \textcolor{coral}{not used on a page}\\
+19 & \code{Runs Conceded} & Bowling & Whole number (\code{\#,0}) & Bowler runs conceded via inactive bowler\_id link. & 8 Q6 Players, Player profile\\
+20 & \code{Balls Bowled} & Bowling & Whole number (\code{\#,0}) & Legal balls bowled via inactive bowler\_id link. & 8 Q6 Players, Player profile\\
+21 & \code{Bowler Wickets} & Bowling & Whole number (\code{\#,0}) & Bowler-credited wickets via inactive bowler\_id link. & 8 Q6 Players, Player profile\\
+22 & \code{Economy} & Bowling & Decimal, 2 places (\code{0.00}) & Runs conceded per 6 balls bowled. & 8 Q6 Players, Player profile\\
+23 & \code{Bowling Average} & Bowling & Decimal, 1 place (\code{0.0}) & Runs conceded per bowler wicket. & \textcolor{coral}{not used on a page}\\
+24 & \code{Bowling Strike Rate} & Bowling & Decimal, 1 place (\code{0.0}) & Balls bowled per bowler wicket. & 8 Q6 Players\\
+25 & \code{League Economy} & Bowling & Decimal, 2 places (\code{0.00}) & Economy across all players (REMOVEFILTERS on dim\_player). & 8 Q6 Players\\
+26 & \code{Run Rate Conceded} & Team & Decimal, 2 places (\code{0.00}) & Run rate conceded via inactive bowling\_team\_id link. & Team detail\\
+27 & \code{Wins} & Team & Whole number (\code{\#,0}) & Matches won via inactive dim\_match[winner\_id] link. & 7 Q5 Teams, Team detail\\
+28 & \code{Matches Played} & Team & Whole number (\code{\#,0}) & Matches in dim\_match where selected team is team1 or team2. & \textcolor{coral}{not used on a page}\\
+29 & \code{Decided Matches Played} & Team & Whole number (\code{\#,0}) & Non-no-result matches played by selected team. & 7 Q5 Teams, Team detail\\
+30 & \code{Win \%} & Team & Percentage, 1 place (\code{0.0\%}) & Wins divided by decided matches played. & 7 Q5 Teams, Team detail\\
+31 & \code{Titles} & Team & Whole number (\code{\#,0}) & Wins in matches where stage equals Final. & 7 Q5 Teams, Team detail\\
+32 & \code{Avg First Innings Total} & Match & Decimal, 1 place (\code{0.0}) & Mean 1st-innings runs across valid full-length matches. & 1 The question, 3 Q1 Impact era, 6 Q4 Venues, Season tooltip\\
+33 & \code{200+ Innings \%} & Match & Percentage, 1 place (\code{0.0\%}) & Share of valid 1st innings reaching 200 or more runs. & 3 Q1 Impact era, Season tooltip\\
+34 & \code{Field First \%} & Match & Percentage, 1 place (\code{0.0\%}) & Share of matches where toss winner chose to field. & \textcolor{coral}{not used on a page}\\
+35 & \code{Toss Winner Win \%} & Match & Percentage, 1 place (\code{0.0\%}) & Share of decided matches won by the toss winner. & 1 The question, 5 Q3 Toss\\
+36 & \code{Chasing Win \%} & Match & Percentage, 1 place (\code{0.0\%}) & Share of non-DLS decided matches won by chasing side. & 6 Q4 Venues\\
+37 & \code{Run Rate Prev Season} & Trend & Decimal, 2 places (\code{0.00}) & Run Rate in season\_year - 1 (REMOVEFILTERS dim\_season). & \textcolor{coral}{not used on a page}\\
+38 & \code{Run Rate Yo\allowbreak{}Y Change} & Trend & Signed decimal, 2 places (\code{+\allowbreak{}0.00;\allowbreak{}-0.00;\allowbreak{}0.00}) & Year-over-year change in Run Rate vs previous season. & \textcolor{coral}{not used on a page}\\
+39 & \code{Pre-2023 Trend Forecast} & Trend & Decimal, 1 place (\code{0.0}) & LINESTX linear trend fitted on 2008--2022 Avg 1st Innings Total. & 3 Q1 Impact era\\
+40 & \code{Pre-2023 Trend Forecast (fixed)} & Trend & Decimal, 1 place (\code{0.0}) & Hardcoded slope/intercept fallback for Pre-2023 Trend Forecast. & \textcolor{coral}{not used on a page}\\
+41 & \code{Above Trend} & Trend & Signed decimal, 1 place (\code{+\allowbreak{}0.0;\allowbreak{}-0.0;\allowbreak{}0.0}) & Avg First Innings Total minus Pre-2023 Trend Forecast. & 3 Q1 Impact era\\
+42 & \code{Era Colour} & Formatting & Text / unformatted & Hex gold (\#E8A800) for \textgreater{}=2023, steel blue (\#7FA6CC) earlier. & Team detail, Player profile\\
+43 & \code{Selected Player} & Formatting & Text / unformatted & Selected player name or 'All players'. & Player profile\\
+44 & \code{Selected Franchise} & Formatting & Text / unformatted & Selected franchise name or 'All franchises'. & Team detail\\
+45 & \code{No-Result Matches} & Data quality & Whole number (\code{\#,0}) & Matches where is\_no\_result is TRUE. & 11 Data \& model\\
+46 & \code{DLS Matches} & Data quality & Whole number (\code{\#,0}) & Matches decided via Duckworth-Lewis-Stern (is\_dls TRUE). & 11 Data \& model\\
+47 & \code{Tied Matches} & Data quality & Whole number (\code{\#,0}) & Matches ending in a tie (is\_tie TRUE). & 11 Data \& model\\
+48 & \code{Reduced-Overs Matches} & Data quality & Whole number (\code{\#,0}) & Matches with reduced scheduled overs (is\_reduced TRUE). & 11 Data \& model\\
+49 & \code{Super Over Matches} & Data quality & Whole number (\code{\#,0}) & Matches containing at least one super over. & 11 Data \& model\\
+50 & \code{Fifties} & Scorecards & Whole number (\code{\#,0}) & Scores of 50--99 in fact\_batting\_innings (excl. super overs). & \textcolor{coral}{not used on a page}\\
+51 & \code{Hundreds} & Scorecards & Whole number (\code{\#,0}) & Scores of 100+ in fact\_batting\_innings (excl. super overs). & \textcolor{coral}{not used on a page}\\
+52 & \code{Highest Score} & Scorecards & Whole number (\code{\#,0}) & Max individual score in fact\_batting\_innings (excl. super overs). & \textcolor{coral}{not used on a page}\\
+53 & \code{Innings Batted} & Scorecards & Whole number (\code{\#,0}) & Rows in fact\_batting\_innings excluding super overs. & \textcolor{coral}{not used on a page}\\
+54 & \code{Best Figures} & Scorecards & Text / unformatted & Best bowling figures (most wickets, fewest runs) excl. super overs. & \textcolor{coral}{not used on a page}\\
+55 & \code{Five-Wicket Hauls} & Scorecards & Whole number (\code{\#,0}) & Bowling spells with \textgreater{}=5 wickets excl. super overs. & \textcolor{coral}{not used on a page}\\
+56 & \code{Highest Team Total} & Scorecards & Whole number (\code{\#,0}) & Max team innings runs in fact\_team\_innings (excl. super overs). & \textcolor{coral}{not used on a page}\\
+57 & \code{Impact Subs} & Impact Player & Whole number (\code{\#,0}) & Duplicate of Impact Sub Appearances (impact\_sub\_in TRUE). & \textcolor{coral}{not used on a page}\\
+58 & \code{Impact Sub Appearances} & Impact Player & Whole number (\code{\#,0}) & Count of fact\_appearances rows with impact\_sub\_in TRUE. & 3 Q1 Impact era\\
+59 & \code{Appearances} & Impact Player & Whole number (\code{\#,0}) & Total player-match appearances in fact\_appearances. & \textcolor{coral}{not used on a page}\\
+60 & \code{Catches} & Fielding & Whole number (\code{\#,0}) & Caught and caught-and-bowled dismissals in fact\_fielding. & \textcolor{coral}{not used on a page}\\
+61 & \code{DRS Reviews} & DRS & Whole number (\code{\#,0}) & Total DRS reviews in fact\_reviews. & \textcolor{coral}{not used on a page}\\
+62 & \code{DRS Overturned \%} & DRS & Percentage, 1 place (\code{0.0\%}) & Share of DRS reviews where is\_upheld is TRUE. & \textcolor{coral}{not used on a page}\\
+63 & \code{First Innings in Band} & Depth & Whole number (\code{\#,0}) & Valid 1st innings falling inside selected dim\_score\_band range. & 2 Q1 Scoring\\
+64 & \code{First Innings in Band \%} & Depth & Percentage, 1 place (\code{0.0\%}) & Share of valid 1st innings in selected score band. & 2 Q1 Scoring\\
+65 & \code{Chase Win \% by Band} & Depth & Percentage, 1 place (\code{0.0\%}) & Chasing win \% within selected 1st-innings score band. & 5 Q3 Toss\\
+66 & \code{First Innings Runs per Match} & Depth & Decimal, 1 place (\code{0.0}) & Phase-sliceable 1st-innings runs per valid match (for waterfall). & 2 Q1 Scoring\\
+67 & \code{Runs from Sixes} & Depth & Whole number (\code{\#,0}) & 6 times count of sixes. & \textcolor{coral}{not used on a page}\\
+68 & \code{Runs from Fours} & Depth & Whole number (\code{\#,0}) & 4 times count of fours. & \textcolor{coral}{not used on a page}\\
+69 & \code{Runs from Extras} & Depth & Whole number (\code{\#,0}) & Sum of runs\_extras excluding super overs. & \textcolor{coral}{not used on a page}\\
+70 & \code{Runs Run} & Depth & Whole number (\code{\#,0}) & Total runs minus runs from sixes, fours, and extras. & \textcolor{coral}{not used on a page}\\
+71 & \code{Six Run Share} & Depth & Percentage, 1 place (\code{0.0\%}) & Runs from sixes divided by Total Runs. & \textcolor{coral}{not used on a page}\\
+72 & \code{Runs per Over} & Depth & Decimal, 1 place (\code{0.0}) & Alias of Run Rate formatted to 1 decimal place. & 2 Q1 Scoring\\
+73 & \code{League Strike Rate} & Depth & Decimal, 1 place (\code{0.0}) & Strike Rate across all players (REMOVEFILTERS dim\_player). & 8 Q6 Players\\
+74 & \code{League Batting Average} & Depth & Decimal, 1 place (\code{0.0}) & Batting Average across all players (REMOVEFILTERS dim\_player). & \textcolor{coral}{not used on a page}\\
+75 & \code{League Avg First Innings} & Depth & Decimal, 1 place (\code{0.0}) & Avg First Innings Total across all venues (REMOVEFILTERS dim\_venue). & 6 Q4 Venues\\
+76 & \code{H2H Matches} & Depth & Whole number (\code{\#,0}) & Decided matches between selected franchise and dim\_opponent. & \textcolor{coral}{not used on a page}\\
+77 & \code{H2H Win \%} & Depth & Percentage, 1 place (\code{0.0\%}) & Win \% vs dim\_opponent (blank if fewer than 8 matches). & \textcolor{coral}{not used on a page}\\
+78 & \code{Title Odds} & Forecast & Percentage, 1 place (\code{0.0\%}) & Sum of pred\_2027[Title \%] for selected franchise(s). & 10 Q7 Forecast 2027\\
+79 & \code{Final Odds} & Forecast & Percentage, 1 place (\code{0.0\%}) & Sum of pred\_2027[Final \%]. & \textcolor{coral}{not used on a page}\\
+80 & \code{Playoff Odds} & Forecast & Percentage, 1 place (\code{0.0\%}) & Sum of pred\_2027[Playoffs \%]. & 10 Q7 Forecast 2027\\
+81 & \code{Expected Wins 2027} & Forecast & Decimal, 1 place (\code{0.0}) & Sum of pred\_2027[Expected Wins]. & \textcolor{coral}{not used on a page}\\
+82 & \code{Rating 2027} & Forecast & Whole number (\code{0}) & Average 2027 starting Elo rating from pred\_2027. & 10 Q7 Forecast 2027\\
+83 & \code{Predicted Champion} & Forecast & Text / unformatted & Franchise ranked \#1 in pred\_2027 (RCB). & 10 Q7 Forecast 2027\\
+84 & \code{Champion Title Odds} & Forecast & Percentage, 1 place (\code{0.0\%}) & Title Odds of \#1 ranked franchise (16.5\%). & 10 Q7 Forecast 2027\\
+85 & \code{Forecast Colour} & Forecast & Text / unformatted & Hex gold (\#E8A800) for rank 1, steel blue (\#7FA6CC) otherwise. & 10 Q7 Forecast 2027\\
+86 & \code{Stage Probability} & Forecast & Percentage, 1 place (\code{0.0\%}) & Selected franchise's path probability, or \#1's when none selected. & 10 Q7 Forecast 2027\\
+87 & \code{Path Title} & Forecast & Text / unformatted & Dynamic funnel title for selected franchise or predicted champion. & 10 Q7 Forecast 2027\\
+88 & \code{Team A Win Probability} & Forecast & Percentage, 1 place (\code{0.0\%}) & Elo win probability of pred\_2027 team A vs dim\_opponent team B. & 10 Q7 Forecast 2027\\
+89 & \code{Matchup Label} & Forecast & Text / unformatted & Dynamic gauge title showing Team A short v Team B short. & 10 Q7 Forecast 2027\\
+90 & \code{Elo Rating} & Forecast & Whole number (\code{0}) & Average season-end Elo rating from elo\_season. & 9 Q7 Rankings\\
+91 & \code{Picks Winner \%} & Forecast & Percentage, 1 place (\code{0.0\%}) & Average Picks Winner \% from model\_scorecard. & 9 Q7 Rankings\\
+92 & \code{Picks Winner CI Low} & Forecast & Percentage, 1 place (\code{0.0\%}) & Average lower 95\% Wilson CI from model\_scorecard. & \textcolor{coral}{not used on a page}\\
+93 & \code{Picks Winner CI High} & Forecast & Percentage, 1 place (\code{0.0\%}) & Average upper 95\% Wilson CI from model\_scorecard. & \textcolor{coral}{not used on a page}\\
+94 & \code{Scorecard Matches} & Forecast & Whole number (\code{\#,0}) & Sum of Matches in model\_scorecard. & \textcolor{coral}{not used on a page}\\
+95 & \code{Factor Win \%} & Winning & Percentage, 1 place (\code{0.0\%}) & Average Win \% With Edge from match\_factors. & 1 The question, 4 Q2 What wins\\
+96 & \code{Run Rate Gap} & Winning & Signed decimal, 2 places (\code{+\allowbreak{}0.00;\allowbreak{}-0.00;\allowbreak{}0.00}) & Average Run Rate Gap (For minus Against) from team\_season. & 7 Q5 Teams\\
+97 & \code{Season Win \%} & Winning & Percentage, 1 place (\code{0.0\%}) & Average Season Win \% from team\_season. & 7 Q5 Teams\\
+98 & \code{Gap Win Correlation} & Winning & Decimal, 2 places (\code{0.00}) & Pearson r between Run Rate Gap and Season Win \% in team\_season. & 7 Q5 Teams\\
+99 & \code{Champions With Top Gap} & Winning & Text / unformatted & Count of champions ranked 1st or 2nd in Run Rate Gap (16 of 19). & 1 The question, 7 Q5 Teams\\
+100 & \code{Champion Colour} & Winning & Text / unformatted & Hex gold (\#E8A800) if team\_season[Champion] is TRUE, else \#7FA6CC. & 7 Q5 Teams\\
+\bottomrule\end{longtable}
+}

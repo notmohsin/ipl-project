@@ -1,0 +1,215 @@
+% =============================================================================
+%  IPL Power BI project: viva preparation guide (4W1H)
+%  Build:  make viva-guide   (runs make_viva_guide.py, then pdflatex via latexmk)
+%  Generated parts: viva/*.tex; hand-written parts: viva_src/*.tex (never edit those by hand)
+% =============================================================================
+\documentclass[11pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------- fonts & page
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tgpagella}              % body: TeX Gyre Pagella
+\usepackage{lato}                   % headings and charts: Lato
+\renewcommand{\familydefault}{\rmdefault}
+\renewcommand{\ttdefault}{lmtt}       % code: Latin Modern Mono
+\usepackage{textcomp}
+\usepackage[a4paper,margin=2.3cm,top=2.6cm,bottom=2.6cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,colortbl,array,multirow}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{amsmath,amssymb}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{colormaps}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+
+% ---------------------------------------------------------------- colours (the report's theme)
+\definecolor{navy}{HTML}{0B2545}
+\definecolor{slate}{HTML}{4A5D78}
+\definecolor{blue}{HTML}{2B5C8F}
+\definecolor{sky}{HTML}{4C9BE8}
+\definecolor{mist}{HTML}{A7BBD1}
+\definecolor{steel}{HTML}{7FA6CC}
+\definecolor{cskyellow}{HTML}{F9CD05}
+\definecolor{gold}{HTML}{E8A800}
+\definecolor{coral}{HTML}{D1495B}
+\definecolor{bgblue}{HTML}{E3EFFA}
+\definecolor{paleblue}{HTML}{F2F7FC}
+\definecolor{cream}{HTML}{FFFBEA}
+
+% ---------------------------------------------------------------- headings
+\titleformat{\chapter}[display]
+  {\sffamily\color{navy}}
+  {\colorbox{cskyellow}{\parbox[c][1.1cm][c]{1.1cm}{\centering\Huge\bfseries\color{navy}\thechapter}}}
+  {12pt}{\Huge\bfseries}[\vspace{4pt}{\color{cskyellow}\titlerule[2.5pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{22pt}
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{blue}}{\thesubsection}{0.8em}{}
+\titleformat{\paragraph}[runin]{\sffamily\bfseries\color{navy}}{}{}{}[.]
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{slate}IPL 2008--2026 \textperiodcentered{} Power BI Desktop build guide}
+\fancyhead[R]{\sffamily\small\color{slate}\leftmark}
+\fancyfoot[C]{\sffamily\small\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{mist}\hrule width\headwidth height\headrulewidth}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\small\color{slate}\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.4em}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.22}
+
+% ---------------------------------------------------------------- boxes
+\newtcolorbox{keyidea}[1][Key idea]{enhanced,breakable,colback=cream,colframe=gold,
+  boxrule=0pt,leftrule=4pt,arc=2pt,fonttitle=\sffamily\bfseries\color{navy},coltitle=navy,
+  title={#1},attach title to upper={\ \ },left=8pt,right=8pt,top=5pt,bottom=5pt}
+\newtcolorbox{sayit}[1][Say it in the viva]{enhanced,breakable,colback=paleblue,colframe=navy,
+  boxrule=0.6pt,arc=3pt,fonttitle=\sffamily\bfseries,coltitle=white,colbacktitle=navy,
+  title={#1},left=8pt,right=8pt,top=5pt,bottom=5pt}
+\newtcolorbox{caution}[1][Careful]{enhanced,breakable,colback=coral!6,colframe=coral,
+  boxrule=0pt,leftrule=4pt,arc=2pt,fonttitle=\sffamily\bfseries\color{coral},coltitle=coral,
+  title={#1},attach title to upper={\ \ },left=8pt,right=8pt,top=5pt,bottom=5pt}
+\newtcolorbox{define}[1]{enhanced,breakable,colback=white,colframe=mist,boxrule=0.6pt,arc=2pt,
+  fonttitle=\sffamily\bfseries\color{navy},coltitle=navy,colbacktitle=bgblue,title={#1},
+  left=8pt,right=8pt,top=4pt,bottom=4pt}
+
+% ---------------------------------------------------------------- DAX listings
+\lstdefinelanguage{DAX}{
+  morekeywords=[1]{VAR,RETURN,MEASURE,DEFINE,EVALUATE,IN,TRUE,FALSE,NOT,AND,OR},
+  morekeywords=[2]{CALCULATE,CALCULATETABLE,FILTER,ALL,REMOVEFILTERS,USERELATIONSHIP,TREATAS,SUM,SUMX,
+    AVERAGE,AVERAGEX,COUNTROWS,DISTINCTCOUNT,DIVIDE,ADDCOLUMNS,SELECTEDVALUE,HASONEVALUE,VALUES,
+    LINESTX,MAXX,MIN,MAX,IF,ISBLANK,POWER,ROUND,ROW,SUMMARIZECOLUMNS},
+  sensitive=true, morecomment=[l]{//}, morestring=[b]"}
+\lstset{language=DAX,basicstyle=\ttfamily\small\color{navy},keywordstyle=[1]\bfseries\color{blue},
+  keywordstyle=[2]\bfseries\color{coral!85!black},commentstyle=\itshape\color{slate},stringstyle=\color{gold!70!black},
+  backgroundcolor=\color{paleblue},frame=leftline,framerule=3pt,rulecolor=\color{cskyellow},
+  xleftmargin=10pt,framexleftmargin=6pt,aboveskip=6pt,belowskip=6pt,columns=fullflexible,keepspaces=true,
+  breaklines=true,showstringspaces=false,literate={–}{{--}}1}
+
+% ---------------------------------------------------------------- charts
+\pgfplotsset{
+  every axis/.append style={font=\sffamily\footnotesize, axis line style={mist}, tick style={mist},
+    major grid style={draw=bgblue}, label style={color=slate}, tick label style={color=slate},
+    legend style={draw=none,fill=none,font=\sffamily\scriptsize,text=slate}, title style={color=navy,font=\sffamily\small\bfseries}},
+  colormap={iplheat}{rgb255(0)=(255,251,234) rgb255(1)=(247,203,69) rgb255(2)=(63,124,192)},
+}
+\newcommand{\fig}[1]{\par\smallskip{\sffamily\footnotesize\color{slate}#1}\par}
+
+\newcommand{\num}[1]{\textbf{#1}}
+\newcommand{\pbi}[1]{\textsf{\color{blue}#1}}
+\newcommand{\code}[1]{\texttt{\color{navy}#1}}
+
+% ---------------------------------------------------------------- extra listings + build-guide macros
+\lstdefinelanguage{PQ}{
+  morekeywords=[1]{let,in,each,if,then,else,and,or,not,null,true,false,type,meta},
+  morekeywords=[2]{Excel.Workbook,File.Contents,Table.PromoteHeaders,Table.TransformColumnTypes,Table.NestedJoin,
+    Table.ExpandTableColumn,Table.RenameColumns,Table.RemoveColumns,Table.ReplaceValue,Table.AddColumn,Table.Group,
+    Table.Sort,Table.AddIndexColumn,Table.FromList,List.Min,List.Sum,Date.Year,Number.From,Text.From,
+    Number.IntegerDivide,Number.Mod,Splitter.SplitByNothing,JoinKind.LeftOuter,Replacer.ReplaceValue,Order.Ascending},
+  sensitive=true, morecomment=[l]{//}, morestring=[b]"}
+\lstdefinelanguage{json}{morestring=[b]", sensitive=true}
+\lstset{literate={–}{{--}}1 {—}{{---}}1 {·}{{\textperiodcentered}}1}
+
+\newcommand{\measurehead}[3]{\par\medskip\noindent{\sffamily\color{navy}\colorbox{bgblue}{\makebox[2.1em]{\bfseries #1}}\
+  \textbf{#2}}\hfill{\sffamily\scriptsize\color{slate}#3}\par\nopagebreak}
+\newenvironment{visualsteps}{\par\medskip}{\par}
+\newcommand{\vstep}[3]{\par\medskip\noindent\begin{minipage}{\linewidth}{\sffamily
+  \colorbox{cskyellow}{\makebox[1.6em]{\bfseries\color{navy}#1}}\ \textbf{\color{navy}#2}\hfill
+  {\footnotesize\color{slate}x, y, w, h = #3}}\end{minipage}\par\nopagebreak}
+\newcommand{\vrow}[2]{\par\nopagebreak\noindent\hangindent=8.2em\hangafter=1
+  \makebox[8em][l]{\sffamily\footnotesize\bfseries\color{slate}#1}{\small #2}\par}
+\newcommand{\step}[1]{\par\smallskip\noindent{\sffamily\bfseries\color{blue}#1}\par\nopagebreak}
+\newcommand{\menu}[1]{\textsf{\color{blue}#1}}
+\newcommand{\checkpoint}[1]{\begin{tcolorbox}[enhanced,breakable,colback=white,colframe=blue,boxrule=0.6pt,arc=2pt,
+  fonttitle=\sffamily\bfseries,coltitle=white,colbacktitle=blue,title={Checkpoint},left=8pt,right=8pt,top=4pt,bottom=4pt]#1\end{tcolorbox}}
+\usepackage{longtable}
+\usepackage{newunicodechar}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{·}{\textperiodcentered}
+
+\input{viva/numbers}
+\IfFileExists{viva_src/numbers_xa.tex}{\input{viva_src/numbers_xa}}{}
+\IfFileExists{viva_src/numbers_xb.tex}{\input{viva_src/numbers_xb}}{}
+\IfFileExists{viva_src/numbers_xc.tex}{\input{viva_src/numbers_xc}}{}
+\IfFileExists{viva_src/numbers_xd.tex}{\input{viva_src/numbers_xd}}{}
+\IfFileExists{viva_src/numbers_xe.tex}{\input{viva_src/numbers_xe}}{}
+\IfFileExists{viva_src/numbers_xf.tex}{\input{viva_src/numbers_xf}}{}
+\let\oldus\_
+\renewcommand{\_}{\oldus\allowbreak}
+\setlength{\emergencystretch}{3em}
+
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navy] (current page.north west) rectangle ([yshift=-11cm]current page.north east);
+  \fill[cskyellow] ([yshift=-11cm]current page.north west) rectangle ([yshift=-11.45cm]current page.north east);
+  \fill[bgblue] ([yshift=-11.45cm]current page.north west) rectangle (current page.south east);
+  \node[anchor=north west,text width=16.5cm,font=\sffamily] at ([xshift=2.3cm,yshift=-2.4cm]current page.north west) {
+    {\color{cskyellow}\fontsize{12.5}{16}\selectfont\bfseries BUAN 301 \textperiodcentered{} IPL 2008--2026 \textperiodcentered{} VIVA GUIDE}\\[0.7cm]
+    {\color{white}\fontsize{36}{42}\selectfont\bfseries\spaceskip=0.28em plus 0.1em Answer anything,\\ show it live}\\[0.5cm]
+    {\color{mist}\fontsize{16}{20}\selectfont What makes a winning IPL team?\\ Every detail in 4W1H: What, Why, Where, When, How}
+  };
+  \node[anchor=north west,text width=15.5cm,font=\sffamily\color{navy}] at ([xshift=2.3cm,yshift=-12.6cm]current page.north west) {
+    {\Large\bfseries The report being examined}\\[8pt]
+    \begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+      {\color{slate}Model} & \nTables{} tables \textperiodcentered{} \nRels{} relationships (\nActiveRels{} active, \nInactiveRels{} inactive)\\
+      {\color{slate}DAX} & \nMeasures{} measures in \nFolders{} display folders\\
+      {\color{slate}Report} & \nVisiblePages{} visible pages + \nHiddenPages{} hidden \textperiodcentered{} \nVisualsTotal{} visuals\\
+      {\color{slate}Source of truth} & the lab build, \code{powerbi/Final Submission}
+    \end{tabular}
+  };
+  \node[anchor=south west,text width=16cm,font=\sffamily\small\color{slate}] at ([xshift=2.3cm,yshift=1.6cm]current page.south west)
+    {Generated from the saved lab \code{.pbip}: every count, table, measure, visual and relationship comes from those files.
+    Re-save the report in Desktop, run \code{make viva-guide}, and the guide updates.};
+\end{tikzpicture}
+\end{titlepage}
+
+\tableofcontents
+
+\input{viva_src/howto}
+
+% ======================================================================== PART A
+\part{The learning core}
+\input{viva_src/a1_story}
+\input{viva_src/a2_numbers}
+\input{viva_src/a3_questions}
+\input{viva_src/a4_weakspots}
+\input{viva_src/a5_demo}
+\input{viva_src/a6_cheatsheet}
+
+% ======================================================================== PART B
+\part{The reference, in 4W1H}
+\input{viva_src/b1_context}
+\input{viva_src/b2_pipeline}
+\input{viva_src/b3_model}
+\input{viva_src/b4_measures}
+\input{viva_src/b5_visuals}
+\input{viva_src/b6_stats}
+\input{viva_src/b7_platform}
+
+% ======================================================================== PART C
+\part{Practice}
+\input{viva_src/c_practice}
+
+% ======================================================================== APPENDICES
+\appendix
+\part{Appendices (generated)}
+\input{viva_src/appendices}
+
+\end{document}

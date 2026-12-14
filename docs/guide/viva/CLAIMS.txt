@@ -1,0 +1,22 @@
+# GENERATED - do not edit
+# Verification of unverified claims and known issues 11 & 12
+# Format: id | status | computed_value | claim
+
+Claim 1 | HELD | PP wickets=913, middle wickets=939, death RR=1111 | match_factors non-tied counts: 913 PP wickets, 939 middle wickets, 1,111 death RR
+  detail: Tied match values are excluded per match_factors valid=(a != b) filter.
+Claim 2 | HELD | For=0.462, Against=-0.408 | Mean within-season correlation with Win %: +0.462 (RR For) / -0.408 (RR Against)
+  detail: Computed across all 19 seasons in team_season.
+Claim 3 | HELD | Jaipur 44/67 (65.7%) vs League 656/1211 (54.2%), binom p=0.0658 | Jaipur 65.7% chase win rate is not significantly above 54.2% league rate (p ≈ 0.066)
+  detail: Denominator: non-NR, non-DLS matches. Exact binomial p=0.0658; Yates chi2 p=0.0691; Fisher p=0.0584; unadjusted chi2 p=0.0519.
+Claim 4 | HELD | Mullanpur all=17, 2023+=17; filters={'pivotTable (159c5963c0f229872d56)': ['[Matches] >= 20L'], 'clusteredBarChart (5d1b392c307d26a91d10)': ['dim_season[season_year] >= 2023L', '[Matches] >= 12L'], 'scatterChart (f076b0da33ad215a20cd)': ['[Matches] >= 20L']} | Page 6 bar chart uses Matches>=12 (2023+), scatter/heatmap use Matches>=20; clicking Mullanpur blanks them
+  detail: Mullanpur has 17 matches (>=12 so shown in bar, <20 so excluded/blanked in scatter & pivot heatmap).
+Claim 5 | HELD | Toss all-decided=51.4% (1234), full-length=51.3% (1201); Chase non-DLS=54.2% (1211), full-length=54.3% (1201) | Different denominators for toss (51.4% vs 51.3%) and chase (54.2% vs 54.3%) win %
+  detail: _Measures[Toss Winner Win %] uses all decided; [Chasing Win %] excludes DLS; match_factors excludes DLS and reduced-overs.
+Claim 6 | HELD | 85 rows | 85 super-over rows in fact_batting_innings
+  detail: Filtered out by [Innings Batted], [Fifties], [Hundreds], [Highest Score] via is_super_over = FALSE().
+Claim 7 | HELD | 77 columns with summarizeBy: sum (dim_* sum=0); non-dim order cols set to none=['match_factors.Factor Order', 'model_scorecard.Predictor Order', 'pred_2027_path.Stage Order'] | summarizeBy: sum left on non-dimension numeric columns (while 3 order columns are none)
+  detail: First 10 sum cols: ['elo_season.season_year', 'elo_season.Elo', 'elo_season.Elo Rank', 'fact_batting_innings.innings_no', 'fact_batting_innings.batting_position', 'fact_batting_innings.runs', 'fact_batting_innings.balls_faced', 'fact_batting_innings.fours', 'fact_batting_innings.sixes', 'fact_batting_innings.dots_faced']
+Issue 11 | HELD | team_season rels=[{'name': 'rel45', 'isActive': True, 'fromColumn': 'team_season.season_year', 'toColumn': 'dim_season.season_year'}]; Page 7 visuals={'card (0f8bf8ce4e17245b01b3)': '_Measures.Gap Win Correlation', 'pivotTable (174d55977e37a7955e86)': 'dim_season.season_year, dim_team.Franchise, _Measures.Win %', 'treemap (2a782f2568ca35d71b6e)': 'dim_team.Franchise, _Measures.Titles', 'scatterChart (dab451cf2fb38fc2200c)': 'team_season.Team Season, _Measures.Run Rate Gap, _Measures.Season Win %', 'card (e38433b5b6b1c5c5f210)': '_Measures.Champions With Top Gap'} | Page 7: team_season relates only to dim_season (not dim_team), so clicking a franchise does not filter scatter or r=0.76 card
+  detail: Treemap and pivotTable use dim_team[Franchise], while scatterChart and Gap Win Correlation card use team_season.
+Issue 12 | HELD | Factor Win % = `AVERAGE ( match_factors[Win % With Edge] )`; match_factors rels=0; card filters=['match_factors[Factor] IN ["\'Higher boundary %\'"]', 'match_factors[Era] IN ["\'All seasons\'"]'] | Page 1: Factor Win % uses disconnected match_factors and stays at 84.8% when Season slicer moves
+  detail: match_factors has no relationship to dim_season, so dim_season[season_year] slicer cannot propagate to Factor Win %.

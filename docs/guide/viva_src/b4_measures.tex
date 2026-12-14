@@ -1,0 +1,403 @@
+\chapter{Measures}
+\label{sec:b4}
+
+All \nMeasures{} measures live in the dedicated \code{\_Measures} container table, organised into \nFolders{} display folders. Zero calculated columns exist on loaded tables; every business metric is computed dynamically at query time from the \nLoadedTables{} Power Query tables and the single DAX date table (\code{dim\_date}).
+
+\section{DAX theory, tied to this model}
+
+\subsection*{Calculated column vs.\ measure vs.\ Power Query column}
+\begin{itemize}
+  \item \textbf{Power Query column (refresh time, M):} computed once when data refreshes and stored compressed in memory. Used for structural attributes and cleaning, such as \code{dim\_team[Franchise]}, \code{dim\_venue[Venue]}, \code{dim\_season[era\_group]}, and \code{dim\_phase[Phase]}.
+  \item \textbf{Calculated column (refresh time, DAX):} evaluated row by row in \emph{row context} during model refresh and stored in RAM. This model adds \textbf{none} on loaded tables; the only DAX-computed partition is the \rowsDimDate{}-row calculated table \code{dim\_date} (\xdDimDateCols{} columns created with \code{ADDCOLUMNS(CALENDAR(...))}).
+  \item \textbf{Measure (query time, DAX):} never stored per row; evaluated on the fly inside the active \emph{filter context} of a visual, slicer, or DAX query. Every ratio (\code{[Run Rate]}, \code{[Win \%]}, \code{[Strike Rate]}) must be a measure so totals re-aggregate numerators and denominators correctly across any slice.
+\end{itemize}
+
+\begin{sayit}
+I put structural attributes like franchise groupings and eras in Power Query so they compress cleanly and can be used on axes and slicers, and I put every metric in a DAX measure so ratios re-calculate at whatever grain the professor slices to.
+\end{sayit}
+
+\subsection*{Row context vs.\ filter context, and \code{CALCULATE} context transition}
+\begin{itemize}
+  \item \textbf{Filter context} is the set of active filters from slicers, visual axes, page/visual filters, and cross-filtering before a measure runs. For example, \code{[Matches]} (\code{COUNTROWS(dim\_match)}) simply counts the rows of \code{dim\_match} visible in the current filter context.
+  \item \textbf{Row context} exists inside an iterator (\code{FILTER}, \code{AVERAGEX}, \code{SUMX}, \code{ADDCOLUMNS}) when DAX steps through a table row by row. Row context does \emph{not} propagate across relationships on its own.
+  \item \textbf{Context transition:} wrapping an expression in \code{CALCULATE} converts the current row context into an equivalent filter context and applies it alongside existing filters. In \code{[Avg First Innings Total]}, \code{AVERAGEX} iterates one row at a time over valid rows of \code{dim\_match}, and the inner \code{CALCULATE(SUM(fact\_deliveries[runs\_total]), fact\_deliveries[innings\_no] = 1)} turns each match row into a filter on \code{fact\_deliveries} via \code{dim\_match[match\_id]}. Without \code{CALCULATE}, every match row would return the grand total of all first innings!
+\end{itemize}
+
+\subsection*{\code{DIVIDE} vs.\ \code{/}}
+Every ratio measure in \code{\_Measures.tmdl} uses \code{DIVIDE(numerator, denominator)} instead of \code{/}. If a filter leaves zero legal balls, zero dismissals, or zero decided matches, \code{DIVIDE} safely returns \code{BLANK()} (hiding empty marks instead of throwing \code{\#DIV/0!} errors in visuals). In \code{[Chase Win \% by Band]}, the numerator adds \code{+ 0} so a score band with matches but zero successful chases displays \code{0.0\%} rather than disappearing as \code{BLANK()}.
+
+\subsection*{Iterators (\code{AVERAGEX}, \code{SUMX}, \code{MAXX})}
+Simple aggregators (\code{SUM}, \code{AVERAGE}) take a single column. Iterators step row by row over a table expression and evaluate a formula per row:
+\begin{itemize}
+  \item \code{AVERAGEX} in \code{[Avg First Innings Total]} computes a match-level first-innings total for each valid match, then averages across matches (giving equal weight per match rather than per ball).
+  \item \code{SUMX} in \code{[First Innings Runs per Match]} sums first-innings runs across valid matches, and in \code{[Gap Win Correlation]} computes the covariance and squared deviations across the \rowsTeamSeason{} rows of \code{team\_season}.
+  \item \code{MAXX} in \code{[Pre-2023 Trend Forecast]} extracts \code{[Slope1]} and \code{[Intercept]} from the single-row table returned by \code{LINESTX}, and in \code{[Best Figures]} extracts the string \code{figures} from the single-row \code{TOPN(1, ...)} result.
+\end{itemize}
+
+\subsection*{\code{REMOVEFILTERS} and \code{ALL}}
+\begin{itemize}
+  \item \code{[League Economy]} wraps \code{[Economy]} in \code{CALCULATE([Economy], REMOVEFILTERS(dim\_player))} so Page~8's death-overs scatter reference line keeps the season and phase filters while ignoring individual players.
+  \item \code{[League Avg First Innings]} uses \code{REMOVEFILTERS(dim\_venue)} on Page~6's venue scatter; \code{[First Innings in Band \%]} uses \code{REMOVEFILTERS(dim\_score\_band)} for the denominator; \code{[First Innings Runs per Match]} uses \code{REMOVEFILTERS(dim\_phase)} inside its match count \code{n} so every waterfall phase bar divides by the full match count.
+  \item \code{[Pre-2023 Trend Forecast]} uses \code{ALL(dim\_season)} inside \code{FILTER(ALL(dim\_season), dim\_season[season\_year] <= 2022)} so the regression always fits on pre-2023 seasons even when the visual axis is on 2023--2026.
+\end{itemize}
+
+\subsection*{\code{USERELATIONSHIP}}
+Because Power BI allows only one active relationship path between two tables, secondary roles are stored as inactive relationships (\nInactiveRels{} in total) and switched on inside \code{CALCULATE} with \code{USERELATIONSHIP}. Only \nUsedInactiveRels{} inactive relationships are activated by measures in this build:
+\begin{enumerate}
+  \item \code{fact\_deliveries[bowler\_id] -> dim\_player[player\_id]} (\code{[Runs Conceded]}, \code{[Balls Bowled]}, \code{[Bowler Wickets]});
+  \item \code{fact\_deliveries[player\_out\_id] -> dim\_player[player\_id]} (\code{[Dismissals]});
+  \item \code{fact\_deliveries[bowling\_team\_id] -> dim\_team[team\_id]} (\code{[Run Rate Conceded]});
+  \item \code{dim\_match[winner\_id] -> dim\_team[team\_id]} (\code{[Wins]}).
+\end{enumerate}
+
+\subsection*{\code{TREATAS}}
+Four tables are disconnected (\nDisconnectedTables{}: \code{dim\_score\_band}, \code{dim\_opponent}, \code{match\_factors}, \code{model\_scorecard}). \code{TREATAS} projects values from a disconnected slicer or axis onto a real dimension column via virtual lineage. In \code{[H2H Matches]} and \code{[H2H Win \%]}, \code{CALCULATETABLE(VALUES(dim\_team[team\_id]), REMOVEFILTERS(dim\_team), TREATAS(VALUES(dim\_opponent[Opponent]), dim\_team[Franchise]))} maps the chosen opponent franchise name from \code{dim\_opponent} onto \code{dim\_team[Franchise]} to look up its \code{team\_id} values without altering the Team~A filter on \code{dim\_team}.
+
+\subsection*{\code{LINESTX}}
+Introduced to DAX for inline ordinary-least-squares regression, \code{LINESTX(table, y\_expr, x\_expr)} fits $y = \text{Slope1} \cdot x + \text{Intercept}$ over \code{table} and returns a one-row statistics table. In \code{[Pre-2023 Trend Forecast]}, it fits \code{[Avg First Innings Total]} against \code{dim\_season[season\_year]} over 2008--2022 and projects the line through 2026.
+
+\section{Twenty key measures in 4W1H}
+
+Each block reproduces the exact DAX from \code{\_Measures.tmdl}, explains every line, gives the verified value from the data, and shows how to prove it live in Power BI Desktop.
+
+% ------------------------------------------------------------------------- 1
+\measurehead{1}{Total Runs}{Base \textperiodcentered{} Whole number (\code{\#,0})}
+\begin{lstlisting}[language=DAX]
+Total Runs = CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[is_super_over] = FALSE () )
+\end{lstlisting}
+\vrow{What.}{Total runs scored (batter runs plus extras) across regular innings.}
+\vrow{Why.}{Provides the clean scoring numerator without super-over tiebreaks inflating totals or run rates.}
+\vrow{Where.}{Displayed on 1 The question (card \code{Runs}) and indirectly via \code{[Run Rate]} on 2 Q1 Scoring, 6 Q4 Venues, Team detail, and Season tooltip.}
+\vrow{When.}{All \nSeasons{} seasons (2008--2026); responds to Season, Franchise (batting side), Venue, and Phase slicers.}
+\vrow{How.}{\code{SUM(fact\_deliveries[runs\_total])} adds every delivery's total runs; \code{CALCULATE(..., fact\_deliveries[is\_super\_over] = FALSE ())} enforces the super-over exclusion even if a visual does not filter it. Returns \num{\xdTotalRuns{}} overall.}
+\vrow{If pushed.}{Why \code{runs\_total} and not \code{runs\_batter}? Extras count toward the team score and bowling run rate; player batting metrics use \code{[Batter Runs]} instead.}
+\vrow{Show it.}{\menu{DAX query view}: \code{EVALUATE ROW("Total Runs", [Total Runs])}, or hover the \emph{Runs} card on Page~1.}
+
+% ------------------------------------------------------------------------- 2
+\measurehead{2}{Run Rate}{Batting \textperiodcentered{} Decimal, 2 places (\code{0.00})}
+\begin{lstlisting}[language=DAX]
+Run Rate = DIVIDE ( [Total Runs], [Legal Balls] ) * 6
+\end{lstlisting}
+\vrow{What.}{Team scoring rate in runs per six-ball over.}
+\vrow{Why.}{Normalises scoring across phases, reduced-overs games, and eras by dividing by legal deliveries rather than raw deliveries (which include wides and no-balls).}
+\vrow{Where.}{1 The question (card \code{Runs per over}), 6 Q4 Venues (phase heatmap), Team detail (card and phase comparison), Season tooltip.}
+\vrow{When.}{All seasons; responds to Season, Venue, Phase, and active \code{batting\_team\_id} filters.}
+\vrow{How.}{Divides \code{[Total Runs]} (\xdTotalRuns{}) by \code{[Legal Balls]} (\xdLegalBalls{}), safely returning \code{BLANK()} on zero balls, and multiplies by 6. Overall value: \num{\xdRunRate{}}.}
+\vrow{If pushed.}{Why not divide by \code{COUNTROWS(fact\_deliveries)}? Wides and no-balls add rows to \code{fact\_deliveries} without consuming one of the six balls in an over, so dividing by all rows would understate the true run rate.}
+\vrow{Show it.}{Open \menu{Report view} > Page~1 card \emph{Runs per over}, or \menu{Model view} > \code{\_Measures} > \code{Run Rate}.}
+
+% ------------------------------------------------------------------------- 3
+\measurehead{3}{Runs per Over}{Depth \textperiodcentered{} Decimal, 1 place (\code{0.0})}
+\begin{lstlisting}[language=DAX]
+Runs per Over = [Run Rate]
+\end{lstlisting}
+\vrow{What.}{One-decimal alias of \code{[Run Rate]} tailored for dense heatmap cells.}
+\vrow{Why.}{Keeps Page~2's \nSeasons{}-season $\times$ \rowsDimPhase{}-over matrix readable without crowding columns.}
+\vrow{Where.}{2 Q1 Scoring (the season $\times$ over pivot heatmap).}
+\vrow{When.}{All seasons and all innings in the current filter context.}
+\vrow{How.}{Evaluates \code{[Run Rate]} and applies format string \code{0.0}. Overall value: \num{\xdRunsPerOver{}}; Over~1 rises from \num{\overOneRunsTwoThree{}} (displayed \xdOverOneTwoThreeOneDec{}) in 2023 to \num{\overOneRunsTwoSix{}} (displayed \xdOverOneTwoSixOneDec{}) in 2026.}
+\vrow{If pushed.}{Does this match Page~2's subtitle ("Comparable first innings only")? No---honest weak spot (\ref{ws:1}): \code{[Runs per Over]} reads both innings and all non-super-over matches, whereas the two right-hand charts filter to comparable first innings.}
+\vrow{Show it.}{\menu{Report view} > Page~2 heatmap > hover Over~1 for 2023 and 2026 (scroll right to see Over~20, cf.\ \ref{ws:2}).}
+
+% ------------------------------------------------------------------------- 4
+\measurehead{4}{Avg First Innings Total}{Match \textperiodcentered{} Decimal, 1 place (\code{0.0})}
+\begin{lstlisting}[language=DAX]
+Avg First Innings Total =
+VAR valid =
+	FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+RETURN AVERAGEX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+\end{lstlisting}
+\vrow{What.}{Mean first-innings score across comparable, full-length decided matches.}
+\vrow{Why.}{Excludes rain-shortened, DLS, and abandoned matches so a 5-over shootout or washed-out innings does not drag down par scores.}
+\vrow{Where.}{1 The question (card), 3 Q1 Impact era (line chart), 6 Q4 Venues (par bar chart and scatter X-axis), Season tooltip.}
+\vrow{When.}{Respects Season and Venue slicers; note that \code{CALCULATE} inside \code{AVERAGEX} leaves \code{is\_super\_over} untouched because \code{innings\_no = 1} already excludes super overs (recorded as innings 3+).}
+\vrow{How.}{Line~2--3 builds \code{valid}, the subset of \code{dim\_match} with no NR, DLS, or reduced-over flags. Line~4 iterates over \code{valid}; \code{CALCULATE} triggers context transition per match and filters \code{fact\_deliveries[innings\_no] = 1}. Overall: \num{\xdAvgFirstInnings{}}; 2026: \num{\xdAvgFirstInningsTwoSix{}}; since 2023: Chepauk \num{\chepaukPar{}} vs.\ Eden Gardens \num{\edenPar{}}.}
+\vrow{If pushed.}{What if a user filters by Franchise on Page~2? Because \code{batting\_team\_id} is the active link, \code{CALCULATE} returns \code{BLANK()} when that team batted second, and \code{AVERAGEX} ignores blanks.}
+\vrow{Show it.}{\menu{Report view} > Page~6 bar chart (\emph{Par score by ground, 2023--26}), or \menu{DAX query view} with \code{SUMMARIZECOLUMNS(dim\_season[season\_year], "Par", [Avg First Innings Total])}.}
+
+% ------------------------------------------------------------------------- 5
+\measurehead{5}{Pre-2023 Trend Forecast}{Trend \textperiodcentered{} Decimal, 1 place (\code{0.0})}
+\begin{lstlisting}[language=DAX]
+Pre-2023 Trend Forecast =
+VAR fit =
+	LINESTX ( FILTER ( ALL ( dim_season ), dim_season[season_year] <= 2022 ), [Avg First Innings Total], dim_season[season_year] )
+VAR slope = MAXX ( fit, [Slope1] )
+VAR intercept = MAXX ( fit, [Intercept] )
+VAR yr = SELECTEDVALUE ( dim_season[season_year] )
+RETURN IF ( NOT ISBLANK ( yr ), slope * yr + intercept )
+\end{lstlisting}
+\vrow{What.}{Straight-line projection of 2008--2022 first-innings totals into 2023--2026.}
+\vrow{Why.}{Tests whether the 2023--2026 scoring surge is merely the old historical drift or a genuine structural break.}
+\vrow{Where.}{3 Q1 Impact era (dashed line on the line chart; also feeds \code{[Above Trend]} on the 2026 card).}
+\vrow{When.}{Fits strictly on \code{season\_year <= 2022} via \code{ALL(dim\_season)}, and evaluates only when a single \code{season\_year} is in context.}
+\vrow{How.}{\code{LINESTX} regresses \code{[Avg First Innings Total]} on \code{season\_year} over 2008--2022 (slope \num{\xdTrendSlope{}} runs/yr, intercept \num{\xdTrendIntercept{}}); \code{MAXX} reads \code{[Slope1]} and \code{[Intercept]}; \code{SELECTEDVALUE} guards multi-year totals. For 2026 it gives \num{\xdTrendTwoSix{}}, leaving 2026 actual (\xdAvgFirstInningsTwoSix{}) \num{\aboveTrendTwoSix{}} above trend.}
+\vrow{If pushed.}{Why does clicking Gujarat Titans in Page~3's treemap ruin the line (\ref{ws:3})? Because \code{ALL(dim\_season)} clears only the season filter, not the franchise filter; GT entered in 2022, leaving a single pre-2023 year so the linear regression degenerates.}
+\vrow{Show it.}{\menu{Report view} > Page~3 line chart, or check \code{checks.dax} query~3 in \menu{DAX query view}.}
+
+% ------------------------------------------------------------------------- 6
+\measurehead{6}{First Innings Runs per Match}{Depth \textperiodcentered{} Decimal, 1 place (\code{0.0})}
+\begin{lstlisting}[language=DAX]
+First Innings Runs per Match =
+VAR valid =
+	FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+VAR runs = SUMX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+VAR n =
+	COUNTROWS (
+		FILTER ( valid, NOT ISBLANK ( CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1, REMOVEFILTERS ( dim_phase ) ) ) )
+	)
+RETURN DIVIDE ( runs, n )
+\end{lstlisting}
+\vrow{What.}{Phase-additive first-innings runs per comparable match.}
+\vrow{Why.}{Powers Page~2's waterfall bridge from 2018--22 (\xdFiRunsPerMatchPre{}) to 2023--26 (\xdFiRunsPerMatchImp{}) broken down by Powerplay, Middle, and Death.}
+\vrow{Where.}{2 Q1 Scoring (bottom-right waterfall chart).}
+\vrow{When.}{Filtered to \code{season\_year >= 2018} on Page~2; excludes NR, DLS, and reduced-overs matches.}
+\vrow{How.}{\code{runs} sums first-innings runs in the current phase filter; \code{n} counts valid matches that had a first innings \emph{ignoring} \code{dim\_phase} via \code{REMOVEFILTERS(dim\_phase)} so Powerplay, Middle, and Death components sum cleanly to the era total.}
+\vrow{If pushed.}{Why not use \code{[Avg First Innings Total]} in the waterfall? Because \code{AVERAGEX} over matches with a phase filter would omit matches where a team was bowled out before Death overs, changing the denominator across phases.}
+\vrow{Show it.}{\menu{Report view} > Page~2 waterfall chart; hover the three phase breakdown bars to verify they sum to the era jump.}
+
+% ------------------------------------------------------------------------- 7
+\measurehead{7}{Factor Win \% (and Boundary \%)}{Winning \textperiodcentered{} Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}[language=DAX]
+Factor Win % = AVERAGE ( match_factors[Win % With Edge] )
+\end{lstlisting}
+\vrow{What.}{Share of matches won by the side that held the edge on a given match factor.}
+\vrow{Why.}{Quantifies which match-level events (boundaries, wickets lost, phase run rates, toss, chasing) actually separate winners from losers.}
+\vrow{Where.}{1 The question (top-right card, filtered to \code{Higher boundary \%} and \code{All seasons}) and 4 Q2 What wins (all three data visuals).}
+\vrow{When.}{Pre-computed over \nFullLengthDecidedMatches{} full-length decided matches in \code{match\_factors}, sliced by \code{Factor} and \code{Era} (\code{All seasons}, \code{2008--22}, \code{2023--26}).}
+\vrow{How.}{Reads the pre-computed proportion \code{Win \% With Edge} from \code{match\_factors}; \code{AVERAGE} collapses to the single cell matching the visual's \code{Factor} and \code{Era} filter. Higher boundary \% wins \num{\factorBoundaryWinPct{}} (\nBoundaryFactorMatches{} non-tied matches). (Note: the separate ball-level measure \code{[Boundary \%]} = \code{DIVIDE([Fours] + [Sixes], [Legal Balls])} returns \num{\xdBoundaryPct{}} overall and is unused on pages.)}
+\vrow{If pushed.}{Why does Page~1's \factorBoundaryWinPct{} card stay fixed when the Season slicer moves (\ref{ws:12})? Because \code{match\_factors} is one of the \nDisconnectedTables{} disconnected tables and has no relationship to \code{dim\_season}.}
+\vrow{Show it.}{\menu{Report view} > Page~1 top-right card or Page~4 bar chart; open the Filters pane to verify \code{Factor} and \code{Era} filters.}
+
+% ------------------------------------------------------------------------- 8
+\measurehead{8}{Toss Winner Win \%}{Match \textperiodcentered{} Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}[language=DAX]
+Toss Winner Win % =
+VAR decided = FILTER ( dim_match, dim_match[is_no_result] = FALSE () )
+RETURN DIVIDE ( COUNTROWS ( FILTER ( decided, dim_match[toss_winner_id] = dim_match[winner_id] ) ), COUNTROWS ( decided ) )
+\end{lstlisting}
+\vrow{What.}{Share of decided matches won by the captain who won the toss.}
+\vrow{Why.}{Tests the common myth that winning the toss decides T20 matches.}
+\vrow{Where.}{1 The question (bottom-right card), 5 Q3 Toss (by-season bar chart and by-decision-and-era bar chart).}
+\vrow{When.}{All \nAllDecidedMatches{} decided matches (excludes no-results, keeps DLS and reduced-overs matches).}
+\vrow{How.}{Filters \code{dim\_match} to \code{is\_no\_result = FALSE()}, counts rows where \code{toss\_winner\_id = winner\_id}, and divides by decided matches. Overall: \num{\xdTossWinnerWinPct{}}.}
+\vrow{If pushed.}{Why does Page~4 show \claimTossWinPctFull{} while Page~5 shows \claimTossWinPctAll{}? Page~4 reads \code{match\_factors}, which also drops DLS and reduced-overs matches (\nFullLengthDecidedMatches{} vs.\ \nAllDecidedMatches{}).}
+\vrow{Show it.}{\menu{Report view} > Page~5 top-right chart (\emph{Toss winners win about half the time}).}
+
+% ------------------------------------------------------------------------- 9
+\measurehead{9}{Chasing Win \%}{Match \textperiodcentered{} Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}[language=DAX]
+Chasing Win % =
+VAR d = FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () )
+RETURN DIVIDE ( COUNTROWS ( FILTER ( d, dim_match[winner_id] = dim_match[chase_team_id] ) ), COUNTROWS ( d ) )
+\end{lstlisting}
+\vrow{What.}{Share of non-DLS decided matches won by the team batting second.}
+\vrow{Why.}{Excludes DLS-affected chases where rain changed the target and overs, isolating normal chasing conditions by venue.}
+\vrow{Where.}{6 Q4 Venues (Y-axis of the ground personality scatter chart).}
+\vrow{When.}{All \xdLeagueChaseTotal{} non-NR, non-DLS matches; responds to Season and Venue slicers.}
+\vrow{How.}{Filters \code{dim\_match} to \code{is\_no\_result = FALSE()} and \code{is\_dls = FALSE()}, then divides matches where \code{winner\_id = chase\_team\_id} by that count. Overall: \num{\xdChasingWinPct{}}; Jaipur: \num{\claimJaipurChasePct{}}.}
+\vrow{If pushed.}{Why does Page~6's scatter lack the 50\% horizontal reference line mentioned in its title (\ref{ws:5})? That Y-axis reference line was omitted in the lab build; only the X-axis \code{League par} line is present.}
+\vrow{Show it.}{\menu{Report view} > Page~6 scatter chart > hover Jaipur's bubble.}
+
+% ------------------------------------------------------------------------- 10
+\measurehead{10}{Wins}{Team \textperiodcentered{} Whole number (\code{\#,0})}
+\begin{lstlisting}[language=DAX]
+Wins = CALCULATE ( COUNTROWS ( dim_match ), USERELATIONSHIP ( dim_match[winner_id], dim_team[team_id] ) )
+\end{lstlisting}
+\vrow{What.}{Number of matches won by the selected team or franchise.}
+\vrow{Why.}{\code{dim\_match} has six inactive relationships to \code{dim\_team} (team1, team2, toss\_winner, winner, bat\_first, chase); \code{USERELATIONSHIP} activates the winner role without creating ambiguous filter paths.}
+\vrow{Where.}{Used directly in \code{[Win \%]} and \code{[Titles]} on 7 Q5 Teams and Team detail.}
+\vrow{When.}{All decided matches (no-result matches have blank \code{winner\_id}, which does not match any \code{dim\_team[team\_id]}).}
+\vrow{How.}{Activates \code{dim\_match[winner\_id] -> dim\_team[team\_id]} inside \code{CALCULATE} and counts matching \code{dim\_match} rows. Chennai Super Kings: \num{\xdCskWins{}} wins.}
+\vrow{If pushed.}{Why didn't \code{[Matches]} work for team games played? Because \code{dim\_team} has no active link to \code{dim\_match}; that is why \code{[Decided Matches Played]} checks \code{team1\_id IN teams || team2\_id IN teams} explicitly.}
+\vrow{Show it.}{\menu{Model view} > inspect the dashed relationship \code{dim\_match[winner\_id] -> dim\_team[team\_id]}.}
+
+% ------------------------------------------------------------------------- 11
+\measurehead{11}{Win \%}{Team \textperiodcentered{} Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}[language=DAX]
+Win % = DIVIDE ( [Wins], [Decided Matches Played] )
+\end{lstlisting}
+\vrow{What.}{Franchise win percentage across decided matches played.}
+\vrow{Why.}{Measures long-run team success across seasons on an equal denominator (excluding no-results).}
+\vrow{Where.}{7 Q5 Teams (bottom franchise $\times$ season matrix) and Team detail (card and by-season column chart).}
+\vrow{When.}{Responds to Season and Franchise filters; note \code{[Decided Matches Played]} uses \code{VALUES(dim\_team[team\_id])} and \code{team1\_id IN teams || team2\_id IN teams} so both batting-first and chasing appearances count.}
+\vrow{How.}{Divides \code{[Wins]} by \code{[Decided Matches Played]}. CSK overall: \num{\xdCskWins{}} / \num{\xdCskDecided{}} = \num{\xdCskWinPct{}}.}
+\vrow{If pushed.}{What is the difference between \code{[Win \%]} and \code{[Season Win \%]}? \code{[Win \%]} computes live from \code{dim\_match} and responds to \code{dim\_team} slicers; \code{[Season Win \%]} averages pre-computed rows of \code{team\_season} (not linked to \code{dim\_team}).}
+\vrow{Show it.}{\menu{Report view} > Page~7 matrix > right-click a franchise > \emph{Drill through} > \emph{Team detail}.}
+
+% ------------------------------------------------------------------------- 12
+\measurehead{12}{Titles}{Team \textperiodcentered{} Whole number (\code{\#,0})}
+\begin{lstlisting}[language=DAX]
+Titles = CALCULATE ( [Wins], dim_match[stage] = "Final" )
+\end{lstlisting}
+\vrow{What.}{Championship titles won by a franchise.}
+\vrow{Why.}{Identifies ultimate winners directly from the match table rather than hardcoding a lookup.}
+\vrow{Where.}{7 Q5 Teams (treemap, filtered to \code{[Titles] > 0}) and Team detail (KPI card).}
+\vrow{When.}{All \nChampions{} IPL finals (2008--2026); responds to Season slicer and Franchise selection.}
+\vrow{How.}{Evaluates \code{[Wins]} (which activates \code{winner\_id}) with the extra filter \code{dim\_match[stage] = "Final"}. CSK \num{\xdCskTitles{}}, MI \num{\xdMiTitles{}}, KKR \num{\xdKkrTitles{}}, RCB \num{\xdRcbTitles{}}.}
+\vrow{If pushed.}{What happens when you click CSK in the Page~7 treemap? The matrix below filters to CSK, but the scatter and \code{r = \rrGapWinCorr} card stay unchanged because \code{team\_season} has no link to \code{dim\_team} (\ref{ws:11}).}
+\vrow{Show it.}{\menu{Report view} > Page~7 treemap (\emph{19 titles: CSK 5, MI 5, KKR 3, RCB 2}).}
+
+% ------------------------------------------------------------------------- 13
+\measurehead{13}{Run Rate Gap}{Winning \textperiodcentered{} Signed decimal (\code{+0.00;-0.00;0.00})}
+\begin{lstlisting}[language=DAX]
+Run Rate Gap = AVERAGE ( team_season[Run Rate Gap] )
+\end{lstlisting}
+\vrow{What.}{Season-level net run-rate edge: runs per over scored minus runs per over conceded.}
+\vrow{Why.}{Captures both batting firepower and bowling control in one balanced metric across a season.}
+\vrow{Where.}{7 Q5 Teams (X-axis of the \rowsTeamSeason{}-dot franchise-season scatter chart).}
+\vrow{When.}{Pre-computed per franchise-season in \code{team\_season} (excludes super overs); responds to the Season slicer via \code{team\_season[season\_year] -> dim\_season[season\_year]}.}
+\vrow{How.}{Averages \code{team\_season[Run Rate Gap]} in the current filter context. Because each dot is a unique \code{Team Season}, \code{AVERAGE} returns that team-season's exact gap (overall mean across all \rowsTeamSeason{} rows: \num{\xdAvgRrGap{}}).}
+\vrow{If pushed.}{Why isn't \code{[Run Rate Gap]} computed live as \code{[Run Rate] - [Run Rate Conceded]}? Because \code{team\_season} is needed as a scatter grain (\code{Team Season}) and to compute Pearson $r$ across franchise-seasons cleanly in \code{[Gap Win Correlation]}.}
+\vrow{Show it.}{\menu{Report view} > Page~7 scatter chart > hover any gold champion dot on the right.}
+
+% ------------------------------------------------------------------------- 14
+\measurehead{14}{Season Win \%}{Winning \textperiodcentered{} Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}[language=DAX]
+Season Win % = AVERAGE ( team_season[Season Win %] )
+\end{lstlisting}
+\vrow{What.}{A franchise's win share within a single season.}
+\vrow{Why.}{Provides the Y-axis partner to \code{[Run Rate Gap]} on the \code{team\_season} grain.}
+\vrow{Where.}{7 Q5 Teams (Y-axis of the scatter chart).}
+\vrow{When.}{Responds to the Season slicer; ignores Franchise slicers (\ref{ws:11}).}
+\vrow{How.}{Averages \code{team\_season[Season Win \%]} (each row stores \code{Wins / Matches} excluding no-results). Overall mean across \rowsTeamSeason{} rows: \num{\xdAvgSeasonWinPct{}}.}
+\vrow{If pushed.}{Is the 50\% horizontal reference line on Page~7's scatter? No---like Page~6 and Page~8, the Y-axis line is missing in the lab build (\ref{ws:5}); only the vertical \emph{No gap} line at 0 is shown.}
+\vrow{Show it.}{\menu{Table view} > \code{team\_season} to inspect \code{Run Rate Gap} and \code{Season Win \%} columns.}
+
+% ------------------------------------------------------------------------- 15
+\measurehead{15}{Gap Win Correlation}{Winning \textperiodcentered{} Decimal, 2 places (\code{0.00})}
+\begin{lstlisting}[language=DAX]
+Gap Win Correlation =
+VAR mx = AVERAGE ( team_season[Run Rate Gap] )
+VAR my = AVERAGE ( team_season[Season Win %] )
+VAR cov = SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) * ( team_season[Season Win %] - my ) )
+VAR sx = SQRT ( SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) ^ 2 ) )
+VAR sy = SQRT ( SUMX ( team_season, ( team_season[Season Win %] - my ) ^ 2 ) )
+RETURN DIVIDE ( cov, sx * sy )
+\end{lstlisting}
+\vrow{What.}{Pearson correlation coefficient $r$ between season run-rate gap and season win percentage.}
+\vrow{Why.}{Quantifies the strength of the linear relationship shown visually in Page~7's scatter.}
+\vrow{Where.}{7 Q5 Teams (classic KPI card at top right).}
+\vrow{When.}{Evaluates dynamically over whatever seasons the Season slicer selects.}
+\vrow{How.}{Computes sample means \code{mx} and \code{my}, then iterates over \code{team\_season} with \code{SUMX} to form the cross-product numerator \code{cov} and standard-deviation denominators \code{sx} and \code{sy}, dividing via \code{DIVIDE}. Full 19-season value: \num{\rrGapWinCorr{}}.}
+\vrow{If pushed.}{Why didn't I just type \code{0.76} as a static label? Putting it in DAX means moving the Season slicer (say, to 2023--2026) recomputes $r$ live for that era.}
+\vrow{Show it.}{\menu{Report view} > Page~7 > move the Season slicer and watch the \emph{Correlation} card update.}
+
+% ------------------------------------------------------------------------- 16
+\measurehead{16}{Dismissals}{Batting \textperiodcentered{} Whole number (\code{\#,0})}
+\begin{lstlisting}[language=DAX]
+Dismissals =
+	CALCULATE (
+		COUNTROWS ( fact_deliveries ),
+		fact_deliveries[is_dismissal] = TRUE (),
+		fact_deliveries[is_super_over] = FALSE (),
+		USERELATIONSHIP ( fact_deliveries[player_out_id], dim_player[player_id] )
+	)
+\end{lstlisting}
+\vrow{What.}{Number of times a batter was dismissed (or dismissals by kind).}
+\vrow{Why.}{The active player link is \code{batter\_id}, but a non-striker can be run out or retired out; using \code{player\_out\_id} via \code{USERELATIONSHIP} attributes every dismissal to the batter who actually got out.}
+\vrow{Where.}{11 Data \& model (dismissal-kind treemap), Player profile (via \code{[Batting Average]}), and 8 Q6 Players (via \code{[Batting Average]}).}
+\vrow{When.}{Non-super-over deliveries; responds to Season, Venue, Phase, and Player filters.}
+\vrow{How.}{Counts \code{fact\_deliveries} rows with \code{is\_dismissal = TRUE()}, \code{is\_super\_over = FALSE()}, and activates \code{player\_out\_id -> dim\_player[player\_id]}. Overall: \num{\xdDismissals{}} (including \num{\nNonStrikerDismissals{}} non-striker dismissals).}
+\vrow{If pushed.}{Wait---what about those \nNonStrikerDismissals{} non-striker dismissals (\nNonStrikerRunOuts{} run-outs, \nNonStrikerRetiredOut{} retired out)? In \code{fact\_deliveries}, \code{batting\_position} belongs to the striker, not \code{player\_out\_id}; no visual slices dismissals by batting position, so no visual is wrong.}
+\vrow{Show it.}{\menu{Report view} > Page~11 treemap (\emph{How batters were dismissed}).}
+
+% ------------------------------------------------------------------------- 17
+\measurehead{17}{Bowler Wickets}{Bowling \textperiodcentered{} Whole number (\code{\#,0})}
+\begin{lstlisting}[language=DAX]
+Bowler Wickets =
+	CALCULATE (
+		COUNTROWS ( fact_deliveries ),
+		fact_deliveries[is_bowler_wicket] = TRUE (),
+		fact_deliveries[is_super_over] = FALSE (),
+		USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] )
+	)
+\end{lstlisting}
+\vrow{What.}{Wickets credited to the bowler (excludes run-outs and retired hurt/out).}
+\vrow{Why.}{Switches \code{dim\_player} from its default batting role to its bowling role via \code{USERELATIONSHIP}, while \code{is\_bowler\_wicket} prevents crediting bowlers for run-outs.}
+\vrow{Where.}{8 Q6 Players (Top-\xdTopBowlerCount{} filter on the phase-economy matrix, and denominator of \code{[Bowling Strike Rate]}), Player profile (card).}
+\vrow{When.}{Regular innings; responds to Season, Phase, Venue, and Player filters.}
+\vrow{How.}{Filters \code{is\_bowler\_wicket = TRUE()} and \code{is\_super\_over = FALSE()}, and activates \code{fact\_deliveries[bowler\_id] -> dim\_player[player\_id]}. League total: \num{\xdBowlerWickets{}}; top bowler (\xdTopBowlerName{}): \num{\xdTopBowlerWkts{}}.}
+\vrow{If pushed.}{What happens if you slice by \code{dim\_team[Franchise]}? Careful: \code{dim\_team} links actively to \code{batting\_team\_id}, so team slicing filters the \emph{opposition} batted against unless a measure activates \code{bowling\_team\_id} (as \code{[Run Rate Conceded]} does: \num{\xdCskRrConceded{}} for CSK).}
+\vrow{Show it.}{\menu{Report view} > Page~8 bottom-left matrix > Filters pane > inspect \code{player\_name} Top 12 by \code{[Bowler Wickets]}.}
+
+% ------------------------------------------------------------------------- 18
+\measurehead{18}{Title Odds}{Forecast \textperiodcentered{} Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}[language=DAX]
+Title Odds = SUM ( pred_2027[Title %] )
+\end{lstlisting}
+\vrow{What.}{Simulated 2027 championship probability from the \mcSims{}-season Monte Carlo.}
+\vrow{Why.}{Displays pre-computed simulation probabilities in a clean percentage format and feeds \code{[Champion Title Odds]}.}
+\vrow{Where.}{10 Q7 Forecast 2027 (clustered bar chart) and via \code{[Champion Title Odds]} (classic card).}
+\vrow{When.}{Static 2027 forecast over the \xdActiveTeams{} active franchises in \code{pred\_2027}; ignores the Season slicer (no relationship to \code{dim\_season}).}
+\vrow{How.}{Sums \code{pred\_2027[Title \%]} for the active franchise(s) in filter context. RCB leads at \num{\mcRcbTitlePct{}}; PBKS is \num{\mcPbksTitlePct{}}; MI is \num{\mcMiTitlePct{}}.}
+\vrow{If pushed.}{Why does clicking a bar in Page~10's \emph{Title odds} chart blank the CSK vs.\ MI gauge (\ref{ws:7})? Because \emph{Edit interactions} was only turned off from the two slicers to the bar/grid/cards, not from the bar chart to the gauge!}
+\vrow{Show it.}{\menu{Report view} > Page~10 bar chart (\emph{Title odds, 2027}).}
+
+% ------------------------------------------------------------------------- 19
+\measurehead{19}{Team A Win Probability}{Forecast \textperiodcentered{} Percentage, 1 place (\code{0.0\%})}
+\begin{lstlisting}[language=DAX]
+Team A Win Probability =
+VAR a = SELECTEDVALUE ( pred_2027[Rating 2027] )
+VAR b = SELECTEDVALUE ( dim_opponent[Opponent Rating] )
+RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), 1 / ( 1 + POWER ( 10, ( b - a ) / 400 ) ) )
+\end{lstlisting}
+\vrow{What.}{Head-to-head Elo win probability of Team~A against a chosen Team~B for 2027.}
+\vrow{Why.}{Makes the Elo logistic formula interactive on Page~10 without needing a 10$\times$10 pre-computed cross-join table.}
+\vrow{Where.}{10 Q7 Forecast 2027 (gauge visual on the right).}
+\vrow{When.}{Requires exactly one Team~A (\code{pred\_2027[Franchise]}) and one Team~B (\code{dim\_opponent[Opponent]}) selected via single-select slicers.}
+\vrow{How.}{\code{SELECTEDVALUE} reads Team~A's \code{Rating 2027} and disconnected Team~B's \code{Opponent Rating}; if neither is blank, applies $1 / (1 + 10^{(b - a)/400})$. Default CSK (\xdCskRatingTwoSeven{}) vs.\ MI (\xdMiRatingTwoSeven{}) gives \num{\xdCskVsMiProb{}}; all matchups lie between \num{\xdMinEloProb{}} and \num{\xdMaxEloProb{}}.}
+\vrow{If pushed.}{Why use a disconnected \code{dim\_opponent} table instead of a second relationship to \code{pred\_2027}? You cannot filter the same table simultaneously to Team~A and Team~B on two slicers; keeping \code{dim\_opponent} disconnected isolates Team~B's rating cleanly.}
+\vrow{Show it.}{\menu{Report view} > Page~10 > change the Team~A and Team~B dropdowns and watch the gauge and \code{[Matchup Label]} update.}
+
+% ------------------------------------------------------------------------- 20
+\measurehead{20}{H2H Win \%}{Depth \textperiodcentered{} Percentage, 1 place (\code{0.0\%}) \textperiodcentered{} \textcolor{coral}{Unused on pages}}
+\begin{lstlisting}[language=DAX]
+H2H Win % =
+VAR a = VALUES ( dim_team[team_id] )
+VAR b =
+	CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ), TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+VAR games =
+	FILTER (
+		dim_match,
+		dim_match[is_no_result] = FALSE ()
+			&& ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b ) || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) )
+	)
+VAR n = COUNTROWS ( games )
+RETURN IF ( n >= 8, DIVIDE ( COUNTROWS ( FILTER ( games, dim_match[winner_id] IN a ) ), n ) )
+\end{lstlisting}
+\vrow{What.}{Historical head-to-head win rate of the selected franchise against a chosen opponent, suppressed below \xdHtoHMinMatches{} matches.}
+\vrow{Why.}{Demonstrates \code{TREATAS} bridging a disconnected opponent table onto \code{dim\_team} and enforces a minimum-sample guard.}
+\vrow{Where.}{Not placed on any report page in the final build (kept in \code{\_Measures} for ad-hoc exploration).}
+\vrow{When.}{All decided matches between the two franchises; responds to \code{dim\_season} and \code{dim\_venue} filters.}
+\vrow{How.}{\code{a} captures Team~A's \code{team\_id} values; \code{b} clears \code{dim\_team} via \code{REMOVEFILTERS} and uses \code{TREATAS} to map \code{dim\_opponent[Opponent]} onto \code{dim\_team[Franchise]} to get Team~B's \code{team\_id}s. \code{games} finds decided matches with one side in \code{a} and the other in \code{b}; if \code{n >= 8}, divides wins by \code{n}. CSK vs.\ MI: \num{\xdHtoHWinPctCskMi{}} across \num{\xdHtoHMatchesCskMi{}} matches.}
+\vrow{If pushed.}{Why isn't it on Page~7 or Team detail? To keep pages focused on the seven research questions without adding a noisy 10$\times$10 grid; it remains ready in DAX Query View or Excel/Service Analyze.}
+\vrow{Show it.}{\menu{DAX query view}: \code{EVALUATE CALCULATETABLE(ROW("Matches", [H2H Matches], "Win \%", [H2H Win \%]), dim\_team[Franchise] = "Chennai Super Kings", dim\_opponent[Opponent] = "Mumbai Indians")}.}
+
+% ------------------------------------------------------------------------- All 100 table
+\section{All \nMeasures{} measures at a glance}
+\label{sec:b4-all}
+
+The generated reference table below lists every measure in \code{\_Measures.tmdl} with its display folder, format string, one-line meaning, and the pages where it is used (directly or through another measure).
+
+\input{viva/sec_measures_table}
+
+% ------------------------------------------------------------------------- Unused measures
+\section{Unused measures and model hygiene}
+\label{sec:b4-unused}
+
+In the lab build, \num{\nUsedMeasures{}} of the \num{\nMeasures{}} measures are active on report pages (\num{\nDirectUsedMeasures{}} placed directly on visuals, plus \num{\xdIndirectUsedMeasures{}} referenced transitively by used measures), leaving \num{\nUnusedMeasures{}} measures unused on any page. Alongside those \nUnusedMeasures{} measures, \num{\nUnusedTables{}} tables (\code{fact\_team\_innings}, \code{fact\_batting\_innings}, \code{fact\_bowling\_innings}, \code{fact\_fielding}, \code{fact\_reviews}) appear on no page and carry \num{\nUnusedTableRels{}} of the \nRels{} relationships, and \num{\nUnusedInactiveRels{}} of the \nInactiveRels{} inactive relationships are never activated.
+
+\begin{caution}[Honest inventory of the \nUnusedMeasures{} unused measures]
+Do not claim every measure is plotted. Know which ones are unused and why each exists:
+\begin{itemize}
+  \item \textbf{Pre-built exploration \& scorecard kit:} \code{Fours}, \code{Dot Balls}, \code{Boundary \%}, \code{Dot Ball \%}, \code{Bowling Average}, \code{Lower Order Runs \%}, \code{Field First \%}, \code{Matches Played}, \code{Run Rate Prev Season}, \code{Run Rate YoY Change}, \code{Runs from Sixes/Fours/Extras}, \code{Runs Run}, \code{Six Run Share}, \code{Fifties}, \code{Hundreds}, \code{Highest Score}, \code{Innings Batted}, \code{Best Figures}, \code{Five-Wicket Hauls}, \code{Highest Team Total}, \code{Appearances}, \code{Catches}, \code{H2H Matches}, \code{H2H Win \%}, \code{Final Odds}, \code{Expected Wins 2027}, \code{Picks Winner CI Low/High}, \code{Scorecard Matches}.
+  \item \textbf{Extra DRS analysis outside the report:} \code{DRS Reviews} and \code{DRS Overturned \%} sit on \code{fact\_reviews}; the DRS page was left out of the report to stay focused on the seven core questions.
+  \item \textbf{Exact duplicate:} \code{Impact Subs} and \code{Impact Sub Appearances} have identical DAX expressions (\code{CALCULATE(COUNTROWS(fact\_appearances), fact\_appearances[impact\_sub\_in] = TRUE())}); Page~3 uses \code{Impact Sub Appearances}.
+  \item \textbf{Deliberate fallback:} \code{Pre-2023 Trend Forecast (fixed)} hardcodes the slope and intercept in case a lab Desktop install lacked \code{LINESTX}.
+  \item \textbf{Omitted reference line:} \code{League Batting Average} became unused only because Page~8's batter scatter Y-axis reference line was left out in the lab build (\ref{ws:5}).
+\end{itemize}
+\end{caution}
+
+\begin{sayit}
+The report uses \nUsedMeasures{} of the \nMeasures{} measures across its \nVisiblePages{} visible and \nHiddenPages{} hidden pages. I kept the other \nUnusedMeasures{} measures---and the five summary fact tables---in the semantic model as a reusable analytics layer for ad-hoc exploration, DAX validation queries, and drill-down checks without cluttering the story pages.
+\end{sayit}

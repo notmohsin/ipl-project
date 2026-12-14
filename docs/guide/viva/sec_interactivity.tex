@@ -1,0 +1,63 @@
+% GENERATED - do not edit
+\subsection*{Drill-through and tooltip page bindings}
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+\toprule \textsf{\textbf{Page}} & \textsf{\textbf{Visibility}} & \textsf{\textbf{Binding}} & \textsf{\textbf{Parameter field}} & \textsf{\textbf{Page filter}}\\ \midrule\endhead
+Team detail & HiddenInViewMode & Drillthrough & dim\_team[Franchise] & dim\_team[Franchise]: (All / empty filter card)\\
+Player profile & HiddenInViewMode & Drillthrough & dim\_player[player\_name] & dim\_player[player\_name]: (All / empty filter card)\\
+Season tooltip & HiddenInViewMode & Tooltip & none & none\\
+\bottomrule\end{longtable}
+}
+
+Note on \emph{Season tooltip}: \code{page.json} sets \code{pageBinding.type = Tooltip} with empty \code{parameters} and no \code{filterConfig}, and no visual in the lab PBIR carries a \code{visualTooltip} container binding.
+
+\subsection*{Edited visual interactions}
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.9cm}l@{}}
+\toprule \textsf{\textbf{Page}} & \textsf{\textbf{Source visual}} & \textsf{\textbf{Target visual}} & \textsf{\textbf{Type}}\\ \midrule\endhead
+10 Q7 Forecast 2027 & slicer (ea753af7680c330ca8ec) & clusteredBarChart (Title odds, 2027 (yellow = favourite)) & \code{NoFilter}\\
+10 Q7 Forecast 2027 & slicer (ea753af7680c330ca8ec) & pivotTable (Odds by stage, all ten teams) & \code{NoFilter}\\
+10 Q7 Forecast 2027 & slicer (ea753af7680c330ca8ec) & card (8ca74e7c3b737d510915) & \code{NoFilter}\\
+10 Q7 Forecast 2027 & slicer (ea753af7680c330ca8ec) & card (670449c9d03e9548e354) & \code{NoFilter}\\
+10 Q7 Forecast 2027 & slicer (3fe7534dea155692dceb) & clusteredBarChart (Title odds, 2027 (yellow = favourite)) & \code{NoFilter}\\
+10 Q7 Forecast 2027 & slicer (3fe7534dea155692dceb) & pivotTable (Odds by stage, all ten teams) & \code{NoFilter}\\
+10 Q7 Forecast 2027 & slicer (3fe7534dea155692dceb) & card (8ca74e7c3b737d510915) & \code{NoFilter}\\
+10 Q7 Forecast 2027 & slicer (3fe7534dea155692dceb) & card (670449c9d03e9548e354) & \code{NoFilter}\\
+\bottomrule\end{longtable}
+}
+
+\subsection*{Synced slicers}
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{4.6cm}ll@{}}
+\toprule \textsf{\textbf{Page}} & \textsf{\textbf{Sync group}} & \textsf{\textbf{Field}} & \textsf{\textbf{Field sync}} & \textsf{\textbf{Filter sync}}\\ \midrule\endhead
+1 The question & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+2 Q1 Scoring & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+3 Q1 Impact era & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+5 Q3 Toss & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+6 Q4 Venues & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+7 Q5 Teams & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+8 Q6 Players & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+11 Data \& model & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+Team detail & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+Player profile & \code{season\_year} & \code{dim\_season[season\_year]} & True & True\\
+\bottomrule\end{longtable}
+}
+
+\subsection*{Bookmarks and action buttons}
+\begin{itemize}
+\item \textbf{Help on} (\code{bm\_help\_on}): targets \code{2aaabfb046034f012530}, \code{suppressData=True}.
+\item \textbf{Help off} (\code{bm\_help\_off}): targets \code{2aaabfb046034f012530}, \code{suppressData=True}.
+\end{itemize}
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{8.5cm}@{}}
+\toprule \textsf{\textbf{Page}} & \textsf{\textbf{Button ID}} & \textsf{\textbf{Label \& action}}\\ \midrule\endhead
+5 Q3 Toss & {\scriptsize\code{f18f338b9a6c5949c043}} & text: show=True; text(default): text=Help, fontSize=9, fontColor=\#0B2545; container.visualLink: show=True, type=Bookmark, bookmark=bm\_help\_on\\
+5 Q3 Toss & {\scriptsize\code{32de0d3e39bffe70a411}} & text: show=True; text(default): text=Hide help, fontSize=9, fontColor=\#0B2545; container.visualLink: show=True, type=Bookmark, bookmark=bm\_help\_off\\
+Team detail & {\scriptsize\code{077f9c6df6067c6620b0}} & text: show=True; text(default): text=$\leftarrow$ Back, fontColor=\#0B2545; container.visualLink: show=True, type=Back\\
+Player profile & {\scriptsize\code{51e03e118698823001d4}} & text: show=True; text(default): text=$\leftarrow$ Back, fontColor=\#0B2545; container.visualLink: show=True, type=Back\\
+\bottomrule\end{longtable}
+}
+
+\subsection*{Theme and report-level settings}
+{\sloppy Custom theme \code{IPL\_Sky\_\&\_Yellow6859579700082659.json} (\emph{IPL Sky \& Yellow}): background \texttt{\#FFFFFF}, foreground \texttt{\#0B2545}, table accent \texttt{\#E8A800}; first 8 data colours: \texttt{\#2B5C8F}, \texttt{\#E8A800}, \texttt{\#4C9BE8}, \texttt{\#A7BBD1}, \texttt{\#14325C}, \texttt{\#D1495B}, \texttt{\#17A398}, \texttt{\#7B5EA7}. Report locale: \code{en-US}, \code{useEnhancedTooltips=True}, \code{defaultDrillFilterOtherVisuals=True}.\par}

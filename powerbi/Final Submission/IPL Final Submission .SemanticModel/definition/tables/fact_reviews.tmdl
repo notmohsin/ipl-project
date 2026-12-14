@@ -1,0 +1,126 @@
+table fact_reviews
+	lineageTag: 526eddc9-0a2e-4582-9cd0-617a0f09349e
+
+	column review_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 33d5b341-b785-4c18-a13f-edf81cf79cae
+		summarizeBy: none
+		sourceColumn: review_id
+
+	column delivery_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2a4cf12e-f573-4726-aaca-f7a70139462f
+		summarizeBy: none
+		sourceColumn: delivery_id
+
+	column match_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ef899356-6324-450b-95b1-7b79bb51b17d
+		summarizeBy: none
+		sourceColumn: match_id
+
+	column innings_no
+		dataType: int64
+		formatString: 0
+		lineageTag: b5bf7195-6b77-4781-90d2-d5548aad67a2
+		summarizeBy: sum
+		sourceColumn: innings_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column over_no
+		dataType: int64
+		formatString: 0
+		lineageTag: 376361c7-89c8-4cc1-a7ab-e21127c64f26
+		summarizeBy: sum
+		sourceColumn: over_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column reviewing_team_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8da7818c-a830-48f0-bd37-63e5ee1ad977
+		summarizeBy: none
+		sourceColumn: reviewing_team_id
+
+	column is_batting_review
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 707d9120-4a2c-4731-89b8-7a106fba5996
+		summarizeBy: none
+		sourceColumn: is_batting_review
+
+		annotation SummarizationSetBy = Automatic
+
+	column batter_id
+		dataType: string
+		isHidden
+		lineageTag: 12fa61e5-d970-42f2-b93f-3b148bfec407
+		summarizeBy: none
+		sourceColumn: batter_id
+
+	column umpire_name
+		dataType: string
+		lineageTag: a4d7b189-becc-4930-ac55-4b3028267512
+		summarizeBy: none
+		sourceColumn: umpire_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column decision
+		dataType: string
+		lineageTag: 3d02f917-bff8-43c1-ae42-aa458546d39c
+		summarizeBy: none
+		sourceColumn: decision
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_upheld
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 1fdbb6ad-cdab-41b2-8ef9-74441fa7abd0
+		summarizeBy: none
+		sourceColumn: is_upheld
+
+		annotation SummarizationSetBy = Automatic
+
+	column umpires_call
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 4f73537b-22db-413e-9e6f-65e93116033a
+		summarizeBy: none
+		sourceColumn: umpires_call
+
+		annotation SummarizationSetBy = Automatic
+
+	column review_type
+		dataType: string
+		lineageTag: f3329918-ea86-4d79-9627-1842007639f5
+		summarizeBy: none
+		sourceColumn: review_type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_reviews = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "fact_reviews.xlsx"), null, true),
+				    Sheet = Source{[Item="fact_reviews",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"review_id", Int64.Type}, {"delivery_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"over_no", Int64.Type}, {"reviewing_team_id", Int64.Type}, {"is_batting_review", type logical}, {"batter_id", type text}, {"umpire_name", type text}, {"decision", type text}, {"is_upheld", type logical}, {"umpires_call", type logical}, {"review_type", type text}})
+				in
+				    #"Set types"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

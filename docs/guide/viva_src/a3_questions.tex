@@ -1,0 +1,274 @@
+\chapter{The \xaHardQuestionsCount{} hardest questions}
+\label{sec:a3}
+
+Each question below is the kind an examiner asks after \xaProfPrepDays{}~days inside the report. Read the spoken answer in your own voice, quote \textbf{The number}, and immediately run the \textbf{Show it} click path in Power BI Desktop.
+
+\newcounter{hardq}
+\newenvironment{vivaq}[1]{%
+  \refstepcounter{hardq}%
+  \begin{sayit}[Q\thehardq.\ #1]\small%
+}{\end{sayit}\vspace{-2pt}}
+
+% ============================================================================
+\section{Context, usage, and data source}
+
+\begin{vivaq}{Why IPL cricket, and why Cricsheet under an ODC-By licence?}\label{q:1}
+Cricket is a granular, sequential sport where strategy varies by phase, ground, and match state, so it genuinely needs a star schema rather than a flat spreadsheet. Cricsheet provides complete ball-by-ball JSON under the Open Data Commons Attribution (ODC-By) licence, which permits academic analysis and sharing provided I attribute \code{cricsheet.org}---which I do on Page~11.
+\end{vivaq}
+\vrow{The number}{\nTotalMatches{} matches across \nSeasons{} seasons (\rowsFactDeliveries{} deliveries), downloaded 25 Nov 2026.}
+\vrow{Show it}{Report view $\rightarrow$ Page~11 (\menu{11 Data \& model}) $\rightarrow$ point to the subtitle citing Cricsheet and ODC-By.}
+
+\begin{vivaq}{Who is the business user, and what decisions does this report support?}\label{q:2}
+I framed the report for two decision-makers: an auction strategist deciding where to spend purse money, and a match-day analyst setting venue plans. Pages~3, 7, and 8 tell the strategist to buy top-order strike rate and death-overs economy; Pages~4--6 tell the captain to drop the automatic field-first habit and set targets by ground par.
+\end{vivaq}
+\vrow{The number}{Saving \bumrahDeathEconTwoThreePlus{} vs \deathLeagueEconTwoThreePlus{} at the death saves roughly seven runs per match.}
+\vrow{Show it}{Report view $\rightarrow$ Page~1 (\menu{1 The question}) $\rightarrow$ read the Q1--Q7 summary card and the yellow \emph{So what?} box.}
+
+\begin{vivaq}{What data is missing, and how does that limit your conclusions?}\label{q:3}
+Cricsheet has no player auction prices, injury feeds, or ball-tracking data like pitch speed, seam movement, or dew measurements. That means I can quantify \emph{which} skills drive the run-rate gap, but I cannot compute rupee-per-run auction ROI or prove how much of the 2023 surge came from flatter pitches versus the Impact Player rule.
+\end{vivaq}
+\vrow{The number}{\impactSubsCount{} Impact Player appearances since 2023, with zero salary or ball-tracking rows.}
+\vrow{Show it}{Model view $\rightarrow$ inspect the table list to show only match, delivery, appearance, scorecard, and review tables.}
+
+\begin{vivaq}{Why is \code{fact\_reviews} in the model without a DRS page---did you analyse umpiring?}\label{q:4}
+I kept \code{fact\_reviews} and two DRS measures for ad-hoc exploration, though I excluded a DRS page from the \nVisiblePages{}-page narrative because it sits outside ``What makes a winning IPL team?''. In my off-report check of \nDrsReviews{} reviews (2018--2026), \nDrsOverturned{} (\drsOverturnedPct{}) were overturned; gaps across \drsUmpiresTwentyPlus{} umpires with 20+ reviews sit within chance ($p = \drsChiSquareP{}$), while overturns fell from \drsEighteenPct{} in 2018 to \drsTwentySixPct{} in 2026.
+\end{vivaq}
+\vrow{The number}{\nDrsReviews{} reviews, \drsOverturnedPct{} overturned (\drsOutOverturnedPct{} ``out'' vs \drsNotOutOverturnedPct{} ``not out''); R.~Pandit lowest at \drsLowestUmpireHits{}/\drsLowestUmpireTotal{} (\drsLowestUmpirePct{}).}
+\vrow{Show it}{Data pane $\rightarrow$ \code{\_Measures} $\rightarrow$ \code{DRS} folder; Table view $\rightarrow$ \code{fact\_reviews} (\rowsFactReviews{} rows).}
+
+\begin{vivaq}{How did you validate the pipeline before building visuals?}\label{q:5}
+I wrote \xaDataTestsCount{} automated \code{pytest} tests checking primary-key uniqueness, foreign-key integrity, and exact scorecard reconciliation against matches like the 2008 opener and Gayle's 175*. Inside Power BI, I checked headline measures against independent pandas numbers via \code{checks.dax} before finalizing the pages.
+\end{vivaq}
+\vrow{The number}{\xaDataTestsCount{} automated pytest checks; \rowsFactDeliveries{} deliveries reconciled against \rowsFactTeamInnings{} team innings.}
+\vrow{Show it}{Page~11 $\rightarrow$ point to the \emph{Checked} bullet in the pipeline card; or open \menu{DAX query view} to run a check.}
+
+% ============================================================================
+\section{Semantic models}
+
+\begin{vivaq}{Why build a \nTables{}-table star schema instead of one flat table?}\label{q:6}
+A flat ball-by-ball table would repeat match dates, venues, toss calls, and player careers \rowsFactDeliveries{} times, bloating memory and risking accidental sums over match-level attributes. Separating \code{fact\_deliveries} from match, team, player, venue, season, and phase dimensions enforces single-direction filtering, improves compression, and keeps match denominators exact.
+\end{vivaq}
+\vrow{The number}{\nTables{} tables (\nLoadedTables{} loaded + \nDaxTables{} DAX \code{dim\_date}) and \nRels{} relationships.}
+\vrow{Show it}{Model view $\rightarrow$ show \code{fact\_deliveries} at the hub surrounded by \code{dim\_match}, \code{dim\_team}, \code{dim\_player}, and \code{dim\_phase}.}
+
+\begin{vivaq}{Why use \nInactiveRels{} inactive relationships instead of duplicating dimension tables?}\label{q:7}
+Power BI allows only one active path between two tables to avoid filter ambiguity. Duplicating \code{dim\_player} for batter, bowler, non-striker, and player-out---or \code{dim\_team} for batting, bowling, toss, and winner---would break unified slicers and drill-throughs. Activating inactive links via \code{USERELATIONSHIP} keeps one clean dimension table for both roles on \emph{Player profile}.
+\end{vivaq}
+\vrow{The number}{\nRels{} relationships: \nActiveRels{} active and \nInactiveRels{} inactive (\nUsedInactiveRels{} activated by measures).}
+\vrow{Show it}{Model view $\rightarrow$ \menu{Modeling > Manage relationships} $\rightarrow$ point to dotted lines for \code{bowler\_id} and \code{winner\_id}.}
+
+\begin{vivaq}{Why do \nUnusedTables{} tables, \nUnusedMeasures{} measures, and \nUnusedInactiveRels{} inactive links sit unused in the report?}\label{q:8}
+I built a complete cricket data mart for ad-hoc Q\&A and scorecard drill-downs beyond the \nVisiblePages{} narrative pages---for instance, \code{fact\_batting\_innings} holds fifties and hundreds. A few measures became unused in this saved build: \code{League Batting Average} lost its Page~8 reference line (\ref{ws:5}), \code{Pre-2023 Trend Forecast (fixed)} is a \code{LINESTX} fallback, and \code{Impact Subs} duplicates \code{Impact Sub Appearances}.
+\end{vivaq}
+\vrow{The number}{\nUnusedMeasures{} of \nMeasures{} measures unused; \nUnusedTables{} unused tables carry \nUnusedTableRels{} relationships; \nUnusedInactiveRels{} unused inactive links.}
+\vrow{Show it}{Data pane $\rightarrow$ expand \code{Scorecards}, \code{Fielding}, \code{DRS}; Model view $\rightarrow$ point to \code{fact\_team\_innings} and \code{fact\_fielding}.}
+
+\begin{vivaq}{Why are there \nDisconnectedTables{} disconnected tables, and why does Page~1's \code{Factor Win \%} ignore the Season slicer?}\label{q:9}
+Four tables---\code{dim\_score\_band}, \code{dim\_opponent}, \code{match\_factors}, and \code{model\_scorecard}---sit outside the relationship graph because they are parameter grids or pre-computed era summaries (Page~11's text inaccurately says two; \ref{ws:8}). Measures bridge parameter tables via \code{MIN}/\code{MAX} or \code{SELECTEDVALUE}. Because \code{match\_factors} has no link to \code{dim\_season}, Page~1's \code{Factor Win \%} card stays fixed at \factorBoundaryWinPct{} when the Season slicer moves (\ref{ws:12}).
+\end{vivaq}
+\vrow{The number}{\nDisconnectedTables{} disconnected tables; \code{Factor Win \%} holds at \factorBoundaryWinPct{} across \nBoundaryFactorMatches{} matches.}
+\vrow{Show it}{Model view $\rightarrow$ show the four isolated tables; Page~1 $\rightarrow$ move \menu{Season} slicer and watch \code{Factor Win \%} stay at \factorBoundaryWinPct{}.}
+
+\begin{vivaq}{Why doesn't clicking a franchise on Page~7 filter the scatter plot or the $r = \rrGapWinCorr{}$ card?}\label{q:10}
+In the model, \code{team\_season} relates only to \code{dim\_season[season\_year]}, not to \code{dim\_team} (\ref{ws:11}). The treemap and grid group by \code{dim\_team[Franchise]}, whereas the scatter and \code{Gap Win Correlation} card read \code{team\_season}. Clicking CSK filters the grid and titles while keeping all \rowsTeamSeason{} franchise-season dots visible for context---though adding a link on \code{Franchise} would enable cross-filtering.
+\end{vivaq}
+\vrow{The number}{Relationship \code{team\_season[season\_year]} $\rightarrow$ \code{dim\_season[season\_year]}; \rowsTeamSeason{} dots, $r = \rrGapWinCorr{}$.}
+\vrow{Show it}{Model view $\rightarrow$ click \code{team\_season}'s single link; Page~7 $\rightarrow$ click CSK in the treemap and point to the unchanged scatter.}
+
+\begin{vivaq}{Why snowflake \code{dim\_match} into \code{dim\_season}, \code{dim\_venue}, and \code{dim\_date}, with Auto Date/Time off?}\label{q:11}
+Season, venue, and calendar date describe matches, not individual balls; normalizing them off \code{dim\_match} avoids storing venue cities and season eras redundantly on match rows while still filtering \code{fact\_deliveries}. Turning Auto Date/Time off eliminates hidden per-column calendar tables, leaving one clean \rowsDimDate{}-row DAX \code{dim\_date} table.
+\end{vivaq}
+\vrow{The number}{\rowsDimMatch{} matches branching to \rowsDimSeason{} seasons, \rowsDimVenue{} raw venues, and \rowsDimDate{} dates.}
+\vrow{Show it}{Model view $\rightarrow$ trace \code{dim\_season}/\code{dim\_venue}/\code{dim\_date} into \code{dim\_match}; \menu{TMDL view} $\rightarrow$ \code{model.tmdl} shows \code{\_\_PBI\_TimeIntelligenceEnabled = 0}.}
+
+\begin{vivaq}{How do you stop phases, score bands, and forecast stages from sorting alphabetically?}\label{q:12}
+I paired every ordered text label with a hidden integer key using \menu{Sort by column}. For example, \code{dim\_phase[Phase]} sorts by \code{phase\_order} so Powerplay, Middle, and Death stay in innings order, and \code{pred\_2027[Franchise]} sorts by \code{Forecast Rank} so RCB sits first rather than Chennai.
+\end{vivaq}
+\vrow{The number}{\nSortByCols{} Sort-by-column pairs across the semantic model.}
+\vrow{Show it}{Table view $\rightarrow$ select \code{dim\_phase[Phase]} $\rightarrow$ \menu{Column tools > Sort by column} (\code{phase\_order}).}
+
+\begin{vivaq}{How is dismissal by batting position affected by non-striker run-outs in \code{fact\_deliveries}?}\label{q:13}
+In \code{fact\_deliveries}, \code{batting\_position} records the striker's slot on that ball, so the \nNonStrikerDismissals{} non-striker dismissals out of \nDismissals{} total dismissals---\nNonStrikerRunOuts{} run-outs and \nNonStrikerRetiredOut{} retired out---carry the striker's batting position. No visual in the report slices \code{Dismissals} by \code{batting\_position}, so every chart is accurate, and \code{fact\_batting\_innings} holds exact batter-level dismissals.
+\end{vivaq}
+\vrow{The number}{\nNonStrikerDismissals{} of \nDismissals{} dismissals (\nNonStrikerRunOuts{} run-outs, \nNonStrikerRetiredOut{} retired out).}
+\vrow{Show it}{Page~3 pivot uses \code{[Strike Rate]} by \code{batting\_position}; Page~11 treemap slices \code{Dismissals} by \code{wicket\_kind}.}
+
+% ============================================================================
+\section{Transformations}
+
+\begin{vivaq}{What does \code{Remove blank rows} do on \code{dim\_player} and \code{fact\_batting\_innings}?}\label{q:14}
+In Power Query, \code{Remove blank rows} filters \code{dim\_player} on \code{[player\_id] <> null} and \code{fact\_batting\_innings} on \code{[batting\_innings\_id] <> null} right after setting data types. It strips any trailing blank rows coming from the Excel sheet so null keys never appear in slicers or tables.
+\end{vivaq}
+\begin{caution}[TODO for you]
+Confirm why you added \code{Remove blank rows} in Power BI Desktop on \code{dim\_player} and \code{fact\_batting\_innings} (such as trailing empty Excel rows during lab testing) before your viva.
+\end{caution}
+\vrow{The number}{Applied to \rowsDimPlayer{} rows in \code{dim\_player} and \rowsFactBattingInnings{} rows in \code{fact\_batting\_innings}.}
+\vrow{Show it}{\menu{Home > Transform data} $\rightarrow$ select \code{dim\_player} $\rightarrow$ click \menu{Remove blank rows} in \menu{Applied Steps}.}
+
+\begin{vivaq}{Why standardize franchise and venue names in Power Query (\code{map\_franchise}, \code{map\_venue}) instead of Python?}\label{q:15}
+Keeping raw Cricsheet names in Python preserves auditability against the JSON source. Merging \code{map\_franchise} into \code{dim\_team} and \code{map\_venue} into \code{dim\_venue} in Power Query maps \nRawTeams{} historical team names to \nFranchises{} franchises and \nRawVenues{} venue strings to \nCleanVenues{} grounds, while letting an analyst edit rebrands in Excel without touching Python.
+\end{vivaq}
+\vrow{The number}{\nRawTeams{} raw teams $\rightarrow$ \nFranchises{} franchises; \nRawVenues{} raw grounds $\rightarrow$ \nCleanVenues{} clean venues.}
+\vrow{Show it}{\menu{Home > Transform data} $\rightarrow$ \code{dim\_team} $\rightarrow$ step \menu{Merge franchise mapping} $\rightarrow$ inspect \code{map\_franchise}.}
+
+\begin{vivaq}{How did you build \code{dim\_season} and \code{dim\_phase} in M, and why derive \code{season\_year} from the first match date?}\label{q:16}
+Cricsheet uses text season labels like \code{2009/10} or \code{2020/21}, which break numeric sorting and \code{LINESTX}. Grouping \code{dim\_match} by \code{season\_label} in Power Query and taking \code{Date.Year(List.Min([match\_date]))} yields a clean integer \code{season\_year} plus era flags. Similarly, \code{dim\_phase} generates overs 0--19 directly in M via \code{Table.FromList} with no extra file.
+\end{vivaq}
+\vrow{The number}{\rowsDimSeason{} seasons (\code{dim\_season}) and \rowsDimPhase{} overs (\code{dim\_phase}).}
+\vrow{Show it}{\menu{Home > Transform data} $\rightarrow$ select \code{dim\_season} and \code{dim\_phase} $\rightarrow$ inspect \menu{Applied Steps} or \menu{Advanced Editor}.}
+
+\begin{vivaq}{Why flag no-result, DLS, reduced-overs, and super-over matches instead of deleting them?}\label{q:17}
+Deleting matches in Power Query would cause match totals to mismatch Cricsheet and hide how often rain or ties happen. Keeping all \nTotalMatches{} matches and tagging boolean flags lets each DAX measure apply the exact denominator it needs while Page~11 audits every exclusion openly.
+\end{vivaq}
+\vrow{The number}{\xaNoResultMatches{} NR, \xaDlsMatches{} DLS, \xaReducedMatches{} reduced-overs, \xaTiedMatches{} tied, \xaSuperOverMatches{} super-over matches.}
+\vrow{Show it}{Page~11 $\rightarrow$ top five cards; then \menu{Table view > dim\_match} $\rightarrow$ scroll right to the boolean flag columns.}
+
+\begin{vivaq}{What are \code{DataFolder} and \code{pq\_team\_innings} doing in \code{expressions.tmdl}?}\label{q:18}
+\code{DataFolder} is a Power Query parameter referenced by all \nLoadedTables{} Excel imports, so moving machines requires editing one string instead of every query. \code{pq\_team\_innings} is a shared M expression grouping \code{fact\_deliveries} to team-innings grain with overs notation, built to demonstrate Power Query aggregation alongside \code{fact\_team\_innings}.
+\end{vivaq}
+\vrow{The number}{\nPowerQueryExprs{} shared expressions; \code{pq\_team\_innings} aggregates \rowsFactDeliveries{} balls to \rowsPqTeamInnings{} innings.}
+\vrow{Show it}{\menu{Home > Transform data > Manage Parameters} for \code{DataFolder}; scroll to \code{pq\_team\_innings} in the Queries pane.}
+
+% ============================================================================
+\section{Measures}
+
+\begin{vivaq}{When do you write a DAX measure vs a calculated column vs a Power Query column?}\label{q:19}
+Structural cleaning, merges, and row-level flags like \code{chasing\_won} belong in Power Query so they compress cleanly in VertiPaq and can slice visuals. Ratios and aggregations---such as \code{Run Rate}, \code{Strike Rate}, and \code{Win \%}---must be DAX measures so their numerators and denominators recompute dynamically under every filter context.
+\end{vivaq}
+\vrow{The number}{\nMeasures{} DAX measures in \code{\_Measures} (\nFolders{} folders) vs one DAX table (\code{dim\_date}).}
+\vrow{Show it}{Data pane $\rightarrow$ select \code{Run Rate} (measure icon) vs \code{dim\_match[chasing\_won]} (Power Query column in Table view).}
+
+\begin{vivaq}{Why does \code{Pre-2023 Trend Forecast} collapse to about fifty runs when clicking Gujarat Titans on Page~3?}\label{q:20}
+\code{Pre-2023 Trend Forecast} uses \code{FILTER(ALL(dim\_season), dim\_season[season\_year] <= 2022)} inside \code{LINESTX}, which clears the Season slicer but keeps the treemap's \code{dim\_team[Franchise]} filter (\ref{ws:3}). Gujarat Titans only have matches from 2022, so the fit is built from almost no data, and the line drops to about fifty runs (I saw this live; I have not proved exactly how \code{LINESTX} handles the empty seasons, so I do not quote a precise value).
+\end{vivaq}
+\vrow{The number}{League 2026 forecast \xaTrendTwoSix{} (slope \xaTrendSlope{}/yr); Gujarat Titans collapses to about fifty runs (seen live in the report).}
+\vrow{Show it}{Page~3 $\rightarrow$ click \menu{Gujarat Titans} in the treemap and watch the dashed line on the top-left chart collapse.}
+
+\begin{vivaq}{Walk through \code{Win \%}: why \code{USERELATIONSHIP} in \code{Wins} and \code{VALUES} in \code{Decided Matches Played}?}\label{q:21}
+\code{dim\_team} has no active relationship to \code{dim\_match}. So \code{Wins} switches on \code{dim\_match[winner\_id]} with \code{USERELATIONSHIP}. \code{Decided Matches Played} grabs \code{VALUES(dim\_team[team\_id])} and counts \code{dim\_match} rows where the team is \code{team1\_id} or \code{team2\_id} and \code{is\_no\_result = FALSE()}.
+\end{vivaq}
+\vrow{The number}{\nUsedInactiveRels{} inactive relationships used by measures, including \code{dim\_match[winner\_id]}.}
+\vrow{Show it}{Data pane $\rightarrow$ \code{Team} folder $\rightarrow$ click \code{Wins} and \code{Decided Matches Played} to show both formulas.}
+
+\begin{vivaq}{Why do \code{Toss Winner Win \%}, \code{Chasing Win \%}, and \code{match\_factors} differ slightly (\claimTossWinPctAll{} vs \claimTossWinPctFull{}, \claimChaseWinPctNoDls{} vs \claimChaseWinPctFull{})?}\label{q:22}
+Each metric excludes only the matches that bias it. \code{Toss Winner Win \%} drops only no-results (\nAllDecidedMatches{} matches, \claimTossWinPctAll{}); \code{Chasing Win \%} also drops DLS rain-revised chases (\claimChaseWinPctNoDls{}); and \code{match\_factors} drops both DLS and reduced-overs matches so phase comparisons stay fair (\nFullLengthDecidedMatches{} full-length matches: \claimTossWinPctFull{} toss, \claimChaseWinPctFull{} chase).
+\end{vivaq}
+\vrow{The number}{\nTotalMatches{} total $\rightarrow$ \nAllDecidedMatches{} decided (\claimTossWinPctAll{}) $\rightarrow$ \nFullLengthDecidedMatches{} full-length (\claimTossWinPctFull{}).}
+\vrow{Show it}{Data pane $\rightarrow$ compare \code{Toss Winner Win \%} and \code{Chasing Win \%} DAX; Page~4 subtitle cites \nFullLengthDecidedMatches{}.}
+
+\begin{vivaq}{Why use \code{TREATAS} in \code{H2H Win \%} and \code{REMOVEFILTERS} in \code{League Economy}?}\label{q:23}
+In \code{H2H Win \%}, Team~B lives in disconnected \code{dim\_opponent}, so after clearing Team~A with \code{REMOVEFILTERS(dim\_team)}, \code{TREATAS(VALUES(dim\_opponent[Opponent]), dim\_team[Franchise])} maps Team~B onto \code{dim\_team} to get its IDs. In \code{League Economy}, \code{REMOVEFILTERS(dim\_player)} removes only the player filter while respecting season and death-phase slicers.
+\end{vivaq}
+\vrow{The number}{Page~8 death reference line sits at \deathLeagueEconTwoThreePlus{} via \code{[League Economy]}.}
+\vrow{Show it}{Page~8 $\rightarrow$ select the death-overs scatter $\rightarrow$ \menu{Format pane > Reference line} showing \code{[League Economy]}.}
+
+\begin{vivaq}{Why are fixed numbers like ``\deathLeagueEconTwoThreePlus{}'', ``\chepaukPar{}'', and ``\edenPar{}'' written into visual titles and labels?}\label{q:24}
+Those static title strings state the full-sample finding so an examiner gets the takeaway at a glance (\ref{ws:9}), while the actual reference lines use dynamic measures like \code{[League Economy]}. I admit static titles do not update when the Season slicer moves---switching them to \code{fx} dynamic titles is an easy improvement. Likewise, \code{Pre-2023 Trend Forecast (fixed)} is just a hardcoded fallback for \code{LINESTX}.
+\end{vivaq}
+\vrow{The number}{Static titles quote \chepaukPar{} (Chepauk), \edenPar{} (Eden), \deathLeagueEconTwoThreePlus{} (death), \aboveTrendTwoSix{} (2026).}
+\vrow{Show it}{Page~6 $\rightarrow$ set \menu{Season} slicer to 2008--2015 and show bars update while the title keeps \chepaukPar{} and \edenPar{}.}
+
+% ============================================================================
+\section{Visualization principles}
+
+\begin{vivaq}{Page~2's subtitle says ``Comparable first innings only'', yet the heatmap uses all innings---why?}\label{q:25}
+That is an honest weak spot (\ref{ws:1}): the subtitle applies to the score-band column chart and waterfall, whereas the heatmap plots \code{[Runs per Over]} (\code{[Run Rate]}) across all innings so Over~1's jump from \overOneRunsTwoThree{} (2023) to \overOneRunsTwoSix{} (2026) reflects overall match escalation. Also, Over~20 sits past a horizontal scroll bar in the 640-pixel pivot (\ref{ws:2}).
+\end{vivaq}
+\vrow{The number}{Over~1: \overOneRunsTwoThree{} (2023) $\rightarrow$ \overOneRunsTwoSix{} (2026), rounded in title to \xaOverOneTwoThreeShort{} and \xaOverOneTwoSixShort{}.}
+\vrow{Show it}{Page~2 $\rightarrow$ click the heatmap $\rightarrow$ check \menu{Visualizations > Values} (\code{[Runs per Over]}) and scroll right to Over~20.}
+
+\begin{vivaq}{Page~2 says ``Hover a season for its numbers'', so why doesn't the Season tooltip appear?}\label{q:26}
+I created the hidden \emph{Season tooltip} page with four season cards, but in this saved lab PBIR no visual carries a \code{visualTooltip} page binding (\ref{ws:2}). Hovering on Page~2 or Page~3 therefore shows the default field tooltip. I can open the hidden \emph{Season tooltip} tab directly to show the card layout, and attaching it takes two clicks.
+\end{vivaq}
+\vrow{The number}{Hidden \emph{Season tooltip} page holds four classic cards; zero visuals bound in lab PBIR.}
+\vrow{Show it}{Page~3 $\rightarrow$ select line chart $\rightarrow$ \menu{Format > General > Tooltips} (Page = Auto); then click the \menu{Season tooltip} tab.}
+
+\begin{vivaq}{Why does moving the Season slicer to 2008--2022 blank Page~8 completely?}\label{q:27}
+Every visual on Page~8 has a visual-level filter \code{season\_year >= 2023} to spotlight the current auction pool (\ref{ws:6}). That contradicts the subtitle's ``unless the slicer says otherwise'': selecting 2008--2022 in the synced Season slicer intersects with 2023+ to yield zero rows. Note also Kuldeep Yadav's \kuldeepPpEcon{} powerplay cell (\xaKuldeepPpBalls{} balls, \xaKuldeepPpRuns{} runs) and that the decomposition tree opens collapsed.
+\end{vivaq}
+\vrow{The number}{Filter \code{season\_year >= 2023} on all four Page~8 visuals; Kuldeep Yadav \kuldeepPpEcon{} off \xaKuldeepPpBalls{} balls.}
+\vrow{Show it}{Page~8 $\rightarrow$ click the batter scatter $\rightarrow$ open \menu{Filters pane} to show \code{season\_year >= 2023}.}
+
+\begin{vivaq}{Your titles on Pages~6 and 8 promise two reference lines, yet only the X-axis line appears---why?}\label{q:28}
+In this lab build, scatters on Pages~6, 7, and 8 kept their vertical X-axis lines (\code{League par}, \code{No gap}, \code{League SR}, \code{League 10.70}), while the three horizontal Y-axis lines (\xaCoinFlipPct{} on Pages~6--7 and \code{League Batting Average} on Page~8) were omitted (\ref{ws:5}). That leaves the Page~6 and Page~8 titles over-promising until those lines are restored.
+\end{vivaq}
+\vrow{The number}{Three missing Y-axis reference lines across Pages~6--8; four X-axis lines present.}
+\vrow{Show it}{Page~8 $\rightarrow$ select batter scatter $\rightarrow$ \menu{Analytics pane} $\rightarrow$ show X-axis line present, Y-axis line empty.}
+
+\begin{vivaq}{What happens when you click a bar in ``Title odds, 2027'' on Page~10?}\label{q:29}
+On Page~10, \menu{Edit interactions} blocks the two matchup slicers from filtering the bar chart, pivot, and headline cards, but clicking a bar is not blocked from filtering back (\ref{ws:7}). Clicking a bar cross-filters \code{pred\_2027[Franchise]} while the Team~A slicer stays on Chennai Super Kings, blanking the gauge and playoffs card while leaving the funnel showing RCB's \mcRcbTitlePct{} path under CSK's heading.
+\end{vivaq}
+\vrow{The number}{\nInteractions{} explicit \code{NoFilter} interactions on Page~10; RCB \mcRcbTitlePct{} title, \mcRcbPlayoffsPct{} playoffs.}
+\vrow{Show it}{Page~10 $\rightarrow$ select \menu{Team A} slicer $\rightarrow$ \menu{Format > Edit interactions} to show blocked vs unblocked targets.}
+
+\begin{vivaq}{Why does Page~4's sixes/fours column chart start its Y-axis at \xaCoinFlipPct{} instead of zero, and why mix card types?}\label{q:30}
+Starting the sixes/fours Y-axis at \xaCoinFlipPct{} exaggerates the visual gap from \factorSixesPrePct{} to \factorSixesImpactPct{} (\ref{ws:4}). My intent was to anchor at the coin-flip threshold like the bar chart beside it, though a zero-baseline dot plot or a \xaCoinFlipPct{} reference line would be cleaner. Across pages, Pages~1, 3, and 4 use \nCardsNew{} new Card visuals for label spacing, while the remaining pages use \nCardsClassic{} classic Cards (\ref{ws:10} covers minor polish).
+\end{vivaq}
+\vrow{The number}{Y-axis range \xaCoinFlipPct{}--\xaPageFourAxisEndPct{} on Page~4; \nCardsNew{} new Cards + \nCardsClassic{} classic Cards.}
+\vrow{Show it}{Page~4 $\rightarrow$ select bottom-right column chart $\rightarrow$ \menu{Format > Y-axis > Range} (Minimum = \xaCoinFlipPct{}).}
+
+\begin{vivaq}{Why does clicking Mullanpur on Page~6 blank the scatter and heatmap, and why use Bookmarks and Drill-through?}\label{q:31}
+Page~6's bar chart filters to \xaVenueBarMinMatches{}+ matches (2023+) so newer venues appear, while the scatter and heatmap require \xaVenueScatterMinMatches{}+ matches (all seasons). Mullanpur has \claimMullanpurAllMatches{} matches, so clicking its bar blanks the scatter and heatmap. On Page~5, \nBookmarks{} bookmarks (\emph{Help on}/\emph{Help off} with \code{suppressData = True}) toggle reading notes without resetting slicers, and hidden drill-through pages keep main pages uncluttered.
+\end{vivaq}
+\vrow{The number}{Mullanpur \claimMullanpurAllMatches{} matches ($\ge\xaVenueBarMinMatches{}$, $<\xaVenueScatterMinMatches{}$); \nBookmarks{} bookmarks; \nHiddenPages{} hidden pages.}
+\vrow{Show it}{Page~6 $\rightarrow$ click Mullanpur; Page~5 $\rightarrow$ click \menu{Help}/\menu{Hide help}; Page~7 $\rightarrow$ right-click CSK $\rightarrow$ \menu{Drill through}.}
+
+% ============================================================================
+\section{Statistics and forecast}
+
+\begin{vivaq}{If Elo ($K = \eloK{}$) gets \eloTestAccPct{} accuracy and \eloTestLogLoss{} log-loss vs \eloCoinLogLoss{} for a coin flip, isn't it useless?}\label{q:32}
+That near-coin-flip score \emph{is} the insight of Page~9. Tuning on \eloTrainMatches{} matches (2009--2021: \eloTrainAccPct{} accuracy, \eloTrainLogLoss{} log-loss) picked a gentle $K = \eloK{}$ and \eloRegressPct{} pull-back towards \xaEloBase{} to avoid overreacting to noise. Out-of-sample on \eloTestMatches{} matches (2022--2026), Elo scored \eloTestAccPct{} (\eloTestLogLoss{} vs \eloCoinLogLoss{} coin flip)---matching home side (\xaScorecardHomePct{}), last season (\xaScorecardLastSeasonPct{}), and squad ratings (\xaScorecardSquadPct{}) because auctions and T20 variance erase long-run edge.
+\end{vivaq}
+\vrow{The number}{$K = \eloK{}$, \eloRegressPct{} regression; train \eloTrainAccPct{} (\eloTrainLogLoss{}), test \eloTestAccPct{} (\eloTestLogLoss{} vs \eloCoinLogLoss{}).}
+\vrow{Show it}{Page~9 $\rightarrow$ point to \code{Higher Elo rating} (\eloTestAccPct{}) in the scorecard bars and the method card.}
+
+\begin{vivaq}{Why does Mumbai (\mcMiElo{} Elo) have lower 2027 title odds (\mcMiTitlePct{}) than Punjab (\mcPbksElo{} Elo, \mcPbksTitlePct{})?}\label{q:33}
+Two reasons. First, the \mcSims{}-season Monte Carlo replays the 2026 schedule (\mcLeagueMatches{} league games: \mcPairsTwice{} pairs twice, \mcPairsOnce{} once), where Mumbai faces slightly tougher opponents on average (\mcMiOppAvgElo{} vs Punjab's \mcPbksOppAvgElo{}). Second, with \mcSims{} runs, Monte Carlo sampling noise near \xaPbksTitlePctOneDec{} is $\pm\xaMcNoisePts{}$ percentage points, making Mumbai (\xaMiTitlePctOneDec{}) and Punjab (\xaPbksTitlePctOneDec{}) effectively tied.
+\end{vivaq}
+\vrow{The number}{MI Elo \mcMiElo{}, opp \mcMiOppAvgElo{}, title \mcMiTitlePct{}; PBKS Elo \mcPbksElo{}, opp \mcPbksOppAvgElo{}, title \mcPbksTitlePct{}; SE $\approx\pm\xaMcNoisePts{}$ pts.}
+\vrow{Show it}{Page~10 $\rightarrow$ hover over Punjab and Mumbai in \menu{Title odds, 2027}; open \menu{Table view > pred\_2027} for exact Elo.}
+
+\begin{vivaq}{With $r = \rrGapWinCorr{}$ on Page~7 and \aboveTrendTwoSix{} runs above trend on Page~3, are you claiming causation?}\label{q:34}
+No. On Page~7, \code{Run Rate Gap} and \code{Season Win \%} are measured over the same season ($r = \rrGapWinCorr{}$ pooled; within-season \claimWithinSeasonCorrFor{} for / \claimWithinSeasonCorrAgainst{} against)---scoring faster and conceding slower mathematically describe how teams win, not an external cause. Similarly, Page~3 shows a 2023 structural break where the Impact Player rule, flatter pitches, and two bouncers arrived together.
+\end{vivaq}
+\vrow{The number}{Pooled $r = \rrGapWinCorr{}$ (\rowsTeamSeason{} franchise-seasons); within-season \claimWithinSeasonCorrFor{} / \claimWithinSeasonCorrAgainst{}; \aboveTrendTwoSix{} above trend.}
+\vrow{Show it}{Page~7 $\rightarrow$ scatter \& correlation card; Page~3 $\rightarrow$ read \emph{The complicating insight} card.}
+
+\begin{vivaq}{Is Jaipur's \claimJaipurChasePct{} chase rate significant, and why enforce ball and match thresholds?}\label{q:35}
+Jaipur's \claimJaipurChasePct{} chase rate (\xaJaipurChased{}/\xaJaipurDecided{} non-DLS matches) vs the \claimLeagueChasePct{} league rate has a two-sided exact binomial $p = \claimJaipurChaseP{}$, just above the five-percent cut-off. A one-sided test would give $p = \xaJaipurOneSidedP{}$, but I did not choose Jaipur or a direction in advance, and I looked at many grounds, so I treat it as suggestive rather than decisive. Minimum thresholds (\xaVenueBarMinMatches{}+/\xaVenueScatterMinMatches{}+ matches on Page~6; \xaMinBallsBatter{}+/\xaMinBallsDeathBowler{}+ balls on Page~8) prevent tiny-sample outliers like Kuldeep Yadav's \kuldeepPpEcon{} powerplay economy off \xaKuldeepPpBalls{} balls.
+\end{vivaq}
+\vrow{The number}{Jaipur \xaJaipurChased{}/\xaJaipurDecided{} = \claimJaipurChasePct{} ($p = \claimJaipurChaseP{}$); cut-offs \xaVenueBarMinMatches{}, \xaVenueScatterMinMatches{}, \xaMinBallsBatter{}, \xaMinBallsDeathBowler{}.}
+\vrow{Show it}{Page~6 subtitle; Page~8 $\rightarrow$ point to \menu{Kuldeep Yadav} (\kuldeepPpEcon{}) in the Powerplay column.}
+
+\begin{vivaq}{Why do \code{match\_factors} sample sizes differ across factors (\claimPpWicketsMatches{}, \claimMidWicketsMatches{}, \nBoundaryFactorMatches{})?}\label{q:36}
+Starting from \nFullLengthDecidedMatches{} full-length decided matches, \code{match\_factors} excludes ties (\code{a != b}) per factor so neither side receives false credit. Discrete wicket counts tie far more often (\claimPpWicketsMatches{} powerplay-wicket and \claimMidWicketsMatches{} middle-wicket matches) than continuous death run rates (\claimDeathRrMatches{}) or boundary percentages (\nBoundaryFactorMatches{}).
+\end{vivaq}
+\vrow{The number}{\nFullLengthDecidedMatches{} base $\rightarrow$ \nBoundaryFactorMatches{} boundary \%, \claimPpWicketsMatches{} PP wickets, \claimMidWicketsMatches{} mid wickets, \claimDeathRrMatches{} death RR.}
+\vrow{Show it}{Table view $\rightarrow$ select \code{match\_factors} (\rowsMatchFactors{} rows) and inspect the \code{Matches} column.}
+
+% ============================================================================
+\section{Power BI platform}
+
+\begin{vivaq}{Why Import mode instead of DirectQuery or Direct Lake?}\label{q:37}
+Import mode loads the \kitSizeMB{}~MB Excel kit into VertiPaq in-memory storage, delivering sub-second cross-filtering and full DAX support including \code{LINESTX} and \code{TREATAS}. DirectQuery does not support local Excel workbooks and adds query round-trips, whereas Direct Lake applies only to Delta tables inside a Microsoft Fabric Lakehouse.
+\end{vivaq}
+\vrow{The number}{\kitSizeMB{}~MB source \code{.xlsx} kit across \nLoadedTables{} imported tables (\rowsFactDeliveries{} fact rows).}
+\vrow{Show it}{Model view $\rightarrow$ select \code{fact\_deliveries} $\rightarrow$ \menu{Properties > Advanced > Storage mode} = Import.}
+
+\begin{vivaq}{How does refresh work across machines or in Power BI Service?}\label{q:38}
+Locally, all \nLoadedTables{} Excel queries read from the \code{DataFolder} parameter, so changing one path updates the entire workbook. In Power BI Service, refreshing local \code{.xlsx} files requires an On-premises Data Gateway on a running host, whereas storing the Excel folder in OneDrive or SharePoint enables cloud scheduled refresh without a gateway.
+\end{vivaq}
+\vrow{The number}{One \code{DataFolder} parameter feeding \nLoadedTables{} Excel tables.}
+\vrow{Show it}{\menu{Home > Transform data > Manage Parameters} $\rightarrow$ select \code{DataFolder} and inspect its path.}
+
+\begin{vivaq}{How would you implement Row-Level Security (RLS) per IPL franchise?}\label{q:39}
+I would define roles under \menu{Modeling > Manage roles} filtering \code{dim\_team[Franchise]}---or a dynamic \code{USERPRINCIPALNAME()} bridge---which restricts \code{fact\_deliveries}, \code{fact\_appearances}, and \code{dim\_match} measures automatically. However, because \code{team\_season}, \code{elo\_season}, and \code{pred\_2027} do not link to \code{dim\_team}, they would also need relationships or matching RLS rules so forecasts do not leak.
+\end{vivaq}
+\vrow{The number}{RLS on \code{dim\_team} covers \nFranchises{} franchises; \code{team\_season} and \code{pred\_2027} lack \code{dim\_team} links.}
+\vrow{Show it}{Report view $\rightarrow$ \menu{Modeling > Manage roles} and \menu{View as}; Model view to show \code{team\_season}'s gap.}
+
+\begin{vivaq}{How did you check performance, and why keep a \code{.pbip} (TMDL + PBIR) alongside the \code{.pbix}?}\label{q:40}
+I run \menu{Optimize > Performance analyzer} to inspect DAX query and visual-render milliseconds on dense pages like Page~2's heatmap and Page~8's scatters so nothing lags during the live demo. Saving as \code{.pbip} exposes plain-text TMDL and PBIR JSON for Git version control and automated verification, while \code{.pbix} satisfies Moodle's submission zip (\ref{ws:13}).
+\end{vivaq}
+\vrow{The number}{\nVisualsTotal{} visuals (\nDataVisuals{} data visuals) parsed automatically from lab PBIR/TMDL.}
+\vrow{Show it}{Report view $\rightarrow$ \menu{Optimize > Performance analyzer > Start recording > Refresh visuals} on Page~8.}

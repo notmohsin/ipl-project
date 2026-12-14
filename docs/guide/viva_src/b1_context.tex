@@ -1,0 +1,101 @@
+\chapter{Context, usage, data source}
+\label{sec:b1}
+
+This chapter covers the first viva heading in the BUAN301 rubric: where the data comes from, why the Indian Premier League (IPL) is a suitable modelling problem, which business decisions each report page supports, what the data leaves out, and how the pipeline stays reproducible and licence-compliant.
+
+\section{Data source and licence: Cricsheet (ODC-By)}
+
+\subsubsection*{Cricsheet ball-by-ball IPL archive}
+\vrow{What.}{Official ball-by-ball JSON archive of every men's IPL match (\xcRawJsonCount{} matches, \rowsFactDeliveries{} deliveries) across \nSeasons{} seasons from \xcFirstMatchDate{} to \xcLastMatchDate{}, published by Cricsheet (\code{cricsheet.org}).}
+\vrow{Why.}{Season points tables and batting averages hide how T20 matches are won. Ball-by-ball records let us separate powerplay, middle, and death overs, isolate legal balls from wides and no-balls, exclude super overs from rate metrics, and attribute every delivery to striker, non-striker, bowler, and fielder.}
+\vrow{Where.}{Stored locally as \xcRawJsonCount{} match JSON files (schema version~\xcCricsheetVersion{}) in \code{data/raw/}, alongside \code{CRICSHEET\_README.txt} and \code{CRICSHEET\_LICENSE.txt}. Credited on Page~11 (\menu{11 Data \& model}) and refreshed via \code{make download}.}
+\vrow{When.}{Snapshot downloaded on 25~Nov~2026 covering all \nSeasons{} IPL editions (2008--2026). Matches are dated at the ball's match level; no live or streaming feed is connected.}
+\vrow{How.}{Each JSON file holds match metadata (\code{info.dates}, \code{season}, \code{teams}, \code{venue}, \code{toss}, \code{outcome}, \code{registry.people}) and nested arrays (\code{innings} $\rightarrow$ \code{overs} $\rightarrow$ \code{deliveries} $\rightarrow$ \code{wickets}, \code{fielders}, \code{replacements}, \code{review}).}
+\vrow{If pushed.}{\textbf{Q: What licence governs Cricsheet data, and what does it require?} It is published under the \emph{Open Data Commons Attribution License (ODC-By)}. Under Section~4 of \code{CRICSHEET\_LICENSE.txt}, I may freely share, modify, and build derived databases or reports as long as I attribute Cricsheet publicly---which Page~11 does explicitly. The licence covers database rights, not third-party trademarks such as team logos or IPL marks.\\
+\textbf{Q: Why JSON instead of downloading CSVs?} Cricsheet's JSON format preserves the per-match person registry IDs, exact powerplay windows, Impact Player and concussion replacements, and DRS review records that older flat CSV exports flatten away or omit.}
+\vrow{Show it.}{Open Page~11 (\menu{11 Data \& model}) to show the source subtitle and pipeline summary card; in the repo, open \code{data/raw/CRICSHEET\_README.txt} and \code{CRICSHEET\_LICENSE.txt}.}
+
+\begin{sayit}
+Every number in this report starts from \xcRawJsonCount{} official Cricsheet JSON files spanning \xcFirstMatchDate{} to \xcLastMatchDate{}, used under the ODC-By attribution licence. I avoided pre-aggregated season tables because they cannot separate phase scoring, super overs, or non-bowler dismissals cleanly.
+\end{sayit}
+
+\section{Why this is a suitable problem (rubric: uniqueness of problem and data)}
+
+The BUAN301 rubric allocates \xcRubricTotal{} marks equally across three pillars (\xcRubricPart{} for Data and Semantic Model, \xcRubricPart{} for Main Analysis, and \xcRubricPart{} for the Viva) and explicitly lists \emph{Sports Analytics} as an indicative domain, provided the dataset is complex enough to require genuine semantic modelling before analysis.
+
+\begin{keyidea}[Four reasons this dataset earns full semantic modelling]
+\begin{enumerate}
+  \item \textbf{Multi-grain hierarchy.} Raw data arrives as deeply nested JSON at five levels (match, innings, over, delivery, and event sub-records such as wickets, fielders, replacements, and DRS reviews). One Power BI flat table would either duplicate match attributes \rowsFactDeliveries{} times or lose ball-level detail.
+  \item \textbf{Identity and slowly changing names.} Across \nSeasons{} seasons, \nRawTeams{} raw team strings map to \nFranchises{} franchises (\xcActiveFranchises{} active, \xcDefunctFranchises{} defunct---keeping Deccan Chargers distinct from Sunrisers Hyderabad because ownership and squads were new), \nRawVenues{} venue spellings map to \nCleanVenues{} grounds, and \rowsDimPlayer{} players are disambiguated using Cricsheet's registry IDs so same-name players never merge.
+  \item \textbf{Role-playing entities.} A single match involves two competing teams, a toss winner, a side batting first, a chasing side, and a winner; a single delivery involves a batter, non-striker, bowler, and dismissed player. Modelling those cleanly requires inactive relationships and \code{USERELATIONSHIP}.
+  \item \textbf{Structural rule changes and edge cases.} The 2023 Impact Player rule altered scoring regimes (\aboveTrendTwoSix{} runs above the pre-2023 trend by 2026), while \xcNoResultMatches{} no-result matches, \xcDlsMatches{} DLS matches, \xcReducedMatches{} reduced-overs games, \xcTiedMatches{} tied super-over matches, and \xcMiscountedOversMatches{} miscounted-over anomalies must be flagged rather than deleted so every denominator matches cricket rules.
+\end{enumerate}
+\end{keyidea}
+
+\section{Business framing: stakeholders and decisions by page}
+
+The report answers one overarching strategic question---\emph{What makes a winning IPL team?}---broken into seven operational questions across \nVisiblePages{} visible pages (plus \nHiddenPages{} hidden pages: two drill-through detail pages and one tooltip page). Rather than a generic fan dashboard, each page serves specific franchise stakeholders:
+
+\begin{itemize}
+  \item \textbf{Auction strategist / list manager:} allocates a finite salary purse across batting slots and bowling phases, deciding whether to pay for powerplay strike rate, boundary hitters, or scarce death-overs bowlers.
+  \item \textbf{Match-day analyst / coaching staff:} sets the toss decision, phase-wise run-rate targets, and venue-specific team balance (spin vs pace, par scores) before each fixture.
+  \item \textbf{Front-office leadership / team director:} evaluates season performance via run-rate gap rather than noisy win--loss streaks, and calibrates expectations against forecast uncertainty.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{navy}}p{0.6cm}p{2.9cm}p{3.6cm}X@{}}
+\toprule
+\textsf{\textbf{\#}} & \textsf{\textbf{Page}} & \textsf{\textbf{Primary stakeholder}} & \textsf{\textbf{Decision supported}}\\
+\midrule
+1 & \menu{1 The question} & Front office, all users & Executive frame: contrasts high-leverage drivers (boundary edge \factorBoundaryWinPct{}, run-rate gap) against low-leverage noise (toss \claimTossWinPctAll{}).\\
+2 & \menu{2 Q1 Scoring} & Match-day analyst, batter coach & Recalibrates par totals and over-by-over pacing as 220+ totals jumped from \bandTwoTwentyPrePct{} (2018--22) to \bandTwoTwentyImpactPct{} (2023--26).\\
+3 & \menu{3 Q1 Impact era} & Auction strategist & Shifts recruitment budget from top-order anchors toward ball-one powerplay hitters after the 2023 structural break.\\
+4 & \menu{4 Q2 What wins} & Match-day analyst & Prioritises boundary differential at both ends (hit more, concede fewer) over toss or batting order.\\
+5 & \menu{5 Q3 Toss} & Captain, match-day analyst & Stops automatic ``field first'' calls where edge is small (\claimChaseWinPctNoDls{} chasing) and updates defensive targets (200--219 chased \chaseTwoHundredImpactPct{} since 2023 vs \chaseTwoHundredPrePct{} pre-2023).\\
+6 & \menu{6 Q4 Venues} & Match-day analyst, selector & Tailors XI balance and par targets per ground (e.g.\ \chepaukPar{} at Chepauk vs \edenPar{} at Eden Gardens; chase rate \claimJaipurChasePct{} at Jaipur).\\
+7 & \menu{7 Q5 Teams} & Team director & Benchmarks franchise balance via run-rate gap ($r = \rrGapWinCorr{}$ with season win~\%; \championsTopTwoGap{} of \nChampions{} champions ranked 1st or 2nd).\\
+8 & \menu{8 Q6 Players} & Auction strategist & Identifies scarce auction assets: high-strike-rate top-order hitters and sub-\deathLeagueEconTwoThreePlus{} death bowlers (e.g.\ Bumrah at \bumrahDeathEconTwoThreePlus{}).\\
+9 & \menu{9 Q7 Rankings} & Front office & Tests whether past-results Elo predicts future matches (\eloTestAccPct{} test accuracy on 2022--26); shifts focus from table momentum to process.\\
+10 & \menu{10 Q7 Forecast 2027} & Front office, media analyst & Simulates \mcSims{} seasons to stress-test playoff/title odds (favourite RCB at \mcRcbTitlePct{}) and head-to-head matchup probabilities.\\
+11 & \menu{11 Data \& model} & Technical reviewer, examiner & Audits provenance, ODC-By licence, pipeline steps, exclusion rules, and seasonal schedule shifts (e.g.\ UAE 2020).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Two hidden drill-through pages (\menu{Team detail} from Page~7 and \menu{Player profile} from Page~8) let the strategist or analyst inspect an individual franchise's or player's phase splits, and the hidden \menu{Season tooltip} page provides year-level hover context (though note Weak Spot~2: it is not bound to Page~2's heatmap or Page~3's line chart in the lab build).
+
+\section{Data limits and analytical boundaries}
+
+Knowing what the data \emph{cannot} say is as important in the viva as knowing what it shows:
+
+\begin{itemize}
+  \item \textbf{No auction prices or contract values.} Cricsheet contains on-field events only. We identify \emph{where} scarcity sits (e.g.\ death economy spread), not runs-per-crore ROI.
+  \item \textbf{No ball-tracking or spatial coordinates.} There is no Hawk-Eye pitch map, release speed, swing, seam, or wagon-wheel trajectory, so venue differences are measured through scoring and chasing outcomes rather than pitch-bounce physics.
+  \item \textbf{No non-dismissal fielding metrics.} Cricsheet records fielders only when a wicket falls (catches, stumpings, run-outs); dropped catches, misfields, and runs saved are absent.
+  \item \textbf{Forecast scope (\code{pred\_2027}).} The 2027 Monte Carlo relies purely on historical match results via Elo ratings replayed over the \mcLeagueMatches{}-match 2026 league schedule; it cannot see 2027 auction transfers, injuries, or retirements.
+  \item \textbf{Scoring \& recording quirks.} In \code{fact\_deliveries}, \nNonStrikerDismissals{} non-striker dismissals (\nNonStrikerRunOuts{} run-outs and \nNonStrikerRetiredOut{} retired-out) inherit the \emph{striker's} \code{batting\_position}; no visual slices dismissals by batting position, so every visible chart is unaffected. Additionally, \xcMiscountedOversMatches{} historical matches carry \code{has\_miscounted\_overs = TRUE}, and DRS records in \code{fact\_reviews} (\rowsFactReviews{} rows, 2018--2026) exist in the model for optional follow-up (\drsOverturnedPct{} overturned overall, umpire chi-square $p = \drsChiSquareP{}$) without a dedicated report page.
+\end{itemize}
+
+\section{Ethics, privacy, and reproducibility}
+
+\begin{itemize}
+  \item \textbf{Ethics and privacy.} All records describe public professional sporting fixtures; no private, biometric, or personally identifiable off-field data is stored. Player disambiguation uses Cricsheet's public registry keys.
+  \item \textbf{Reproducibility.} Running \code{make data} executes the full deterministic chain (\code{ingest.py} $\rightarrow$ \code{build\_tables.py} $\rightarrow$ \code{export\_xlsx.py} $\rightarrow$ \code{pytest -q}); \code{make extras} fixes the Monte Carlo RNG seed (\code{2027}) so \code{model\_extras.xlsx} reproduces identically; and \code{src/make\_explore\_notebook.py} cross-checks Power Query and DAX definitions in pandas.
+\end{itemize}
+
+\subsubsection*{Automated data validation (\code{tests/test\_data.py})}
+\vrow{What.}{A \code{pytest} suite of \xcTestCount{} collected tests across \xcTestFunctions{} test functions that verify pipeline integrity before Power BI loads a single row.}
+\vrow{Why.}{Catching silent row drops, duplicate player names, broken foreign keys, or rule bugs in Python prevents corrupted numbers from ever reaching a DAX measure.}
+\vrow{Where.}{Defined in \code{tests/test\_data.py}; run against \code{data/processed/tables/*.parquet}, \code{data/mappings/*.csv}, and \code{data/raw/*.json}.}
+\vrow{When.}{Executed automatically at the end of \code{make data} or manually via \code{make test}.}
+\vrow{How.}{The \xcTestCount{} checks span four groups:
+  \begin{enumerate}
+    \item \emph{Completeness (9 cases):} one row in \code{dim\_match} per raw JSON file (\xcRawJsonCount{}); unique \code{player\_name} across \rowsDimPlayer{} players; unique primary keys on six core tables (\code{dim\_match}, \code{dim\_team}, \code{dim\_venue}, \code{dim\_player}, \code{fact\_deliveries}, \code{fact\_wickets}); and season match counts between \xcPlausibleMinMatches{} and \xcPlausibleMaxMatches{} (actual \xcActualMinSeasonMatches{}--\xcActualMaxSeasonMatches{}).
+    \item \emph{Referential integrity (4 tests):} no null foreign keys on \code{fact\_deliveries}; every player ID across deliveries, fielding, appearances, and Player of the Match exists in \code{dim\_player}; every \code{fact\_*} \code{match\_id} exists in \code{dim\_match}; and all raw team, venue, and wicket names are covered by \code{data/mappings/*.csv}.
+    \item \emph{Cricket logic (5 tests):} normal innings have $\le 120$ legal balls (outside super overs and the \xcMiscountedOversMatches{} miscounted-over games) and $\le 10$ wickets; non-DLS, non-reduced \code{target\_runs} equal first-innings runs $+ 1$; all summary fact tables reconcile to \code{fact\_deliveries} run and wicket sums; delivery flags obey cricket rules (\code{is\_ball\_faced == \textasciitilde{}is\_wide}, run-outs not credited to bowlers); and Python wicket rules match \code{dim\_wicket\_kind.csv}.
+    \item \emph{Famous scorecards (4 tests):} exact assertions against known IPL matches---the 2008 opener (KKR 222/3 vs RCB 82/10, McCullum 158 off 73), the 2016 final (SRH 208/7 vs RCB 200/7), the 2019 final (MI 149/8 vs CSK 148/7), and Gayle's 175 off 66 balls (17 sixes).
+  \end{enumerate}}
+\vrow{If pushed.}{\textbf{Q: Why test \code{player\_name} uniqueness if \code{player\_id} is the primary key?} Because Power BI visuals and the \menu{Player profile} drill-through group by \code{dim\_player[player\_name]}. If two distinct players shared a string, Power BI would merge their career stats into one row.\\
+\textbf{Q: Do these tests prove Power BI is right?} They prove the exported data is right. Power Query mappings and DAX measures are verified separately against \code{notebooks/02\_explore.ipynb} and \code{powerbi/checks.dax}.}
+\vrow{Show it.}{In a terminal, run \code{.venv/bin/pytest -v tests/test\_data.py} to show all \xcTestCount{} checks passing; in Power BI Desktop, point to Page~11's \emph{Data quality} cards (\xcNoResultMatches{} no-result, \xcDlsMatches{} DLS, \xcReducedMatches{} reduced-overs, \xcTiedMatches{} tied, \xcSuperOverMatches{} super-over matches).}

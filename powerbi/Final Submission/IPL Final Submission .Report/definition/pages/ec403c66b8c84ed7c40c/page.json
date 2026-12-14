@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "ec403c66b8c84ed7c40c",
+  "displayName": "5 Q3 Toss",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280
+}

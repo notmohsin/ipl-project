@@ -5,7 +5,7 @@
 Output (open IPL.pbip in Power BI Desktop, then File > Save as > .pbix):
   powerbi/desktop/IPL.pbip
   powerbi/desktop/IPL Model.SemanticModel/   TMDL: tables, Power Query (M), measures, relationships
-  powerbi/desktop/IPL Report.Report/         PBIR: the same 11 pages as the web report
+  powerbi/desktop/IPL Report.Report/         PBIR: the same 12 pages as the web report
 
 What happens where (the viva story):
   * Python (src/) only flattened the JSON into raw tables (data/export/*.xlsx).

@@ -1,0 +1,195 @@
+relationship rel01
+	fromColumn: fact_deliveries.match_id
+	toColumn: dim_match.match_id
+
+relationship rel02
+	fromColumn: fact_deliveries.over_no
+	toColumn: dim_phase.over_no
+
+relationship rel03
+	fromColumn: fact_deliveries.batting_team_id
+	toColumn: dim_team.team_id
+
+relationship rel04
+	isActive: false
+	fromColumn: fact_deliveries.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship rel05
+	fromColumn: fact_deliveries.batter_id
+	toColumn: dim_player.player_id
+
+relationship rel06
+	isActive: false
+	fromColumn: fact_deliveries.bowler_id
+	toColumn: dim_player.player_id
+
+relationship rel07
+	isActive: false
+	fromColumn: fact_deliveries.player_out_id
+	toColumn: dim_player.player_id
+
+relationship rel08
+	isActive: false
+	fromColumn: fact_deliveries.non_striker_id
+	toColumn: dim_player.player_id
+
+relationship rel09
+	fromColumn: fact_deliveries.wicket_kind
+	toColumn: dim_wicket_kind.wicket_kind
+
+relationship rel10
+	fromColumn: fact_deliveries.batting_position
+	toColumn: dim_batting_position.batting_position
+
+relationship rel11
+	fromColumn: dim_match.season_label
+	toColumn: dim_season.season_label
+
+relationship rel12
+	fromColumn: dim_match.venue_id
+	toColumn: dim_venue.venue_id
+
+relationship rel13
+	fromColumn: dim_match.match_date
+	toColumn: dim_date.Date
+
+relationship rel14
+	isActive: false
+	fromColumn: dim_match.team1_id
+	toColumn: dim_team.team_id
+
+relationship rel15
+	isActive: false
+	fromColumn: dim_match.team2_id
+	toColumn: dim_team.team_id
+
+relationship rel16
+	isActive: false
+	fromColumn: dim_match.toss_winner_id
+	toColumn: dim_team.team_id
+
+relationship rel17
+	isActive: false
+	fromColumn: dim_match.winner_id
+	toColumn: dim_team.team_id
+
+relationship rel18
+	isActive: false
+	fromColumn: dim_match.bat_first_team_id
+	toColumn: dim_team.team_id
+
+relationship rel19
+	isActive: false
+	fromColumn: dim_match.chase_team_id
+	toColumn: dim_team.team_id
+
+relationship rel20
+	isActive: false
+	fromColumn: dim_match.player_of_match_id
+	toColumn: dim_player.player_id
+
+relationship rel21
+	fromColumn: fact_team_innings.match_id
+	toColumn: dim_match.match_id
+
+relationship rel22
+	fromColumn: fact_team_innings.batting_team_id
+	toColumn: dim_team.team_id
+
+relationship rel23
+	isActive: false
+	fromColumn: fact_team_innings.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship rel24
+	fromColumn: fact_batting_innings.match_id
+	toColumn: dim_match.match_id
+
+relationship rel25
+	fromColumn: fact_batting_innings.batting_team_id
+	toColumn: dim_team.team_id
+
+relationship rel26
+	isActive: false
+	fromColumn: fact_batting_innings.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship rel27
+	fromColumn: fact_batting_innings.batter_id
+	toColumn: dim_player.player_id
+
+relationship rel28
+	isActive: false
+	fromColumn: fact_batting_innings.dismissed_by_bowler_id
+	toColumn: dim_player.player_id
+
+relationship rel29
+	fromColumn: fact_batting_innings.batting_position
+	toColumn: dim_batting_position.batting_position
+
+relationship rel30
+	fromColumn: fact_bowling_innings.match_id
+	toColumn: dim_match.match_id
+
+relationship rel31
+	fromColumn: fact_bowling_innings.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship rel32
+	isActive: false
+	fromColumn: fact_bowling_innings.batting_team_id
+	toColumn: dim_team.team_id
+
+relationship rel33
+	fromColumn: fact_bowling_innings.bowler_id
+	toColumn: dim_player.player_id
+
+relationship rel34
+	fromColumn: fact_appearances.match_id
+	toColumn: dim_match.match_id
+
+relationship rel35
+	fromColumn: fact_appearances.team_id
+	toColumn: dim_team.team_id
+
+relationship rel36
+	fromColumn: fact_appearances.player_id
+	toColumn: dim_player.player_id
+
+relationship rel37
+	fromColumn: fact_fielding.match_id
+	toColumn: dim_match.match_id
+
+relationship rel38
+	fromColumn: fact_fielding.bowling_team_id
+	toColumn: dim_team.team_id
+
+relationship rel39
+	fromColumn: fact_fielding.fielder_id
+	toColumn: dim_player.player_id
+
+relationship rel40
+	fromColumn: fact_reviews.match_id
+	toColumn: dim_match.match_id
+
+relationship rel41
+	fromColumn: fact_reviews.reviewing_team_id
+	toColumn: dim_team.team_id
+
+relationship rel42
+	fromColumn: fact_reviews.batter_id
+	toColumn: dim_player.player_id
+
+relationship rel43
+	fromColumn: pred_2027_path.Franchise
+	toColumn: pred_2027.Franchise
+
+relationship rel44
+	fromColumn: elo_season.Franchise
+	toColumn: pred_2027.Franchise
+
+relationship rel45
+	fromColumn: team_season.season_year
+	toColumn: dim_season.season_year
+

@@ -1,0 +1,56 @@
+% GENERATED - do not edit
+\begin{longtable}{@{}p{3.4cm}rrp{3.6cm}p{4.6cm}@{}}
+\toprule \textsf{\textbf{Table}} & \textsf{\textbf{Rows}} & \textsf{\textbf{Cols}} & \textsf{\textbf{Role \& usage}} & \textsf{\textbf{What one row means (grain)}}\\ \midrule\endhead
+\code{\_Measures} & 1 & 1 & Measure container table (Active in report) & Single dummy column holding all 100 DAX measures\\
+\code{dim\_batting\_position} & 11 & 4 & Dimension (loaded as-is) (Active in report) & Batting positions 1--11 and their group (Top order, Middle order, Lower order)\\
+\code{dim\_date} & 6,940 & 6 & DAX calculated date dimension (Active in report) & Calendar dates 2008-01-01 to 2026-12-31 with Year, Month, Weekday\\
+\code{dim\_match} & 1,243 & 29 & Dimension / match header (Power Query cleaned) (Active in report) & One row per IPL match: date, teams, toss, result, stage, match flags\\
+\code{dim\_opponent} & 10 & 3 & Disconnected parameter dimension (Active in report) & The 10 active 2027 franchises as Team B for matchup simulation\\
+\code{dim\_phase} & 20 & 4 & Dimension (Power Query generated) (Active in report) & Overs 0--19 (display 1--20) mapped to Powerplay, Middle, Death\\
+\code{dim\_player} & 816 & 5 & Dimension (PQ cleaned: Remove blank rows) (Active in report) & One row per player (Cricsheet registry ID, name, career span)\\
+\code{dim\_score\_band} & 6 & 4 & Disconnected parameter dimension (Active in report) & Six 1st-innings score bands (\textless{}140 to 220+) with min/max bounds\\
+\code{dim\_season} & 19 & 7 & Dimension (PQ Group By on dim\_match) (Active in report) & One row per IPL season (2008--2026) with edition and era labels\\
+\code{dim\_team} & 19 & 5 & Dimension (PQ merged with map\_franchise) (Active in report) & The 19 raw Cricsheet team names merged into 15 franchises\\
+\code{dim\_venue} & 41 & 5 & Dimension (PQ merged with map\_venue) (Active in report) & The 41 raw ground names merged into 36 standardised venues\\
+\code{dim\_wicket\_kind} & 10 & 5 & Dimension (loaded as-is) (Active in report) & Dismissal kinds (caught, bowled, run out, etc.) and bowler credit\\
+\code{elo\_season} & 166 & 5 & Model extras table (loaded as-is) (Active in report) & Season-end Elo rating and rank per franchise and season\\
+\code{fact\_appearances} & 27,909 & 11 & Fact table (used on Page 3) (Active in report) & One row per player per match (including impact\_sub\_in flag)\\
+\code{fact\_batting\_innings} & 19,196 & 21 & Fact table (unused; PQ Remove blank rows) (\textcolor{coral}{Unused on pages}) & One row per batter per innings (runs, balls, 4s, 6s, 50/100)\\
+\code{fact\_bowling\_innings} & 14,734 & 20 & Fact table (unused on pages) (\textcolor{coral}{Unused on pages}) & One row per bowler per innings (overs, runs, wickets, figures)\\
+\code{fact\_deliveries} & 295,732 & 34 & Core fact table (drives most visuals) (Active in report) & One row per ball bowled across all IPL matches (grain: delivery)\\
+\code{fact\_fielding} & 11,676 & 10 & Fact table (unused on pages) (\textcolor{coral}{Unused on pages}) & One row per fielding dismissal (catches, stumpings, run-outs)\\
+\code{fact\_reviews} & 990 & 13 & Fact table (unused on pages) (\textcolor{coral}{Unused on pages}) & One row per DRS review (2018--2026): umpire, call, overturned\\
+\code{fact\_team\_innings} & 2,514 & 27 & Fact table (unused on pages) (\textcolor{coral}{Unused on pages}) & One row per team innings (totals, wickets, extras, overs)\\
+\code{match\_factors} & 33 & 6 & Disconnected summary table (Active in report) & Winner vs loser edge win rates across 11 factors and 3 eras\\
+\code{model\_scorecard} & 6 & 6 & Disconnected summary table (Active in report) & Six predictors vs winner accuracy and Wilson CIs on 2022--26\\
+\code{pred\_2027} & 10 & 11 & Forecast table (one side of path/elo) (Active in report) & Ten 2027 franchises: 2026 end Elo, 2027 rating, simulated odds\\
+\code{pred\_2027\_path} & 30 & 4 & Forecast detail (many side to pred\_2027) (Active in report) & Long form of pred\_2027 stage odds (playoffs, final, title)\\
+\code{team\_season} & 166 & 11 & Season summary fact (linked only to dim\_season) (Active in report) & One row per franchise-season: run-rate gap, win \%, champion flag\\
+\bottomrule\end{longtable}
+
+\subsection*{Column visibility, sort-by columns, and summarization}
+\begin{itemize}
+\item \code{\_Measures}: Hidden: \code{measure\_home}.
+\item \code{dim\_batting\_position}: Hidden: \code{group\_order}; Sort by: \code{position\_group} $\rightarrow$ \code{group\_order}.
+\item \code{dim\_date}: Hidden: \code{Month\_No}, \code{Weekday\_No}; Sort by: \code{Month} $\rightarrow$ \code{Month\_No}, \code{Weekday} $\rightarrow$ \code{Weekday\_No}.
+\item \code{dim\_match}: Hidden: \code{match\_id}, \code{venue\_id}, \code{team1\_id}, \code{team2\_id}, \code{toss\_winner\_id}, \code{bat\_first\_team\_id}, \code{chase\_team\_id}, \code{winner\_id}, \code{player\_of\_match\_id}.
+\item \code{dim\_phase}: Hidden: \code{phase\_order}; Sort by: \code{Phase} $\rightarrow$ \code{phase\_order}.
+\item \code{dim\_player}: Hidden: \code{player\_id}.
+\item \code{dim\_score\_band}: Hidden: \code{Band Order}, \code{Band Min}, \code{Band Max}; Sort by: \code{Score Band} $\rightarrow$ \code{Band Order}.
+\item \code{dim\_season}: Hidden: \code{era\_order}; Sort by: \code{era\_group} $\rightarrow$ \code{era\_order}.
+\item \code{dim\_team}: Hidden: \code{team\_id}.
+\item \code{dim\_venue}: Hidden: \code{venue\_id}.
+\item \code{elo\_season}: Summarize By Sum: \code{season\_year}, \code{Elo}, \code{Elo Rank}.
+\item \code{fact\_appearances}: Hidden: \code{appearance\_id}, \code{match\_id}, \code{team\_id}, \code{player\_id}.
+\item \code{fact\_batting\_innings}: Hidden: \code{batting\_innings\_id}, \code{match\_id}, \code{batting\_team\_id}, \code{bowling\_team\_id}, \code{batter\_id}, \code{dismissed\_by\_bowler\_id}; Summarize By Sum: \code{innings\_no}, \code{batting\_position}, \code{runs}, \code{balls\_faced}, \code{fours}, \code{sixes}, \code{dots\_faced}.
+\item \code{fact\_bowling\_innings}: Hidden: \code{bowling\_innings\_id}, \code{match\_id}, \code{bowling\_team\_id}, \code{batting\_team\_id}, \code{bowler\_id}; Summarize By Sum: \code{innings\_no}, \code{bowling\_order}, \code{legal\_balls}, \code{maidens}, \code{runs\_conceded}, \code{wickets}, \code{dots}, \code{fours\_conceded}, \code{sixes\_conceded}, \code{wides}, \code{noballs}.
+\item \code{fact\_deliveries}: Hidden: \code{delivery\_id}, \code{match\_id}, \code{batting\_team\_id}, \code{bowling\_team\_id}, \code{batter\_id}, \code{non\_striker\_id}, \code{bowler\_id}, \code{player\_out\_id}; Summarize By Sum: \code{innings\_no}, \code{over\_no}, \code{ball\_seq}, \code{batting\_position}, \code{runs\_batter}, \code{runs\_extras}, \code{runs\_total}, \code{bowler\_runs}, \code{extras\_wides}, \code{extras\_noballs}, \code{extras\_byes}, \code{extras\_legbyes}, \code{extras\_penalty}.
+\item \code{fact\_fielding}: Hidden: \code{fielding\_id}, \code{wicket\_id}, \code{match\_id}, \code{bowling\_team\_id}, \code{fielder\_id}; Summarize By Sum: \code{innings\_no}.
+\item \code{fact\_reviews}: Hidden: \code{review\_id}, \code{delivery\_id}, \code{match\_id}, \code{reviewing\_team\_id}, \code{batter\_id}; Summarize By Sum: \code{innings\_no}, \code{over\_no}.
+\item \code{fact\_team\_innings}: Hidden: \code{team\_innings\_id}, \code{match\_id}, \code{batting\_team\_id}, \code{bowling\_team\_id}; Summarize By Sum: \code{innings\_no}, \code{runs}, \code{wickets}, \code{legal\_balls}, \code{extras}, \code{wides}, \code{noballs}, \code{byes}, \code{legbyes}, \code{penalty}, \code{fours}, \code{sixes}, \code{dots}, \code{powerplay\_runs}, \code{powerplay\_wickets}, \code{target\_runs}, \code{target\_overs}.
+\item \code{match\_factors}: Hidden: \code{Factor Order}; Sort by: \code{Factor} $\rightarrow$ \code{Factor Order}; Summarize By Sum: \code{Win \% With Edge}, \code{Matches}.
+\item \code{model\_scorecard}: Hidden: \code{Predictor Order}; Sort by: \code{Predictor} $\rightarrow$ \code{Predictor Order}; Summarize By Sum: \code{Picks Winner \%}, \code{Matches}, \code{CI Low}, \code{CI High}.
+\item \code{pred\_2027}: Sort by: \code{Franchise} $\rightarrow$ \code{Forecast Rank}, \code{Short} $\rightarrow$ \code{Forecast Rank}; Summarize By Sum: \code{Forecast Rank}, \code{Elo 2026 End}, \code{Rating 2027}, \code{Expected Wins}, \code{Top Seed \%}, \code{Playoffs \%}, \code{Final \%}, \code{Title \%}.
+\item \code{pred\_2027\_path}: Hidden: \code{Stage Order}; Sort by: \code{Stage} $\rightarrow$ \code{Stage Order}; Summarize By Sum: \code{Probability}.
+\item \code{team\_season}: Summarize By Sum: \code{season\_year}, \code{Run Rate For}, \code{Run Rate Against}, \code{Run Rate Gap}, \code{Matches}, \code{Wins}, \code{Season Win \%}, \code{Gap Rank}.
+\end{itemize}

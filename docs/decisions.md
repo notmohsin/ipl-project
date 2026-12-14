@@ -7,7 +7,7 @@ One line per data decision. Each one is a viva answer.
 - **Scope:** all 1,243 IPL matches, 2008 to 2026 (19 seasons), including the full 2026 season (final on 31 May 2026).
 - **Unit of the source:** one JSON file per match; `match_id` = the Cricsheet file name.
 
-## Python vs Power Query split
+## Python vs Power Query split 
 - **Python does:**
   - structure: unnests the JSON, assigns IDs, computes per-ball flags
   - convenience summary tables (innings, overs, partnerships), each reconciled with the deliveries in the tests

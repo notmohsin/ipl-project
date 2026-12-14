@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "IPL Final Submission "
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "28144b44-5977-4bec-ad8f-d1859f7f7bbb"
+  }
+}

@@ -248,10 +248,19 @@ Catches =
 // 61. Folder: DRS. Format: #,0
 DRS Reviews = COUNTROWS ( fact_reviews )
 
-// 62. Folder: DRS. Format: 0.0%
-DRS Overturned % = DIVIDE ( CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () ), [DRS Reviews] )
+// 62. Folder: DRS. Format: #,0
+DRS Overturned = CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () )
 
-// 63. Folder: Depth. Format: #,0
+// 63. Folder: DRS. Format: 0.0%
+DRS Overturned % = DIVIDE ( [DRS Overturned], [DRS Reviews] )
+
+// 64. Folder: DRS. Format: 0.0%
+League DRS Overturned % = CALCULATE ( [DRS Overturned %], REMOVEFILTERS ( fact_reviews[umpire_name] ) )
+
+// 65. Folder: DRS. Format: text
+Umpire Colour = IF ( [DRS Overturned %] < [League DRS Overturned %], "#E8A800", "#7FA6CC" )
+
+// 66. Folder: Depth. Format: #,0
 First Innings in Band =
     VAR lo = MIN ( dim_score_band[Band Min] )
     VAR hi = MAX ( dim_score_band[Band Max] )
@@ -262,10 +271,10 @@ First Innings in Band =
         )
     RETURN COUNTROWS ( FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi ) )
 
-// 64. Folder: Depth. Format: 0.0%
+// 67. Folder: Depth. Format: 0.0%
 First Innings in Band % = DIVIDE ( [First Innings in Band], CALCULATE ( [First Innings in Band], REMOVEFILTERS ( dim_score_band ) ) )
 
-// 65. Folder: Depth. Format: 0.0%
+// 68. Folder: Depth. Format: 0.0%
 Chase Win % by Band =
     VAR lo = MIN ( dim_score_band[Band Min] )
     VAR hi = MAX ( dim_score_band[Band Max] )
@@ -277,7 +286,7 @@ Chase Win % by Band =
     VAR inband = FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi )
     RETURN DIVIDE ( COUNTROWS ( FILTER ( inband, dim_match[winner_id] = dim_match[chase_team_id] ) ) + 0, COUNTROWS ( inband ) )   // + 0: none won = 0%, not blank
 
-// 66. Folder: Depth. Format: 0.0
+// 69. Folder: Depth. Format: 0.0
 First Innings Runs per Match =
     VAR valid =
         FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
@@ -288,34 +297,34 @@ First Innings Runs per Match =
         )
     RETURN DIVIDE ( runs, n )
 
-// 67. Folder: Depth. Format: #,0
+// 70. Folder: Depth. Format: #,0
 Runs from Sixes = 6 * [Sixes]
 
-// 68. Folder: Depth. Format: #,0
+// 71. Folder: Depth. Format: #,0
 Runs from Fours = 4 * [Fours]
 
-// 69. Folder: Depth. Format: #,0
+// 72. Folder: Depth. Format: #,0
 Runs from Extras = CALCULATE ( SUM ( fact_deliveries[runs_extras] ), fact_deliveries[is_super_over] = FALSE () )
 
-// 70. Folder: Depth. Format: #,0
+// 73. Folder: Depth. Format: #,0
 Runs Run = [Total Runs] - [Runs from Sixes] - [Runs from Fours] - [Runs from Extras]
 
-// 71. Folder: Depth. Format: 0.0%
+// 74. Folder: Depth. Format: 0.0%
 Six Run Share = DIVIDE ( [Runs from Sixes], [Total Runs] )
 
-// 72. Folder: Depth. Format: 0.0
+// 75. Folder: Depth. Format: 0.0
 Runs per Over = [Run Rate]
 
-// 73. Folder: Depth. Format: 0.0
+// 76. Folder: Depth. Format: 0.0
 League Strike Rate = CALCULATE ( [Strike Rate], REMOVEFILTERS ( dim_player ) )
 
-// 74. Folder: Depth. Format: 0.0
+// 77. Folder: Depth. Format: 0.0
 League Batting Average = CALCULATE ( [Batting Average], REMOVEFILTERS ( dim_player ) )
 
-// 75. Folder: Depth. Format: 0.0
+// 78. Folder: Depth. Format: 0.0
 League Avg First Innings = CALCULATE ( [Avg First Innings Total], REMOVEFILTERS ( dim_venue ) )
 
-// 76. Folder: Depth. Format: #,0
+// 79. Folder: Depth. Format: #,0
 H2H Matches =
     VAR a = VALUES ( dim_team[team_id] )
     VAR b =
@@ -329,7 +338,7 @@ H2H Matches =
             )
         )
 
-// 77. Folder: Depth. Format: 0.0%
+// 80. Folder: Depth. Format: 0.0%
 H2H Win % =
     VAR a = VALUES ( dim_team[team_id] )
     VAR b =
@@ -343,31 +352,31 @@ H2H Win % =
     VAR n = COUNTROWS ( games )
     RETURN IF ( n >= 8, DIVIDE ( COUNTROWS ( FILTER ( games, dim_match[winner_id] IN a ) ), n ) )
 
-// 78. Folder: Forecast. Format: 0.0%
+// 81. Folder: Forecast. Format: 0.0%
 Title Odds = SUM ( pred_2027[Title %] )
 
-// 79. Folder: Forecast. Format: 0.0%
+// 82. Folder: Forecast. Format: 0.0%
 Final Odds = SUM ( pred_2027[Final %] )
 
-// 80. Folder: Forecast. Format: 0.0%
+// 83. Folder: Forecast. Format: 0.0%
 Playoff Odds = SUM ( pred_2027[Playoffs %] )
 
-// 81. Folder: Forecast. Format: 0.0
+// 84. Folder: Forecast. Format: 0.0
 Expected Wins 2027 = SUM ( pred_2027[Expected Wins] )
 
-// 82. Folder: Forecast. Format: 0
+// 85. Folder: Forecast. Format: 0
 Rating 2027 = AVERAGE ( pred_2027[Rating 2027] )
 
-// 83. Folder: Forecast. Format: text
+// 86. Folder: Forecast. Format: text
 Predicted Champion = CALCULATE ( SELECTEDVALUE ( pred_2027[Franchise] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
 
-// 84. Folder: Forecast. Format: 0.0%
+// 87. Folder: Forecast. Format: 0.0%
 Champion Title Odds = CALCULATE ( [Title Odds], REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
 
-// 85. Folder: Forecast. Format: text
+// 88. Folder: Forecast. Format: text
 Forecast Colour = IF ( MAX ( pred_2027[Forecast Rank] ) = 1, "#E8A800", "#7FA6CC" )
 
-// 86. Folder: Forecast. Format: 0.0%
+// 89. Folder: Forecast. Format: 0.0%
 Stage Probability =
     IF (
         HASONEVALUE ( pred_2027[Franchise] ),
@@ -375,43 +384,43 @@ Stage Probability =
         CALCULATE ( SUM ( pred_2027_path[Probability] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
     )
 
-// 87. Folder: Forecast. Format: text
+// 90. Folder: Forecast. Format: text
 Path Title = "Road to the 2027 title: " & IF ( HASONEVALUE ( pred_2027[Franchise] ), SELECTEDVALUE ( pred_2027[Franchise] ), [Predicted Champion] )
 
-// 88. Folder: Forecast. Format: 0.0%
+// 91. Folder: Forecast. Format: 0.0%
 Team A Win Probability =
     VAR a = SELECTEDVALUE ( pred_2027[Rating 2027] )
     VAR b = SELECTEDVALUE ( dim_opponent[Opponent Rating] )
     RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), 1 / ( 1 + POWER ( 10, ( b - a ) / 400 ) ) )
 
-// 89. Folder: Forecast. Format: text
+// 92. Folder: Forecast. Format: text
 Matchup Label = SELECTEDVALUE ( pred_2027[Short], "Pick team A" ) & "  v  " & SELECTEDVALUE ( dim_opponent[Opponent Short], "pick team B" )
 
-// 90. Folder: Forecast. Format: 0
+// 93. Folder: Forecast. Format: 0
 Elo Rating = AVERAGE ( elo_season[Elo] )
 
-// 91. Folder: Forecast. Format: 0.0%
+// 94. Folder: Forecast. Format: 0.0%
 Picks Winner % = AVERAGE ( model_scorecard[Picks Winner %] )
 
-// 92. Folder: Forecast. Format: 0.0%
+// 95. Folder: Forecast. Format: 0.0%
 Picks Winner CI Low = AVERAGE ( model_scorecard[CI Low] )
 
-// 93. Folder: Forecast. Format: 0.0%
+// 96. Folder: Forecast. Format: 0.0%
 Picks Winner CI High = AVERAGE ( model_scorecard[CI High] )
 
-// 94. Folder: Forecast. Format: #,0
+// 97. Folder: Forecast. Format: #,0
 Scorecard Matches = SUM ( model_scorecard[Matches] )
 
-// 95. Folder: Winning. Format: 0.0%
+// 98. Folder: Winning. Format: 0.0%
 Factor Win % = AVERAGE ( match_factors[Win % With Edge] )
 
-// 96. Folder: Winning. Format: +0.00;-0.00;0.00
+// 99. Folder: Winning. Format: +0.00;-0.00;0.00
 Run Rate Gap = AVERAGE ( team_season[Run Rate Gap] )
 
-// 97. Folder: Winning. Format: 0.0%
+// 100. Folder: Winning. Format: 0.0%
 Season Win % = AVERAGE ( team_season[Season Win %] )
 
-// 98. Folder: Winning. Format: 0.00
+// 101. Folder: Winning. Format: 0.00
 Gap Win Correlation =
     VAR mx = AVERAGE ( team_season[Run Rate Gap] )
     VAR my = AVERAGE ( team_season[Season Win %] )
@@ -420,10 +429,10 @@ Gap Win Correlation =
     VAR sy = SQRT ( SUMX ( team_season, ( team_season[Season Win %] - my ) ^ 2 ) )
     RETURN DIVIDE ( cov, sx * sy )
 
-// 99. Folder: Winning. Format: text
+// 102. Folder: Winning. Format: text
 Champions With Top Gap =
     FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () && team_season[Gap Rank] <= 2 ) ), "0" )
     & " of " & FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () ) ), "0" )
 
-// 100. Folder: Winning. Format: text
+// 103. Folder: Winning. Format: text
 Champion Colour = IF ( CALCULATE ( COUNTROWS ( team_season ), team_season[Champion] = TRUE () ) > 0, "#E8A800", "#7FA6CC" )

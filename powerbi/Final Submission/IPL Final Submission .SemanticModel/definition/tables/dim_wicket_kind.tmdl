@@ -1,0 +1,61 @@
+table dim_wicket_kind
+	lineageTag: e0aa3427-eb92-4a7e-b081-8931f2794673
+
+	column wicket_kind
+		dataType: string
+		lineageTag: b176d21b-17a5-4ece-bd13-cfcbd2978e64
+		summarizeBy: none
+		sourceColumn: wicket_kind
+
+		annotation SummarizationSetBy = Automatic
+
+	column kind_group
+		dataType: string
+		lineageTag: e6752305-b69f-4d88-8a94-6c7bd6f89cc9
+		summarizeBy: none
+		sourceColumn: kind_group
+
+		annotation SummarizationSetBy = Automatic
+
+	column credited_to_bowler
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: f6f81c59-447b-4561-9276-651080fd40a2
+		summarizeBy: none
+		sourceColumn: credited_to_bowler
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_dismissal
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 223071e8-7a41-4b74-bb48-b49f0ea62c52
+		summarizeBy: none
+		sourceColumn: is_dismissal
+
+		annotation SummarizationSetBy = Automatic
+
+	column needs_fielder
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 3cd7ee50-7f49-4449-bd4a-7136f70cb7ae
+		summarizeBy: none
+		sourceColumn: needs_fielder
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_wicket_kind = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "dim_wicket_kind.xlsx"), null, true),
+				    Sheet = Source{[Item="dim_wicket_kind",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"wicket_kind", type text}, {"kind_group", type text}, {"credited_to_bowler", type logical}, {"is_dismissal", type logical}, {"needs_fielder", type logical}})
+				in
+				    #"Set types"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

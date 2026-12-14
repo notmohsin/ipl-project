@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "IPL Final Submission "
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a607f75e-c532-4a33-a629-9ecd1b799f91"
+  }
+}

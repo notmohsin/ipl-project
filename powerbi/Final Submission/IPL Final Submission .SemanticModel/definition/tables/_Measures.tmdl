@@ -1,0 +1,637 @@
+table _Measures
+	lineageTag: 719e914b-3db2-4050-92c4-54b8122378fe
+
+	measure 'Total Runs' = CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: 23ccf816-ecbf-4a0c-996c-6167798ca9ea
+
+	measure 'Batter Runs' = CALCULATE ( SUM ( fact_deliveries[runs_batter] ), fact_deliveries[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: 08c9b365-c98a-4b21-861b-8cc97386fb7b
+
+	measure 'Legal Balls' = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_legal] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: 434d1a23-699b-48eb-ac8b-83034765a9b0
+
+	measure 'Balls Faced' = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_ball_faced] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: de210969-8c78-430d-bf10-1a3bed4828ea
+
+	measure Fours = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_four] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: a573fc8a-2fbd-4ec8-9565-daac42076a66
+
+	measure Sixes = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_six] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: 4500750f-648c-4017-9cab-be4eb35f971d
+
+	measure 'Dot Balls' = CALCULATE ( COUNTROWS ( fact_deliveries ), fact_deliveries[is_dot] = TRUE (), fact_deliveries[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: b621b1d8-ca73-4f24-8d4d-c2e55c97918f
+
+	measure Matches = COUNTROWS ( dim_match )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: 7e42ee85-2067-4fbd-97de-8837a91ee955
+
+	measure 'Matches (balls)' = DISTINCTCOUNT ( fact_deliveries[match_id] )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: 6d825d2e-f73a-413a-a3c2-abe30c4573a0
+
+	measure Seasons = CALCULATE ( DISTINCTCOUNT ( dim_season[season_year] ), fact_deliveries )
+		formatString: #,0
+		displayFolder: Base
+		lineageTag: 9f9c1740-00b5-4b39-a813-6f57e33200aa
+
+	measure 'Run Rate' = DIVIDE ( [Total Runs], [Legal Balls] ) * 6
+		formatString: 0.00
+		displayFolder: Batting
+		lineageTag: 9331d5b7-479a-4a5e-8c42-24b831c55af0
+
+	measure 'Strike Rate' = DIVIDE ( [Batter Runs], [Balls Faced] ) * 100
+		formatString: 0.0
+		displayFolder: Batting
+		lineageTag: 5702fb4d-2612-49e0-bd05-440f93ab5e58
+
+	measure 'Boundary %' = DIVIDE ( [Fours] + [Sixes], [Legal Balls] )
+		formatString: 0.0%
+		displayFolder: Batting
+		lineageTag: 93b67ff4-b698-4ee1-8c9c-878f01421d33
+
+	measure 'Dot Ball %' = DIVIDE ( [Dot Balls], [Legal Balls] )
+		formatString: 0.0%
+		displayFolder: Batting
+		lineageTag: b352aa44-ab2b-4eda-bac5-226b13c56742
+
+	measure 'Sixes per Match' = DIVIDE ( [Sixes], [Matches (balls)] )
+		formatString: 0.0
+		displayFolder: Batting
+		lineageTag: f394e466-8372-49bf-9648-d8f65a532ff4
+
+	measure Dismissals =
+			CALCULATE (
+				COUNTROWS ( fact_deliveries ),
+				fact_deliveries[is_dismissal] = TRUE (),
+				fact_deliveries[is_super_over] = FALSE (),
+				USERELATIONSHIP ( fact_deliveries[player_out_id], dim_player[player_id] )
+			)
+		formatString: #,0
+		displayFolder: Batting
+		lineageTag: f614603b-c749-4c56-a3dd-2f357c81c299
+
+	measure 'Batting Average' = DIVIDE ( [Batter Runs], [Dismissals] )
+		formatString: 0.0
+		displayFolder: Batting
+		lineageTag: 222eb887-1add-407c-be49-ca0f2b52f120
+
+	measure 'Lower Order Runs %' = DIVIDE ( CALCULATE ( [Batter Runs], dim_batting_position[group_order] = 4 ), [Batter Runs] )
+		formatString: 0.0%
+		displayFolder: Batting
+		lineageTag: a935ade3-9652-49c8-8f37-0fed6779dde0
+
+	measure 'Runs Conceded' =
+			CALCULATE (
+				SUM ( fact_deliveries[bowler_runs] ),
+				fact_deliveries[is_super_over] = FALSE (),
+				USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] )
+			)
+		formatString: #,0
+		displayFolder: Bowling
+		lineageTag: dbd90639-a57b-480a-b5dc-b2e054bd285a
+
+	measure 'Balls Bowled' = CALCULATE ( [Legal Balls], USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] ) )
+		formatString: #,0
+		displayFolder: Bowling
+		lineageTag: a89ff547-557c-49f8-96a8-9d5073617019
+
+	measure 'Bowler Wickets' =
+			CALCULATE (
+				COUNTROWS ( fact_deliveries ),
+				fact_deliveries[is_bowler_wicket] = TRUE (),
+				fact_deliveries[is_super_over] = FALSE (),
+				USERELATIONSHIP ( fact_deliveries[bowler_id], dim_player[player_id] )
+			)
+		formatString: #,0
+		displayFolder: Bowling
+		lineageTag: d5ef74a6-30c2-4071-b19e-f4b917851f40
+
+	measure Economy = DIVIDE ( [Runs Conceded], [Balls Bowled] ) * 6
+		formatString: 0.00
+		displayFolder: Bowling
+		lineageTag: bbd55767-dfeb-4dfa-8836-7a811d3caf68
+
+	measure 'Bowling Average' = DIVIDE ( [Runs Conceded], [Bowler Wickets] )
+		formatString: 0.0
+		displayFolder: Bowling
+		lineageTag: 3c9d1b7a-ed7d-4e87-ab0b-0dc3b3d8985a
+
+	measure 'Bowling Strike Rate' = DIVIDE ( [Balls Bowled], [Bowler Wickets] )
+		formatString: 0.0
+		displayFolder: Bowling
+		lineageTag: 0ef38fbc-3f5c-4854-a549-f8516427d57c
+
+	measure 'League Economy' = CALCULATE ( [Economy], REMOVEFILTERS ( dim_player ) )
+		formatString: 0.00
+		displayFolder: Bowling
+		lineageTag: e83fd768-4cde-45ad-aac5-9865842eabad
+
+	measure 'Run Rate Conceded' = CALCULATE ( [Run Rate], USERELATIONSHIP ( fact_deliveries[bowling_team_id], dim_team[team_id] ) )
+		formatString: 0.00
+		displayFolder: Team
+		lineageTag: 9fa9fa9f-5256-478f-ac46-a538bb5206dc
+
+	measure Wins = CALCULATE ( COUNTROWS ( dim_match ), USERELATIONSHIP ( dim_match[winner_id], dim_team[team_id] ) )
+		formatString: #,0
+		displayFolder: Team
+		lineageTag: 7bf48caa-de12-4bc4-818a-3a0974f66412
+
+	measure 'Matches Played' =
+			VAR teams = VALUES ( dim_team[team_id] )
+			RETURN COUNTROWS ( FILTER ( dim_match, dim_match[team1_id] IN teams || dim_match[team2_id] IN teams ) )
+		formatString: #,0
+		displayFolder: Team
+		lineageTag: e23bad17-e7e2-4d08-8992-4f31f74b6247
+
+	measure 'Decided Matches Played' =
+			VAR teams = VALUES ( dim_team[team_id] )
+			RETURN
+				COUNTROWS (
+					FILTER (
+						dim_match,
+						( dim_match[team1_id] IN teams || dim_match[team2_id] IN teams )
+							&& dim_match[is_no_result] = FALSE ()
+					)
+				)
+		formatString: #,0
+		displayFolder: Team
+		lineageTag: f743b871-bf29-4a21-b3e2-c2c995016033
+
+	measure 'Win %' = DIVIDE ( [Wins], [Decided Matches Played] )
+		formatString: 0.0%
+		displayFolder: Team
+		lineageTag: 7f758d04-9fba-4c1e-89ae-7a772106fcd1
+
+	measure Titles = CALCULATE ( [Wins], dim_match[stage] = "Final" )
+		formatString: #,0
+		displayFolder: Team
+		lineageTag: 9cfff6bb-cb2f-4db7-9fa3-485f57c5376d
+
+	measure 'Avg First Innings Total' =
+			VAR valid =
+				FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+			RETURN AVERAGEX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+		formatString: 0.0
+		displayFolder: Match
+		lineageTag: a646a6b7-1259-4741-9cf3-abd67e509553
+
+	measure '200+ Innings %' =
+			VAR t =
+				ADDCOLUMNS (
+					FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+					"@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+				)
+			VAR batted = FILTER ( t, NOT ISBLANK ( [@fi] ) )
+			RETURN DIVIDE ( COUNTROWS ( FILTER ( batted, [@fi] >= 200 ) ), COUNTROWS ( batted ) )
+		formatString: 0.0%
+		displayFolder: Match
+		lineageTag: 31a841de-4fb1-4622-814b-90d09f123f3f
+
+	measure 'Field First %' = DIVIDE ( CALCULATE ( COUNTROWS ( dim_match ), dim_match[toss_decision] = "field" ), [Matches] )
+		formatString: 0.0%
+		displayFolder: Match
+		lineageTag: ebefbba3-9ed5-4e45-934e-6351fd32a33f
+
+	measure 'Toss Winner Win %' =
+			VAR decided = FILTER ( dim_match, dim_match[is_no_result] = FALSE () )
+			RETURN DIVIDE ( COUNTROWS ( FILTER ( decided, dim_match[toss_winner_id] = dim_match[winner_id] ) ), COUNTROWS ( decided ) )
+		formatString: 0.0%
+		displayFolder: Match
+		lineageTag: 017c5fd1-ebdf-4b33-baed-fc22fd527d32
+
+	measure 'Chasing Win %' =
+			VAR d = FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () )
+			RETURN DIVIDE ( COUNTROWS ( FILTER ( d, dim_match[winner_id] = dim_match[chase_team_id] ) ), COUNTROWS ( d ) )
+		formatString: 0.0%
+		displayFolder: Match
+		lineageTag: 0feb6b71-331e-4a7b-8572-d1f1593a6260
+
+	measure 'Run Rate Prev Season' =
+			VAR y = SELECTEDVALUE ( dim_season[season_year] )
+			RETURN CALCULATE ( [Run Rate], REMOVEFILTERS ( dim_season ), dim_season[season_year] = y - 1 )
+		formatString: 0.00
+		displayFolder: Trend
+		lineageTag: c3ddf6de-1fd4-4b2a-967b-6cd34614a6b6
+
+	measure 'Run Rate YoY Change' = [Run Rate] - [Run Rate Prev Season]
+		formatString: +0.00;-0.00;0.00
+		displayFolder: Trend
+		lineageTag: 6ad823dd-d045-43c2-9707-b4e85944bfe3
+
+	measure 'Pre-2023 Trend Forecast' =
+			VAR fit =
+				LINESTX ( FILTER ( ALL ( dim_season ), dim_season[season_year] <= 2022 ), [Avg First Innings Total], dim_season[season_year] )
+			VAR slope = MAXX ( fit, [Slope1] )
+			VAR intercept = MAXX ( fit, [Intercept] )
+			VAR yr = SELECTEDVALUE ( dim_season[season_year] )
+			RETURN IF ( NOT ISBLANK ( yr ), slope * yr + intercept )
+		formatString: 0.0
+		displayFolder: Trend
+		lineageTag: c08f5057-9103-4ace-99d0-12e9c360d99d
+
+	measure 'Pre-2023 Trend Forecast (fixed)' =
+			VAR yr = SELECTEDVALUE ( dim_season[season_year] )
+			RETURN IF ( NOT ISBLANK ( yr ), 0.8771481733086316 * yr - 1604.009266306069 )
+		formatString: 0.0
+		displayFolder: Trend
+		lineageTag: 49d14fcb-a2c3-42ae-9920-20aa6981574a
+
+	measure 'Above Trend' =
+			VAR f = [Pre-2023 Trend Forecast]
+			RETURN IF ( NOT ISBLANK ( f ), [Avg First Innings Total] - f )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Trend
+		lineageTag: c4104261-e005-42c4-b98c-35144746066e
+
+	measure 'Era Colour' = IF ( MAX ( dim_season[season_year] ) >= 2023, "#E8A800", "#7FA6CC" )
+		displayFolder: Formatting
+		lineageTag: cf93c8d7-c91e-4429-84b0-6d90b15a201e
+
+	measure 'Selected Player' = SELECTEDVALUE ( dim_player[player_name], "All players" )
+		displayFolder: Formatting
+		lineageTag: f9ac7977-9b3f-431f-93b1-7c53d80f2b1b
+
+	measure 'Selected Franchise' = SELECTEDVALUE ( dim_team[Franchise], "All franchises" )
+		displayFolder: Formatting
+		lineageTag: e5f31497-9041-4a6a-b0e1-4fc3fb671cfc
+
+	measure 'No-Result Matches' = CALCULATE ( [Matches], dim_match[is_no_result] = TRUE () )
+		formatString: #,0
+		displayFolder: Data quality
+		lineageTag: a74ab39d-2e55-4d7f-b99b-284646470f33
+
+	measure 'DLS Matches' = CALCULATE ( [Matches], dim_match[is_dls] = TRUE () )
+		formatString: #,0
+		displayFolder: Data quality
+		lineageTag: 347b3d7f-e3dc-4352-8c77-d7cdeef9a53f
+
+	measure 'Tied Matches' = CALCULATE ( [Matches], dim_match[is_tie] = TRUE () )
+		formatString: #,0
+		displayFolder: Data quality
+		lineageTag: 575b7dd5-15f2-486e-97ba-7027a19de8c2
+
+	measure 'Reduced-Overs Matches' = CALCULATE ( [Matches], dim_match[is_reduced] = TRUE () )
+		formatString: #,0
+		displayFolder: Data quality
+		lineageTag: d379f21d-a4f9-4cf3-8035-f42a550977fc
+
+	measure 'Super Over Matches' = CALCULATE ( [Matches], dim_match[has_super_over] = TRUE () )
+		formatString: #,0
+		displayFolder: Data quality
+		lineageTag: a6f26175-ac2b-4b39-b6ad-09aaacf50bd1
+
+	measure Fifties = CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_fifty] = TRUE (), fact_batting_innings[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Scorecards
+		lineageTag: 964ef373-7b01-4154-ae53-083754285a65
+
+	measure Hundreds = CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_hundred] = TRUE (), fact_batting_innings[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Scorecards
+		lineageTag: 38ce86ad-c2cc-444d-b3cb-db738fb9985a
+
+	measure 'Highest Score' = CALCULATE ( MAX ( fact_batting_innings[runs] ), fact_batting_innings[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Scorecards
+		lineageTag: 0ce29e53-8ba9-416b-aae3-521a4ee72985
+
+	measure 'Innings Batted' = CALCULATE ( COUNTROWS ( fact_batting_innings ), fact_batting_innings[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Scorecards
+		lineageTag: 38036247-5375-494e-935b-36cc9a9e1c9b
+
+	measure 'Best Figures' =
+			VAR best =
+				TOPN ( 1,
+					FILTER ( fact_bowling_innings, fact_bowling_innings[is_super_over] = FALSE () ),
+					fact_bowling_innings[wickets], DESC,
+					fact_bowling_innings[runs_conceded], ASC )
+			RETURN MAXX ( best, fact_bowling_innings[figures] )
+		displayFolder: Scorecards
+		lineageTag: 9fca07cf-4b04-4cc4-b071-cbba6ebf89f0
+
+	measure 'Five-Wicket Hauls' = CALCULATE ( COUNTROWS ( fact_bowling_innings ), fact_bowling_innings[wickets] >= 5, fact_bowling_innings[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Scorecards
+		lineageTag: b6675ff6-564d-474a-8651-ca8ebe07f23b
+
+	measure 'Highest Team Total' = CALCULATE ( MAX ( fact_team_innings[runs] ), fact_team_innings[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Scorecards
+		lineageTag: 6f1a8e32-444f-4e56-9339-9da064180ab8
+
+	measure 'Impact Subs' = CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )
+		formatString: #,0
+		displayFolder: Impact Player
+		lineageTag: a94e2775-a993-4fb7-bade-7629e38e05fc
+
+	measure 'Impact Sub Appearances' = CALCULATE ( COUNTROWS ( fact_appearances ), fact_appearances[impact_sub_in] = TRUE () )
+		formatString: #,0
+		displayFolder: Impact Player
+		lineageTag: 682f319c-165e-4d2d-9f03-7ecc6f9e42cc
+
+	measure Appearances = COUNTROWS ( fact_appearances )
+		formatString: #,0
+		displayFolder: Impact Player
+		lineageTag: 4aef78c6-df4c-4534-8d2c-be165d428e5a
+
+	measure Catches =
+			CALCULATE (
+				COUNTROWS ( fact_fielding ),
+				fact_fielding[wicket_kind] IN { "caught", "caught and bowled" },
+				fact_fielding[is_super_over] = FALSE ()
+			)
+		formatString: #,0
+		displayFolder: Fielding
+		lineageTag: 57bfff1e-001a-4cda-b446-2dd198e3dd79
+
+	measure 'DRS Reviews' = COUNTROWS ( fact_reviews )
+		formatString: #,0
+		displayFolder: DRS
+		lineageTag: 33b266ee-c548-4373-895d-595234501efb
+
+	measure 'DRS Overturned %' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () ), [DRS Reviews] )
+		formatString: 0.0%
+		displayFolder: DRS
+		lineageTag: 3517454e-bda9-4465-8db9-86551e21560b
+
+	measure 'First Innings in Band' =
+			VAR lo = MIN ( dim_score_band[Band Min] )
+			VAR hi = MAX ( dim_score_band[Band Max] )
+			VAR t =
+				ADDCOLUMNS (
+					FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+					"@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+				)
+			RETURN COUNTROWS ( FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi ) )
+		formatString: #,0
+		displayFolder: Depth
+		lineageTag: 06986a3b-bebb-471d-aa98-0d219818ebf4
+
+	measure 'First Innings in Band %' = DIVIDE ( [First Innings in Band], CALCULATE ( [First Innings in Band], REMOVEFILTERS ( dim_score_band ) ) )
+		formatString: 0.0%
+		displayFolder: Depth
+		lineageTag: ff72d996-382c-4c67-a4b4-cc6e0b6fdaf1
+
+	measure 'Chase Win % by Band' =
+			VAR lo = MIN ( dim_score_band[Band Min] )
+			VAR hi = MAX ( dim_score_band[Band Max] )
+			VAR t =
+				ADDCOLUMNS (
+					FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () ),
+					"@fi", CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 )
+				)
+			VAR inband = FILTER ( t, NOT ISBLANK ( [@fi] ) && [@fi] >= lo && [@fi] < hi )
+			RETURN DIVIDE ( COUNTROWS ( FILTER ( inband, dim_match[winner_id] = dim_match[chase_team_id] ) ) + 0, COUNTROWS ( inband ) )
+		formatString: 0.0%
+		displayFolder: Depth
+		lineageTag: c55cdf80-ec33-4140-a32e-2a958c199d33
+
+	measure 'First Innings Runs per Match' =
+			VAR valid =
+				FILTER ( dim_match, dim_match[is_no_result] = FALSE () && dim_match[is_dls] = FALSE () && dim_match[is_reduced] = FALSE () )
+			VAR runs = SUMX ( valid, CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1 ) )
+			VAR n =
+				COUNTROWS (
+					FILTER ( valid, NOT ISBLANK ( CALCULATE ( SUM ( fact_deliveries[runs_total] ), fact_deliveries[innings_no] = 1, REMOVEFILTERS ( dim_phase ) ) ) )
+				)
+			RETURN DIVIDE ( runs, n )
+		formatString: 0.0
+		displayFolder: Depth
+		lineageTag: 740bfdc6-b5b4-4bbf-a81a-f9cb4552b408
+
+	measure 'Runs from Sixes' = 6 * [Sixes]
+		formatString: #,0
+		displayFolder: Depth
+		lineageTag: 15dc5c28-ce70-4aab-958f-620f4433f4b2
+
+	measure 'Runs from Fours' = 4 * [Fours]
+		formatString: #,0
+		displayFolder: Depth
+		lineageTag: 32561b24-35ce-4f52-aeaf-f342600aca01
+
+	measure 'Runs from Extras' = CALCULATE ( SUM ( fact_deliveries[runs_extras] ), fact_deliveries[is_super_over] = FALSE () )
+		formatString: #,0
+		displayFolder: Depth
+		lineageTag: 5542ce5c-7eea-42d7-b975-c616f4bf0473
+
+	measure 'Runs Run' = [Total Runs] - [Runs from Sixes] - [Runs from Fours] - [Runs from Extras]
+		formatString: #,0
+		displayFolder: Depth
+		lineageTag: fe5939bb-b49b-4b50-8b05-94197e515a6c
+
+	measure 'Six Run Share' = DIVIDE ( [Runs from Sixes], [Total Runs] )
+		formatString: 0.0%
+		displayFolder: Depth
+		lineageTag: 2226a51d-0ed1-4460-b762-6fdc28b9fcc6
+
+	measure 'Runs per Over' = [Run Rate]
+		formatString: 0.0
+		displayFolder: Depth
+		lineageTag: accf6ef1-d90b-4962-814f-1b149218a12f
+
+	measure 'League Strike Rate' = CALCULATE ( [Strike Rate], REMOVEFILTERS ( dim_player ) )
+		formatString: 0.0
+		displayFolder: Depth
+		lineageTag: 0fc05571-7327-4863-a79a-8339808d11fc
+
+	measure 'League Batting Average' = CALCULATE ( [Batting Average], REMOVEFILTERS ( dim_player ) )
+		formatString: 0.0
+		displayFolder: Depth
+		lineageTag: 86d97f7a-15f2-4e7a-87ec-37f2b0b560e7
+
+	measure 'League Avg First Innings' = CALCULATE ( [Avg First Innings Total], REMOVEFILTERS ( dim_venue ) )
+		formatString: 0.0
+		displayFolder: Depth
+		lineageTag: 224fe6b5-e627-465b-a868-f595a39be644
+
+	measure 'H2H Matches' =
+			VAR a = VALUES ( dim_team[team_id] )
+			VAR b =
+				CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ), TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+			RETURN
+				COUNTROWS (
+					FILTER (
+						dim_match,
+						dim_match[is_no_result] = FALSE ()
+							&& ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b ) || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) )
+					)
+				)
+		formatString: #,0
+		displayFolder: Depth
+		lineageTag: a3106cd4-b045-4b7e-9b67-d721f1d56cf0
+
+	measure 'H2H Win %' =
+			VAR a = VALUES ( dim_team[team_id] )
+			VAR b =
+				CALCULATETABLE ( VALUES ( dim_team[team_id] ), REMOVEFILTERS ( dim_team ), TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] ) )
+			VAR games =
+				FILTER (
+					dim_match,
+					dim_match[is_no_result] = FALSE ()
+						&& ( ( dim_match[team1_id] IN a && dim_match[team2_id] IN b ) || ( dim_match[team1_id] IN b && dim_match[team2_id] IN a ) )
+				)
+			VAR n = COUNTROWS ( games )
+			RETURN IF ( n >= 8, DIVIDE ( COUNTROWS ( FILTER ( games, dim_match[winner_id] IN a ) ), n ) )
+		formatString: 0.0%
+		displayFolder: Depth
+		lineageTag: 79e11fdd-d013-489a-a5c1-97d3b35ec033
+
+	measure 'Title Odds' = SUM ( pred_2027[Title %] )
+		formatString: 0.0%
+		displayFolder: Forecast
+		lineageTag: 2e7d7709-9de6-4752-9974-db42e1870fac
+
+	measure 'Final Odds' = SUM ( pred_2027[Final %] )
+		formatString: 0.0%
+		displayFolder: Forecast
+		lineageTag: ac72e34f-63c9-459a-a8c7-9841677a2ada
+
+	measure 'Playoff Odds' = SUM ( pred_2027[Playoffs %] )
+		formatString: 0.0%
+		displayFolder: Forecast
+		lineageTag: a6f59c4c-09d4-40ad-a97f-763f63733fa3
+
+	measure 'Expected Wins 2027' = SUM ( pred_2027[Expected Wins] )
+		formatString: 0.0
+		displayFolder: Forecast
+		lineageTag: fd0c31fc-3a11-4c79-9953-e133f0fc340a
+
+	measure 'Rating 2027' = AVERAGE ( pred_2027[Rating 2027] )
+		formatString: 0
+		displayFolder: Forecast
+		lineageTag: 19f27311-8077-41fa-ba57-e125a80a48fc
+
+	measure 'Predicted Champion' = CALCULATE ( SELECTEDVALUE ( pred_2027[Franchise] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+		displayFolder: Forecast
+		lineageTag: 0e477860-2f80-4b09-a437-a0f1365dde5f
+
+	measure 'Champion Title Odds' = CALCULATE ( [Title Odds], REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+		formatString: 0.0%
+		displayFolder: Forecast
+		lineageTag: 91cb7bbe-45aa-4854-98b3-db507a7c37e6
+
+	measure 'Forecast Colour' = IF ( MAX ( pred_2027[Forecast Rank] ) = 1, "#E8A800", "#7FA6CC" )
+		displayFolder: Forecast
+		lineageTag: ce7ebe6c-76a8-4f65-af2a-824733f2ecb4
+
+	measure 'Stage Probability' =
+			IF (
+				HASONEVALUE ( pred_2027[Franchise] ),
+				SUM ( pred_2027_path[Probability] ),
+				CALCULATE ( SUM ( pred_2027_path[Probability] ), REMOVEFILTERS ( pred_2027 ), pred_2027[Forecast Rank] = 1 )
+			)
+		formatString: 0.0%
+		displayFolder: Forecast
+		lineageTag: b3893ad3-18ed-4e67-ba4e-5a591f637677
+
+	measure 'Path Title' = "Road to the 2027 title: " & IF ( HASONEVALUE ( pred_2027[Franchise] ), SELECTEDVALUE ( pred_2027[Franchise] ), [Predicted Champion] )
+		displayFolder: Forecast
+		lineageTag: 6a9b7563-b09a-4164-9511-d92817fb0a65
+
+	measure 'Team A Win Probability' =
+			VAR a = SELECTEDVALUE ( pred_2027[Rating 2027] )
+			VAR b = SELECTEDVALUE ( dim_opponent[Opponent Rating] )
+			RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), 1 / ( 1 + POWER ( 10, ( b - a ) / 400 ) ) )
+		formatString: 0.0%
+		displayFolder: Forecast
+		lineageTag: 099d8eca-300d-40fe-bdc7-ce2bdd2b8ab2
+
+	measure 'Matchup Label' = SELECTEDVALUE ( pred_2027[Short], "Pick team A" ) & " v " & SELECTEDVALUE ( dim_opponent[Opponent Short], "pick team B" )
+		displayFolder: Forecast
+		lineageTag: f1b51f49-0835-407a-b73d-7783af442538
+
+	measure 'Elo Rating' = AVERAGE ( elo_season[Elo] )
+		formatString: 0
+		displayFolder: Forecast
+		lineageTag: 5c9ae1b1-b1fd-47b6-9506-dea73294ce39
+
+	measure 'Picks Winner %' = AVERAGE ( model_scorecard[Picks Winner %] )
+		formatString: 0.0%
+		displayFolder: Forecast
+		lineageTag: b5028b23-844d-4749-93fe-f2f04697081a
+
+	measure 'Picks Winner CI Low' = AVERAGE ( model_scorecard[CI Low] )
+		formatString: 0.0%
+		displayFolder: Forecast
+		lineageTag: d54203bc-5370-485f-82f4-60cfe377fbf3
+
+	measure 'Picks Winner CI High' = AVERAGE ( model_scorecard[CI High] )
+		formatString: 0.0%
+		displayFolder: Forecast
+		lineageTag: 7a9bc1a8-0ca4-4c40-a55d-0017072cba54
+
+	measure 'Scorecard Matches' = SUM ( model_scorecard[Matches] )
+		formatString: #,0
+		displayFolder: Forecast
+		lineageTag: 1b5b6bea-5aab-4647-8f2b-a593ec5cbd7a
+
+	measure 'Factor Win %' = AVERAGE ( match_factors[Win % With Edge] )
+		formatString: 0.0%
+		displayFolder: Winning
+		lineageTag: 220bea5d-5450-495c-b3f5-56959f070e68
+
+	measure 'Run Rate Gap' = AVERAGE ( team_season[Run Rate Gap] )
+		formatString: +0.00;-0.00;0.00
+		displayFolder: Winning
+		lineageTag: a5cda8fd-cf2d-4903-b9c8-a4043b091f45
+
+	measure 'Season Win %' = AVERAGE ( team_season[Season Win %] )
+		formatString: 0.0%
+		displayFolder: Winning
+		lineageTag: 087107d8-3f9e-427a-b454-471653049b74
+
+	measure 'Gap Win Correlation' =
+			VAR mx = AVERAGE ( team_season[Run Rate Gap] )
+			VAR my = AVERAGE ( team_season[Season Win %] )
+			VAR cov = SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) * ( team_season[Season Win %] - my ) )
+			VAR sx = SQRT ( SUMX ( team_season, ( team_season[Run Rate Gap] - mx ) ^ 2 ) )
+			VAR sy = SQRT ( SUMX ( team_season, ( team_season[Season Win %] - my ) ^ 2 ) )
+			RETURN DIVIDE ( cov, sx * sy )
+		formatString: 0.00
+		displayFolder: Winning
+		lineageTag: 374a3a80-c916-4420-a824-134db6a8261f
+
+	measure 'Champions With Top Gap' =
+			FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () && team_season[Gap Rank] <= 2 ) ), "0" )
+				& " of " & FORMAT ( COUNTROWS ( FILTER ( team_season, team_season[Champion] = TRUE () ) ), "0" )
+		displayFolder: Winning
+		lineageTag: 763c5704-026b-4a78-b6b1-9fa882fa5fa0
+
+	measure 'Champion Colour' = IF ( CALCULATE ( COUNTROWS ( team_season ), team_season[Champion] = TRUE () ) > 0, "#E8A800", "#7FA6CC" )
+		displayFolder: Winning
+		lineageTag: a43ea275-4e1d-4bf9-939c-e98f4fcaf78e
+
+	column measure_home
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b2962c31-e4e0-4ef3-b4fb-33de937a686a
+		summarizeBy: none
+		sourceColumn: measure_home
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+					Source = #table(type table [measure_home = Int64.Type], {{1}})
+				in
+					Source
+

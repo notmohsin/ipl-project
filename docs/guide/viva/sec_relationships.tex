@@ -1,0 +1,53 @@
+% GENERATED - do not edit
+The semantic model defines \textbf{45} single-direction many-to-one relationships: \textbf{30} active and \textbf{15} inactive. Only \textbf{4} of the 15 inactive relationships are activated by \code{USERELATIONSHIP} in any measure (\code{fact\_deliveries[bowler\_id]}, \code{fact\_deliveries[player\_out\_id]}, \code{fact\_deliveries[bowling\_team\_id]}, and \code{dim\_match[winner\_id]}). The \textbf{5} tables absent from all report pages carry \textbf{19} relationships. Four tables are completely disconnected from the relationship graph: \code{dim\_opponent}, \code{dim\_score\_band}, \code{match\_factors}, \code{model\_scorecard}. Notably, \code{team\_season} relates only to \code{dim\_season[season\_year]} (and not to \code{dim\_team}), so franchise slicers and cross-filters do not filter \code{team\_season} visuals on Page~7.
+
+{\small
+\begin{longtable}{@{}r>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{3.9cm}l>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule \textsf{\textbf{\#}} & \textsf{\textbf{From (many)}} & \textsf{\textbf{To (one)}} & \textsf{\textbf{State}} & \textsf{\textbf{Usage note}}\\ \midrule\endhead
+1 & \code{fact\_deliveries}[\code{match\_id}] & \code{dim\_match}[\code{match\_id}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+2 & \code{fact\_deliveries}[\code{over\_no}] & \code{dim\_phase}[\code{over\_no}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+3 & \code{fact\_deliveries}[\code{batting\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+4 & \code{fact\_deliveries}[\code{bowling\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & \code{USERELATIONSHIP} in Run Rate Conceded\\
+5 & \code{fact\_deliveries}[\code{batter\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+6 & \code{fact\_deliveries}[\code{bowler\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{slate}{Inactive} & \code{USERELATIONSHIP} in Runs Conceded, Balls Bowled, Bowler Wickets\\
+7 & \code{fact\_deliveries}[\code{player\_out\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{slate}{Inactive} & \code{USERELATIONSHIP} in Dismissals\\
+8 & \code{fact\_deliveries}[\code{non\_striker\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{slate}{Inactive} & unused inactive\\
+9 & \code{fact\_deliveries}[\code{wicket\_kind}] & \code{dim\_wicket\_kind}[\code{wicket\_kind}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+10 & \code{fact\_deliveries}[\code{batting\_position}] & \code{dim\_batting\_position}[\code{batting\_position}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+11 & \code{dim\_match}[\code{season\_label}] & \code{dim\_season}[\code{season\_label}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+12 & \code{dim\_match}[\code{venue\_id}] & \code{dim\_venue}[\code{venue\_id}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+13 & \code{dim\_match}[\code{match\_date}] & \code{dim\_date}[\code{Date}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+14 & \code{dim\_match}[\code{team1\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & unused inactive\\
+15 & \code{dim\_match}[\code{team2\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & unused inactive\\
+16 & \code{dim\_match}[\code{toss\_winner\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & unused inactive\\
+17 & \code{dim\_match}[\code{winner\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & \code{USERELATIONSHIP} in Wins\\
+18 & \code{dim\_match}[\code{bat\_first\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & unused inactive\\
+19 & \code{dim\_match}[\code{chase\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & unused inactive\\
+20 & \code{dim\_match}[\code{player\_of\_match\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{slate}{Inactive} & unused inactive\\
+21 & \code{fact\_team\_innings}[\code{match\_id}] & \code{dim\_match}[\code{match\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+22 & \code{fact\_team\_innings}[\code{batting\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+23 & \code{fact\_team\_innings}[\code{bowling\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & unused inactive; on unused table\\
+24 & \code{fact\_batting\_innings}[\code{match\_id}] & \code{dim\_match}[\code{match\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+25 & \code{fact\_batting\_innings}[\code{batting\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+26 & \code{fact\_batting\_innings}[\code{bowling\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & unused inactive; on unused table\\
+27 & \code{fact\_batting\_innings}[\code{batter\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+28 & \code{fact\_batting\_innings}[\code{dismissed\_by\_bowler\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{slate}{Inactive} & unused inactive; on unused table\\
+29 & \code{fact\_batting\_innings}[\code{batting\_position}] & \code{dim\_batting\_position}[\code{batting\_position}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+30 & \code{fact\_bowling\_innings}[\code{match\_id}] & \code{dim\_match}[\code{match\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+31 & \code{fact\_bowling\_innings}[\code{bowling\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+32 & \code{fact\_bowling\_innings}[\code{batting\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{slate}{Inactive} & unused inactive; on unused table\\
+33 & \code{fact\_bowling\_innings}[\code{bowler\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+34 & \code{fact\_appearances}[\code{match\_id}] & \code{dim\_match}[\code{match\_id}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+35 & \code{fact\_appearances}[\code{team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+36 & \code{fact\_appearances}[\code{player\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+37 & \code{fact\_fielding}[\code{match\_id}] & \code{dim\_match}[\code{match\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+38 & \code{fact\_fielding}[\code{bowling\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+39 & \code{fact\_fielding}[\code{fielder\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+40 & \code{fact\_reviews}[\code{match\_id}] & \code{dim\_match}[\code{match\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+41 & \code{fact\_reviews}[\code{reviewing\_team\_id}] & \code{dim\_team}[\code{team\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+42 & \code{fact\_reviews}[\code{batter\_id}] & \code{dim\_player}[\code{player\_id}] & \textcolor{blue}{\textbf{Active}} & on unused table\\
+43 & \code{pred\_2027\_path}[\code{Franchise}] & \code{pred\_2027}[\code{Franchise}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+44 & \code{elo\_season}[\code{Franchise}] & \code{pred\_2027}[\code{Franchise}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+45 & \code{team\_season}[\code{season\_year}] & \code{dim\_season}[\code{season\_year}] & \textcolor{blue}{\textbf{Active}} & default filter path\\
+\bottomrule\end{longtable}
+}

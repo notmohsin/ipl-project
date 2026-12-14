@@ -1,0 +1,57 @@
+\chapter{Two-minute story}
+\label{sec:a1}
+
+\section{The grand question and the seven answers}
+\begin{keyidea}[Grand question: What makes a winning IPL team?]
+Across \nTotalMatches{} IPL matches (\nSeasons{} seasons, \rowsFactDeliveries{} ball-by-ball deliveries, \xaTotalRuns{} total runs, \xaTotalSixes{} sixes, \xaLeagueRunRate{} runs per over, \xaLeagueAvgFirstInnings{} average first-innings total), \textbf{winners out-hit and out-bowl the other side per over}. The toss and last season's table matter far less.
+\end{keyidea}
+
+{\small
+\begin{enumerate}[label=\textbf{Q\arabic*.},leftmargin=2.2em,itemsep=1pt,topsep=2pt]
+\item \textbf{How has the game changed? (Pages~2--3)} Scoring broke away from its pre-2023 trend in 2023, reaching \aboveTrendTwoSix{} runs above the projected line by 2026 (\xaAvgFirstTwoSix{} vs \xaTrendTwoSix{}, \xaTwoHundredPctTwoSix{} reaching 200+). Over~1 jumped from \overOneRunsTwoThree{} runs/over in 2023 to \overOneRunsTwoSix{} in 2026 (\xaOverOneTwoThreeShort{} to \xaOverOneTwoSixShort{} rounded), 220+ totals rose from \bandTwoTwentyPrePct{} to \bandTwoTwentyImpactPct{}, and the 2018--22 to 2023--26 bridge (\xaPreAvgFirst{} $\rightarrow$ \xaImpactAvgFirst{}) splits into powerplay +\xaDeltaPp{}, middle +\xaDeltaMid{}, and death +\xaDeltaDeath{}. With \impactSubsCount{} Impact Player appearances since 2023, top-three batters strike at \xaTopThreeSrMin{}--\xaTopThreeSrMax{}.
+\item \textbf{What wins a single match? (Page~4)} Out-hitting and out-bowling the opponent: across \nFullLengthDecidedMatches{} full-length decided matches, the side with the higher boundary percentage wins \factorBoundaryWinPct{} (\nBoundaryFactorMatches{} non-tied comparisons). Since 2023, sixes gained importance (\factorSixesPrePct{} $\rightarrow$ \factorSixesImpactPct{}) while fours edged down (\factorFoursPrePct{} $\rightarrow$ \factorFoursImpactPct{}).
+\item \textbf{Do the toss and the batting order decide it? (Page~5)} No. Toss winners win \claimTossWinPctAll{} of \nAllDecidedMatches{} decided matches ($\pm\xaTossMoE{}$ points)---a coin flip. Chasing won \claimChaseWinPctNoDls{} overall and \xaChaseImpactPct{} ($\pm\xaChaseImpactMoE{}$) since 2023. Captains still field first \xaFieldFirstTwoOneSixPct{} of the time since 2016, though that edge fell from \xaTossFieldWinPct{} overall to \xaTossFieldImpactWinPct{} since 2023 (batting first: \xaTossBatWinPct{}). Chases of 200--219 rose from \chaseTwoHundredPrePct{} to \chaseTwoHundredImpactPct{}.
+\item \textbf{Does the ground change the plan? (Page~6)} Yes. Since 2023 (\xaVenueBarMinMatches{}+ matches), first-innings par spans \chepaukPar{} at Chepauk to \edenPar{} at Eden Gardens. Jaipur leads chasing at \claimJaipurChasePct{} (\xaJaipurChased{}/\xaJaipurDecided{}) vs \claimLeagueChasePct{} league ($p = \claimJaipurChaseP{}$).
+\item \textbf{What separates winning franchises over a season? (Page~7)} The run-rate gap (scored minus conceded per over). Across \rowsTeamSeason{} franchise-seasons, it tracks win \% at $r = \rrGapWinCorr{}$ (within-season $r = \claimWithinSeasonCorrFor{}$ for / $\claimWithinSeasonCorrAgainst{}$ against), and \championsTopTwoGap{} of \nChampions{} champions ranked first or second on it.
+\item \textbf{Which players deliver that gap? (Page~8)} Fast top-order hitters (2023+, \xaMinBallsBatter{}+ balls) and economical death bowlers (2023+, \xaMinBallsDeathBowler{}+ death balls): league death economy is \deathLeagueEconTwoThreePlus{}, while Bumrah concedes \bumrahDeathEconTwoThreePlus{}.
+\item \textbf{Can we predict the next champion? (Pages~9--10)} Barely. Elo ($K = \eloK{}$, \eloRegressPct{} pull-back towards \xaEloBase{}) hit \eloTestAccPct{} on \eloTestMatches{} test matches (2022--2026), with log-loss \eloTestLogLoss{} worse than a coin flip (\eloCoinLogLoss{}). Across \mcSims{} simulated 2027 seasons, RCB are narrow favourites at \mcRcbTitlePct{} title (\mcRcbPlayoffsPct{} playoffs), with every matchup between \xaMinMatchupPct{} and \xaMaxMatchupPct{}.
+\end{enumerate}
+}
+
+\section{What each of the \nVisiblePages{} visible pages shows}
+The report also holds \nHiddenPages{} hidden pages: \emph{Team detail} (drill-through on \code{dim\_team[Franchise]}), \emph{Player profile} (drill-through on \code{dim\_player[player\_name]}), and \emph{Season tooltip} (unbound in the lab build; see Weak Spot~\ref{ws:2}).
+
+\newcounter{pgrow}
+{\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}r>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{8.2cm}@{}}
+\toprule
+\textsf{\textbf{\#}} & \textsf{\textbf{Page name}} & \textsf{\textbf{Research question}} & \textsf{\textbf{Visuals \& ``So what?'' takeaway}} \\
+\midrule\endhead
+\refstepcounter{pgrow}\thepgrow\label{pg:1} & 1 The question & Grand question & Six headline KPI cards, Q1--Q7 summary card, three hero cards (\factorBoundaryWinPct{}, \championsTopTwoGap{} of \nChampions{}, \claimTossWinPctAll{}). Winners out-hit and out-bowl per over. \\
+\refstepcounter{pgrow}\thepgrow\label{pg:2} & 2 Q1 Scoring & Q1: Scoring change & Season$\times$over heatmap (Over~1: \overOneRunsTwoThree{} $\rightarrow$ \overOneRunsTwoSix{}), score-band bars (220+: \bandTwoTwentyPrePct{} $\rightarrow$ \bandTwoTwentyImpactPct{}), phase waterfall (\xaPreAvgFirst{} $\rightarrow$ \xaImpactAvgFirst{}). \\
+\refstepcounter{pgrow}\thepgrow\label{pg:3} & 3 Q1 Impact era & Q1: 2023+ break & \code{LINESTX} line chart (\aboveTrendTwoSix{} in 2026), two 2026 cards, batting-pos SR heatmap (\xaTopThreeSrMin{}--\xaTopThreeSrMax{}), \impactSubsCount{} impact subs treemap. \\
+\refstepcounter{pgrow}\thepgrow\label{pg:4} & 4 Q2 What wins & Q2: Match drivers & Eleven-factor clustered bar chart vs \xaCoinFlipPct{} line, \factorBoundaryWinPct{} hero card, sixes vs fours column chart. Build for boundaries at both ends. \\
+\refstepcounter{pgrow}\thepgrow\label{pg:5} & 5 Q3 Toss & Q3: Toss \& chasing & Chasing by band (200--219: \chaseTwoHundredPrePct{} $\rightarrow$ \chaseTwoHundredImpactPct{}), toss win \% by season, decision split (\xaFieldFirstTwoOneSixPct{} field), outcome by call, Help bookmark. \\
+\refstepcounter{pgrow}\thepgrow\label{pg:6} & 6 Q4 Venues & Q4: Ground effects & Venue par bars (\chepaukPar{}--\edenPar{}, \xaVenueBarMinMatches{}+ matches), venue scatter (\xaVenueScatterMinMatches{}+), phase$\times$venue heatmap. Set plans by ground. \\
+\refstepcounter{pgrow}\thepgrow\label{pg:7} & 7 Q5 Teams & Q5: Season dominance & \rowsTeamSeason{} franchise-seasons scatter ($r = \rrGapWinCorr{}$), \championsTopTwoGap{} of \nChampions{} card, \nChampions{} titles treemap, active franchise win \% grid (drill-through). \\
+\refstepcounter{pgrow}\thepgrow\label{pg:8} & 8 Q6 Players & Q6: Which players? & Batters scatter (2023+, \xaMinBallsBatter{}+ balls), death scatter (\xaMinBallsDeathBowler{}+ balls, \deathLeagueEconTwoThreePlus{} vs \bumrahDeathEconTwoThreePlus{}), top-\xaTopNWicketTakers{} economy heatmap, decomposition tree. \\
+\refstepcounter{pgrow}\thepgrow\label{pg:9} & 9 Q7 Rankings & Q7: Predictability & Season-end Elo heatmap (10 active teams), 2022--26 predictor scorecard near \xaCoinFlipPct{} (\eloTestAccPct{}, log-loss \eloTestLogLoss{} vs \eloCoinLogLoss{}), Elo formula box. \\
+\refstepcounter{pgrow}\thepgrow\label{pg:10} & 10 Q7 Forecast 2027 & Q7: 2027 forecast & \mcSims{} Monte Carlo seasons: RCB \mcRcbTitlePct{} title / \mcRcbPlayoffsPct{} playoffs, title-odds bars, Team A vs B Elo gauge (\xaMinMatchupPct{}--\xaMaxMatchupPct{}), path funnel \& grid. \\
+\refstepcounter{pgrow}\thepgrow\label{pg:11} & 11 Data \& model & Provenance \& audit & Five data-quality cards (\xaNoResultMatches{} NR, \xaDlsMatches{} DLS, \xaReducedMatches{} reduced, \xaTiedMatches{} tied, \xaSuperOverMatches{} super over), pipeline card, month bars, dismissal treemap. \\
+\bottomrule
+\end{longtable}
+}
+
+\section{The two-minute spoken version}
+\begin{sayit}[Say it in the viva (two-minute overview)]
+My project asks one question: \emph{What makes a winning IPL team?} Using Cricsheet's ball-by-ball data across all \nTotalMatches{} matches and \rowsFactDeliveries{} deliveries from 2008 to 2026, I built a \nTables{}-table star schema with \nRels{} relationships and \nMeasures{} DAX measures across \nVisiblePages{} visible pages.
+
+The story moves from the match, to the ground, to the season, to the forecast. First, scoring jumped sharply in the Impact Player era: by 2026, first-innings totals averaged \xaAvgFirstTwoSix{}, which is \aboveTrendTwoSix{} runs above the pre-2023 linear trend, driven by faster starts---Over~1 climbed from \overOneRunsTwoThree{} in 2023 to \overOneRunsTwoSix{} in 2026, and 220+ totals jumped from \bandTwoTwentyPrePct{} to \bandTwoTwentyImpactPct{}.
+
+Second, within a single match, the side with the higher boundary percentage wins \factorBoundaryWinPct{} of the time, with sixes rising from \factorSixesPrePct{} to \factorSixesImpactPct{} since 2023. By contrast, winning the toss is basically a coin flip at \claimTossWinPctAll{}, and while captains choose to field \xaFieldFirstTwoOneSixPct{} of the time since 2016, that edge has shrunk to \xaTossFieldImpactWinPct{} since 2023, while 200--219 chases succeeded \chaseTwoHundredImpactPct{} of the time. Venue still shifts targets---from \chepaukPar{} par at Chepauk to \edenPar{} at Eden Gardens.
+
+Third, over a full season, balance wins titles: the run-rate gap---runs per over scored minus conceded---correlates with win percentage at $r = \rrGapWinCorr{}$, and \championsTopTwoGap{} of the \nChampions{} champions ranked first or second on it. That gap is delivered by aggressive top-order batters and elite death bowlers like Jasprit Bumrah at \bumrahDeathEconTwoThreePlus{} against a \deathLeagueEconTwoThreePlus{} league average.
+
+Finally, I tested whether past results predict future matches. An Elo model tuned on 2009--21 scored just \eloTestAccPct{} on 2022--26, slightly worse on log-loss (\eloTestLogLoss{}) than a coin flip (\eloCoinLogLoss{}). Simulating 2027 \mcSims{} times makes RCB narrow favourites at \mcRcbTitlePct{}, underlining the main lesson: IPL parity is high, so teams should optimize phase execution and venue fit rather than rely on reputation.
+\end{sayit}

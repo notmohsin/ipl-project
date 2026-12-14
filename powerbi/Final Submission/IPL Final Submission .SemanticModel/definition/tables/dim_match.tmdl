@@ -1,0 +1,252 @@
+table dim_match
+	lineageTag: d6cdc5c2-eade-4cee-8026-c434b50a5f51
+
+	column match_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3b8ab5f7-f809-4db4-a8f7-dfd6d3ad14d6
+		summarizeBy: none
+		sourceColumn: match_id
+
+	column match_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: e852ebe5-60e8-4dd9-86b7-2db69d8a20f1
+		summarizeBy: none
+		sourceColumn: match_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column season_label
+		dataType: string
+		lineageTag: 89363ffe-438a-4073-ba03-63a5f04a00c5
+		summarizeBy: none
+		sourceColumn: season_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column match_number
+		dataType: double
+		lineageTag: f4b907c5-3c7a-43e8-880e-b3dad01a5b7f
+		summarizeBy: none
+		sourceColumn: match_number
+
+	column stage
+		dataType: string
+		lineageTag: cd06522a-7145-43bd-bac5-e8e746247af8
+		summarizeBy: none
+		sourceColumn: stage
+
+		annotation SummarizationSetBy = Automatic
+
+	column venue_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f2d9686c-108d-4e4f-8a7d-b3e2c958ec6b
+		summarizeBy: none
+		sourceColumn: venue_id
+
+	column team1_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a346a473-63f5-4632-981d-824a8ff57d08
+		summarizeBy: none
+		sourceColumn: team1_id
+
+	column team2_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 83304e7d-ca99-4439-850a-7042d704833d
+		summarizeBy: none
+		sourceColumn: team2_id
+
+	column toss_winner_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8704920e-cf6b-461f-9034-6eb49db7e0f6
+		summarizeBy: none
+		sourceColumn: toss_winner_id
+
+	column toss_decision
+		dataType: string
+		lineageTag: b72fadc9-7345-43e6-887c-7580285ae535
+		summarizeBy: none
+		sourceColumn: toss_decision
+
+		annotation SummarizationSetBy = Automatic
+
+	column bat_first_team_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2fe9ddda-5b85-438e-b702-4eb76332dbd3
+		summarizeBy: none
+		sourceColumn: bat_first_team_id
+
+	column chase_team_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1614ce69-2712-4b7d-9709-7566c3785566
+		summarizeBy: none
+		sourceColumn: chase_team_id
+
+	column winner_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f3742300-ca70-4f2a-b50f-94e90695e96d
+		summarizeBy: none
+		sourceColumn: winner_id
+
+	column result_type
+		dataType: string
+		lineageTag: 7e3958b7-2c5e-432c-b475-62978df5d930
+		summarizeBy: none
+		sourceColumn: result_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column win_by_runs
+		dataType: double
+		lineageTag: 6ec7b81e-fae8-47f9-83b7-fc54ca8a8855
+		summarizeBy: none
+		sourceColumn: win_by_runs
+
+	column win_by_wickets
+		dataType: double
+		lineageTag: 251db46a-ba97-42c8-b5bd-216a96ca874c
+		summarizeBy: none
+		sourceColumn: win_by_wickets
+
+	column method
+		dataType: string
+		lineageTag: 44d7bf88-6df8-47e2-8cfd-3930580bfec5
+		summarizeBy: none
+		sourceColumn: method
+
+		annotation SummarizationSetBy = Automatic
+
+	column overs_scheduled
+		dataType: int64
+		formatString: 0
+		lineageTag: c3b12ede-3eb4-4ccc-b6fa-bddcc4e8c139
+		summarizeBy: none
+		sourceColumn: overs_scheduled
+
+	column target_runs
+		dataType: double
+		lineageTag: 5aa35200-914f-48a0-b3ed-71de64c0142f
+		summarizeBy: none
+		sourceColumn: target_runs
+
+	column target_overs
+		dataType: double
+		lineageTag: 74adae9e-568f-4430-afd6-72a478d384d8
+		summarizeBy: none
+		sourceColumn: target_overs
+
+	column player_of_match_id
+		dataType: string
+		isHidden
+		lineageTag: bcc9d2e2-6813-4fd9-9152-b56ff1a585b0
+		summarizeBy: none
+		sourceColumn: player_of_match_id
+
+	column is_no_result
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 048a99fd-9c25-4801-920f-6d97cecb4da2
+		summarizeBy: none
+		sourceColumn: is_no_result
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_tie
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 98b5a45f-6ef9-45d6-a13c-f1caff9749e8
+		summarizeBy: none
+		sourceColumn: is_tie
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_dls
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 0ce0fa18-8f62-455c-ab04-5dca313e964a
+		summarizeBy: none
+		sourceColumn: is_dls
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_reduced
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 0c44a730-71a9-4cf5-8df4-3af7e916b604
+		summarizeBy: none
+		sourceColumn: is_reduced
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_super_over
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 64dc88b1-0b92-4ea2-981e-11ebcf63c0f6
+		summarizeBy: none
+		sourceColumn: has_super_over
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_miscounted_overs
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: aad97407-012e-4183-a9db-b3b4578df34a
+		summarizeBy: none
+		sourceColumn: has_miscounted_overs
+
+		annotation SummarizationSetBy = Automatic
+
+	column chasing_won
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 98ee3304-b2c2-430a-96e3-47deec715db9
+		summarizeBy: none
+		sourceColumn: chasing_won
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_playoff
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 901b9ba3-467a-4e4d-bd33-39b00d4e3c5c
+		summarizeBy: none
+		sourceColumn: is_playoff
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_match = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "dim_match.xlsx"), null, true),
+				    Sheet = Source{[Item="dim_match",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"match_id", Int64.Type}, {"match_date", type date}, {"season_label", type text}, {"match_number", type number}, {"stage", type text}, {"venue_id", Int64.Type}, {"team1_id", Int64.Type}, {"team2_id", Int64.Type}, {"toss_winner_id", Int64.Type}, {"toss_decision", type text}, {"bat_first_team_id", Int64.Type}, {"chase_team_id", Int64.Type}, {"winner_id", Int64.Type}, {"result_type", type text}, {"win_by_runs", type number}, {"win_by_wickets", type number}, {"method", type text}, {"overs_scheduled", Int64.Type}, {"target_runs", type number}, {"target_overs", type number}, {"player_of_match_id", type text}, {"is_no_result", type logical}, {"is_tie", type logical}, {"is_dls", type logical}, {"is_reduced", type logical}, {"has_super_over", type logical}, {"has_miscounted_overs", type logical}}),
+				    #"Label league matches" = Table.ReplaceValue(#"Set types", null, "League", Replacer.ReplaceValue, {"stage"}),
+				    #"Chasing team won" = Table.AddColumn(#"Label league matches", "chasing_won", each [winner_id] <> null and [winner_id] = [chase_team_id], type logical),
+				    #"Playoff flag" = Table.AddColumn(#"Chasing team won", "is_playoff", each [stage] <> "League", type logical)
+				in
+				    #"Playoff flag"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

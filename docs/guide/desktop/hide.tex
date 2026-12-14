@@ -1,0 +1,23 @@
+\begin{longtable}{@{}p{3.3cm}p{7.2cm}p{4.6cm}@{}}
+\toprule \textsf{\textbf{Table}} & \textsf{\textbf{Is hidden: On}} & \textsf{\textbf{Summarize by: None}}\\ \midrule\endhead
+\code{dim\_player} & \code{player\_id} & \code{matches\_in\_squad}\\
+\code{dim\_batting\_position} & \code{group\_order} & \code{batting\_position}\\
+\code{fact\_deliveries} & \code{delivery\_id}, \code{match\_id}, \code{batting\_team\_id}, \code{bowling\_team\_id}, \code{batter\_id}, \code{non\_striker\_id}, \code{bowler\_id}, \code{player\_out\_id} & ---\\
+\code{fact\_team\_innings} & \code{team\_innings\_id}, \code{match\_id}, \code{batting\_team\_id}, \code{bowling\_team\_id} & ---\\
+\code{fact\_batting\_innings} & \code{batting\_innings\_id}, \code{match\_id}, \code{batting\_team\_id}, \code{bowling\_team\_id}, \code{batter\_id}, \code{dismissed\_by\_bowler\_id} & ---\\
+\code{fact\_bowling\_innings} & \code{bowling\_innings\_id}, \code{match\_id}, \code{bowling\_team\_id}, \code{batting\_team\_id}, \code{bowler\_id} & ---\\
+\code{fact\_appearances} & \code{appearance\_id}, \code{match\_id}, \code{team\_id}, \code{player\_id} & ---\\
+\code{fact\_fielding} & \code{fielding\_id}, \code{wicket\_id}, \code{match\_id}, \code{bowling\_team\_id}, \code{fielder\_id} & ---\\
+\code{fact\_reviews} & \code{review\_id}, \code{delivery\_id}, \code{match\_id}, \code{reviewing\_team\_id}, \code{batter\_id} & ---\\
+\code{dim\_team} & \code{team\_id} & ---\\
+\code{dim\_venue} & \code{venue\_id} & ---\\
+\code{dim\_match} & \code{match\_id}, \code{venue\_id}, \code{team1\_id}, \code{team2\_id}, \code{toss\_winner\_id}, \code{bat\_first\_team\_id}, \code{chase\_team\_id}, \code{winner\_id}, \code{player\_of\_match\_id} & \code{match\_number}, \code{win\_by\_runs}, \code{win\_by\_wickets}, \code{overs\_scheduled}, \code{target\_runs}, \code{target\_overs}\\
+\code{dim\_season} & \code{era\_order} & \code{season\_year}, \code{edition}\\
+\code{dim\_phase} & \code{phase\_order} & \code{over\_no}, \code{Over}\\
+\code{dim\_date} & \code{Month\_No}, \code{Weekday\_No} & \code{Year}\\
+\code{pred\_2027\_path} & \code{Stage Order} & ---\\
+\code{dim\_opponent} & --- & \code{Opponent Rating}\\
+\code{model\_scorecard} & \code{Predictor Order} & ---\\
+\code{dim\_score\_band} & \code{Band Order}, \code{Band Min}, \code{Band Max} & ---\\
+\code{match\_factors} & \code{Factor Order} & ---\\
+\bottomrule\end{longtable}

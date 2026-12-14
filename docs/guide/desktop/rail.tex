@@ -1,0 +1,62 @@
+\vstep{R1}{Navy panel}{0, 0, 192, 720}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.9em,itemsep=1.5pt,topsep=3pt]
+\item Click an empty part of the canvas. Ribbon: \menu{Insert > Text box}. A box appears with a blinking cursor.
+\item \menu{Format text box > General > Properties}: Size Height \texttt{720}, Width \texttt{192}; Position Horizontal \texttt{0}, Vertical \texttt{0}.
+\item Type the text below, pressing Enter at the end of each line. Then format it in pieces: select the words of each piece with the mouse and set its style in the floating toolbar above the box (font, size, colour; colours as in Section~\ref{sec:textcolour}). Styles: \textbf{A} = Segoe UI Bold 22, colour \texttt{\#F9CD05}; \textbf{B} = Segoe UI 9, colour \texttt{\#C9DCEF}.
+\item[] \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]\item[] {\sffamily\scriptsize\colorbox{bgblue}{A}}\,IPL
+\item[] {\sffamily\scriptsize\colorbox{bgblue}{B}}\,2008--2026 \textperiodcentered{} the scoring story\end{itemize}
+\item \menu{Format text box > General > Effects > Background}: On, colour \texttt{\#0B2545}, transparency 0\%.
+\end{enumerate}
+\vstep{R2}{Page navigator}{10, 74, 172, 330}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.9em,itemsep=1.5pt,topsep=3pt]
+\item Ribbon: \menu{Insert > Buttons > Navigator > Page navigator} (\emph{Buttons} is in the \emph{Elements} group). One button per page appears.
+\item \menu{Format navigator > General > Properties}: Size Height \texttt{330}, Width \texttt{172}; Position Horizontal \texttt{10}, Vertical \texttt{74}.
+\item \menu{Format navigator > General > Title}: switch \emph{Off}. (The theme switches every visual's title on; this one has none.)
+\item \menu{Format navigator > Visual > Grid layout}: Orientation \emph{Vertical}.
+\item \menu{Format navigator > Visual > Pages}: \emph{Show hidden pages} Off, \emph{Show tooltip pages} Off. (The two drill-through pages and the tooltip page are hidden, so they stay out of the list.)
+\item \menu{Format navigator > Visual > Style}. At the top, \emph{Apply settings to} $\rightarrow$ State \emph{Default}. Then: \emph{Text} On, font \emph{Segoe UI Semibold}, size 10, colour \texttt{\#FFFFFF}; \emph{Fill} On, colour \texttt{\#163A63}, transparency 0\%; \emph{Border} Off.
+\item Still in \menu{Style}: change \emph{Apply settings to} $\rightarrow$ State \emph{Selected}. Then: \emph{Text} colour \texttt{\#0B2545}; \emph{Fill} colour \texttt{\#F9CD05}. (The current page's button turns yellow.)
+\end{enumerate}
+\vstep{R3}{Season slicer}{10, 414, 172, 86}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.9em,itemsep=1.5pt,topsep=3pt]
+\item Click an empty part of the canvas, so nothing is selected. In \menu{Visualizations > Build visual} click the \textbf{Slicer} icon (hover the icons to read their names).
+\item Drag \code{dim\_season[season\_year]} from the Data pane into the \textbf{Field} well.
+\item \menu{Format visual > General > Properties}: Size Height \texttt{86}, Width \texttt{172}; Position Horizontal \texttt{10}, Vertical \texttt{414}.
+\item \menu{Format visual > General > Title}: switch \emph{Off}. (The theme switches every visual's title on; this one has none.)
+\item \menu{Format visual > Visual > Slicer settings > Options}: Style \emph{Between}.
+\item \menu{Format visual > Visual > Slicer header}: On; Title text \typed{Season}; font \emph{Segoe UI Semibold}, size 10, colour \texttt{\#0B2545}.
+\item Sync group: ribbon \menu{View > Sync slicers} opens the Sync slicers pane. With this slicer selected, open \emph{Advanced options} at the bottom of that pane: Group name \typed{season\_year}; tick \emph{Sync field changes to other slicers} and \emph{Sync filter changes to other slicers}. Every copy made by duplicating this page keeps the same group, so all the Season slicers move together.
+\end{enumerate}
+\vstep{R4}{So what? card}{10, 582, 172, 130}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.9em,itemsep=1.5pt,topsep=3pt]
+\item Click an empty part of the canvas. Ribbon: \menu{Insert > Text box}. A box appears with a blinking cursor.
+\item \menu{Format text box > General > Properties}: Size Height \texttt{130}, Width \texttt{172}; Position Horizontal \texttt{10}, Vertical \texttt{582}.
+\item Type the text below, pressing Enter at the end of each line. Then format it in pieces: select the words of each piece with the mouse and set its style in the floating toolbar above the box (font, size, colour; colours as in Section~\ref{sec:textcolour}). Styles: \textbf{A} = Segoe UI Bold 11, colour \texttt{\#0B2545}; \textbf{B} = Segoe UI 9, colour \texttt{\#0B2545}.
+\item[] \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]\item[] {\sffamily\scriptsize\colorbox{bgblue}{A}}\,So what?
+\item[] {\sffamily\scriptsize\colorbox{bgblue}{B}}\,Winners out-hit and out-bowl the other side per over. The toss and last season's table matter far less.\end{itemize}
+\item \menu{Format text box > General > Effects > Background}: On, colour \texttt{\#F9CD05}, transparency 0\%.
+\item This is page~1's text. On every other page you will only replace the words (Chapter~\ref{ch:pages} gives them).
+\end{enumerate}
+\vstep{R5}{Title}{204, 4, 1066, 44}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.9em,itemsep=1.5pt,topsep=3pt]
+\item Click an empty part of the canvas. Ribbon: \menu{Insert > Text box}. A box appears with a blinking cursor.
+\item \menu{Format text box > General > Properties}: Size Height \texttt{44}, Width \texttt{1066}; Position Horizontal \texttt{204}, Vertical \texttt{4}.
+\item Type the text below. Then select all of it (Ctrl+A inside the box) and, in the floating toolbar above the box, set Segoe UI Bold 19, colour \texttt{\#0B2545} (colours as in Section~\ref{sec:textcolour}).
+\item[] \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]\item[] What makes a winning IPL team? Seven questions, one page each\end{itemize}
+\item This is page~1's text. On every other page you will only replace the words (Chapter~\ref{ch:pages} gives them).
+\end{enumerate}
+\vstep{R6}{Yellow rule}{212, 48, 64, 6}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.9em,itemsep=1.5pt,topsep=3pt]
+\item Click an empty part of the canvas. Ribbon: \menu{Insert > Text box}. A box appears with a blinking cursor.
+\item \menu{Format text box > General > Properties}: Size Height \texttt{6}, Width \texttt{64}; Position Horizontal \texttt{212}, Vertical \texttt{48}. If the Height box turns red and refuses 6 (some builds will not take less than 40 there), type 40, then drag the box's bottom edge up on the canvas until Height reads 6; type the position again afterwards.
+\item Leave it empty: it is only a coloured bar. (If Desktop removes the empty box when you click away, insert it again and type a single space in it.)
+\item \menu{Format text box > General > Effects > Background}: On, colour \texttt{\#F9CD05}, transparency 0\%.
+\end{enumerate}
+\vstep{R7}{Subtitle}{204, 54, 1066, 30}
+\begin{enumerate}[label=\arabic*.,leftmargin=1.9em,itemsep=1.5pt,topsep=3pt]
+\item Click an empty part of the canvas. Ribbon: \menu{Insert > Text box}. A box appears with a blinking cursor.
+\item \menu{Format text box > General > Properties}: Size Height \texttt{30}, Width \texttt{1066}; Position Horizontal \texttt{204}, Vertical \texttt{54}. If the Height box turns red and refuses 30 (some builds will not take less than 40 there), type 40, then drag the box's bottom edge up on the canvas until Height reads 30; type the position again afterwards.
+\item Type the text below. Then select all of it (Ctrl+A inside the box) and, in the floating toolbar above the box, set Segoe UI 10, colour \texttt{\#4A5D78} (colours as in Section~\ref{sec:textcolour}).
+\item[] \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]\item[] Every ball of every IPL match, 2008--2026 (1,243 matches, 295,732 deliveries). Each page answers one research question; together they answer the big one.\end{itemize}
+\item This is page~1's text. On every other page you will only replace the words (Chapter~\ref{ch:pages} gives them).
+\end{enumerate}

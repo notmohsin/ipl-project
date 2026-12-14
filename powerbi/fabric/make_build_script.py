@@ -36,7 +36,8 @@ FORMATS = {
     "Pre-2023 Trend Forecast (fixed)": ONE, "Above Trend": "+0.0;-0.0;0.0",
     "Boundary %": PCT, "Dot Ball %": PCT, "Lower Order Runs %": PCT, "Win %": PCT,
     "200+ Innings %": PCT, "Field First %": PCT, "Toss Winner Win %": PCT, "Chasing Win %": PCT,
-    "DRS Overturned %": PCT, "Era Colour": None, "Best Figures": None,
+    "DRS Overturned %": PCT, "League DRS Overturned %": PCT, "Umpire Colour": None,
+    "Era Colour": None, "Best Figures": None,
     "Selected Player": None, "Selected Franchise": None,
     # measures_story.dax
     "First Innings in Band %": PCT, "Chase Win % by Band": PCT, "First Innings Runs per Match": ONE,

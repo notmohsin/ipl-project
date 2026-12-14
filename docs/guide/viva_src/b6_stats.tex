@@ -1,0 +1,111 @@
+\chapter{Statistics and the forecast}
+\label{sec:b6}
+
+Power BI Desktop cannot loop sequentially through matches in chronological order to update a running state. All sequential models (Elo ratings), Monte Carlo simulations, and match-by-match factor tables are therefore computed reproducibly in Python (\code{src/model\_extras.py}), written to \code{data/export/model\_extras.xlsx} (and Parquet), and loaded into the semantic model alongside the raw match and delivery tables.
+
+\section{Elo ratings and the predictor scorecard}
+
+\measurehead{S1}{Elo rating system \& 2022--26 out-of-sample test}{Page 9 (9 Q7 Rankings) \textperiodcentered{} \code{elo\_season}, \code{model\_scorecard}}
+
+\vrow{What.}{A sequential team-strength rating built per franchise (merging renamed teams such as Delhi Daredevils and Delhi Capitals) and benchmarked out of sample against five simple rules.}
+\vrow{Why.}{Measures whether historical match results carry genuine predictive signal for future IPL matches once squad turnover is accounted for.}
+\vrow{Where.}{9 Q7 Rankings: season-end Elo heatmap (\code{elo\_season}) and six-rule scorecard bar chart (\code{model\_scorecard}).}
+\vrow{When.}{2008 is used as a burn-in season; $K$ and regression are tuned strictly on 2009--2021 (\eloTrainMatches{} decided matches) and tested out of sample on 2022--2026 (\eloTestMatches{} decided matches). No-result matches are skipped.}
+\vrow{How.}{Every franchise starts at 1500. Before each match between teams $A$ and $B$, team $A$'s win probability is
+\[
+E_A = \frac{1}{1 + 10^{(R_B - R_A)/400}},
+\]
+and after a result $S_A \in \{0, 1\}$, ratings update by $R_A' = R_A + K(S_A - E_A)$ and $R_B' = R_B - K(S_A - E_A)$. Between seasons, each rating pulls back toward 1500: $R_{\text{new}} = 1500 + (1 - \text{regress})(R_{\text{old}} - 1500)$. Grid search on 2009--2021 minimising log-loss selects $K = \eloK{}$ and $\text{regress} = \eloRegressPct{}$ (training log-loss \num{\eloTrainLogLoss{}}, Brier \num{\xdEloTrainBrier{}}, accuracy \num{\eloTrainAccPct{}}). On the 2022--2026 test set, Elo scores \num{\eloTestAccPct{}} accuracy, log-loss \num{\eloTestLogLoss{}}, and Brier \num{\xdEloTestBrier{}}---slightly \emph{worse} than a 50/50 coin flip (log-loss \num{\eloCoinLogLoss{}}, Brier \num{\xdEloCoinBrier{}}, accuracy \num{\xdEloCoinAccPct{}}).}
+\vrow{If pushed.}{Why did Elo fail out of sample? Major IPL mega-auctions reshuffle squads (including the 2022 expansion to 10 teams), and single T20 matches have huge outcome variance, so team-level past results decay too fast to beat a coin flip. Does \emph{anything} in the scorecard beat 50\%? No---Table~\ref{tab:scorecard} shows all six simple predictors overlap 50\% well inside their 95\% Wilson confidence intervals.}
+\vrow{Show it.}{\menu{Report view} > Page~9 bar chart and text box, or inspect \code{model\_scorecard} in \menu{Table view}.}
+
+\begin{table}[ht]
+\centering\small
+\caption{2022--2026 out-of-sample predictor scorecard (\code{model\_scorecard}, 95\% Wilson intervals).}
+\label{tab:scorecard}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textsf{\textbf{Predictor}} & \textsf{\textbf{Picks winner \%}} & \textsf{\textbf{Matches}} & \textsf{\textbf{95\% Wilson CI}}\\
+\midrule
+Chasing side & \xdScChasePct{} & \xdScChaseN{} & [\xdScChaseLo{}, \xdScChaseHi{}]\\
+Toss winner & \xdScTossPct{} & \xdScTossN{} & [\xdScTossLo{}, \xdScTossHi{}]\\
+Better record last season & \xdScPrevPct{} & \xdScPrevN{} & [\xdScPrevLo{}, \xdScPrevHi{}]\\
+Higher Elo rating & \xdScEloPct{} & \xdScEloN{} & [\xdScEloLo{}, \xdScEloHi{}]\\
+Stronger squad (player ratings) & \xdScSquadPct{} & \xdScSquadN{} & [\xdScSquadLo{}, \xdScSquadHi{}]\\
+Home side & \xdScHomePct{} & \xdScHomeN{} & [\xdScHomeLo{}, \xdScHomeHi{}]\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{sayit}
+I am completely honest about Elo: tuned on 2009--2021 by log-loss ($K = \eloK{}$, \eloRegressPct{} pull-back), it hits \eloTestAccPct{} accuracy and \eloTestLogLoss{} log-loss on 2022--2026, which is no better than a coin flip (\eloCoinLogLoss{}). Even a shrunk player-rating squad model only hits \xdScSquadPct{}. That is the core finding of Page~9: in T20 cricket with frequent auctions, past results carry very little signal.
+\end{sayit}
+
+\section{The \mcSims{}-season 2027 Monte Carlo forecast}
+
+\measurehead{S2}{2027 Monte Carlo season simulator}{Page 10 (10 Q7 Forecast 2027) \textperiodcentered{} \code{pred\_2027}, \code{pred\_2027\_path}}
+
+\vrow{What.}{A forward simulation of \mcSims{} full IPL 2027 seasons (league stage plus four-match playoffs) from end-of-2026 Elo ratings.}
+\vrow{Why.}{Turns narrow Elo rating differences into honest tournament probabilities (playoffs, final, title) instead of pretending one deterministic bracket can predict the champion.}
+\vrow{Where.}{10 Q7 Forecast 2027: favourite KPI cards, title-odds bar chart, stage-path funnel, stage-odds matrix, and interactive Team~A vs.\ Team~B gauge.}
+\vrow{When.}{Projects the 2027 season for the \xdActiveTeams{} active franchises using the \mcLeagueMatches{}-match 2026 League schedule (\mcPairsTwice{} pairs playing twice, \mcPairsOnce{} pairs playing once). Fixed seed \code{2027}; ignores the Season slicer.}
+\vrow{How.}{Each team's 2026 end Elo pulls \eloRegressPct{} toward 1500 to form \code{Rating 2027}. In each of the \mcSims{} seasons, every team draws a normal off-season form/squad shift $\mathcal{N}(0, \sigma^2)$ with $\sigma = \eloSigma{}$ (the empirical standard deviation of historical within-season Elo shifts). All \mcLeagueMatches{} league games are simulated via the logistic Elo probability; ties on league wins break randomly (standing in for Net Run Rate). The top four advance to Qualifier~1 ($1\text{v}2$), Eliminator ($3\text{v}4$), Qualifier~2 ($\text{loser Q1 v winner Elim}$), and Final. Royal Challengers Bengaluru lead at \num{\mcRcbTitlePct{}} title odds (\num{\mcRcbPlayoffsPct{}} playoffs, \num{\xdRcbFinalPct{}} final, \num{\xdRcbExpWins{}} expected wins, \code{Rating 2027} = \xdRcbRatingTwoSeven{}).}
+\vrow{If pushed.}{Why does Mumbai Indians (\code{Rating 2027} = \num{\mcMiElo{}}, 2026 end \xdMcMiEloEnd{}) have \emph{lower} title odds (\num{\mcMiTitlePct{}}) than Punjab Kings (\code{Rating 2027} = \num{\mcPbksElo{}}, 2026 end \xdMcPbksEloEnd{}, title odds \num{\mcPbksTitlePct{}})? Two exact reasons: (1) reusing the asymmetric 2026 schedule (\mcPairsTwice{} pairs twice, \mcPairsOnce{} once) gives Mumbai a slightly tougher slate---Mumbai's opponents average \num{\mcMiOppAvgElo{}} vs.\ Punjab's \num{\mcPbksOppAvgElo{}}; and (2) binomial Monte Carlo sampling noise for $p \approx 0.08$ over $N = \mcSims{}$ trials has standard error $\sqrt{p(1-p)/N} = \num{\xdMcStdErrPct{}}$ percentage points ($\approx \pm 0.2$ pp, 95\% CI $\approx \pm 0.4$ pp). The \mcMiTitlePct{} vs.\ \mcPbksTitlePct{} difference is effectively a tie.}
+\vrow{Show it.}{\menu{Report view} > Page~10 bar chart and stage-odds matrix; check \code{pred\_2027} in \menu{Table view} to compare \code{Rating 2027} and \code{Title \%}.}
+
+\section{The \code{LINESTX} pre-2023 scoring trend}
+
+\measurehead{S3}{Linear trend break in 2023}{\code{[Pre-2023 Trend Forecast]} \textperiodcentered{} Page 3 (3 Q1 Impact era)}
+
+\vrow{What.}{An ordinary-least-squares trendline fitted on 2008--2022 season average first-innings totals and projected through 2026.}
+\vrow{Why.}{Separates gradual historical scoring inflation from the sharp 2023 structural break when the Impact Player rule arrived.}
+\vrow{Where.}{3 Q1 Impact era: dashed steel-blue line on the line chart, and \code{[Above Trend]} KPI card (\num{\aboveTrendTwoSix{}} in 2026).}
+\vrow{When.}{Fits only on \code{dim\_season[season\_year] <= 2022} via \code{FILTER(ALL(dim\_season), ...)} and evaluates at single-year granularity.}
+\vrow{How.}{\code{LINESTX} fits $\text{Avg First Innings Total} = \xdTrendSlope{} \times \text{year} \xdTrendIntercept{}$ across 2008--2022, projecting \num{\xdTrendTwoSix{}} for 2026 against an actual of \num{\xdAvgFirstInningsTwoSix{}} (\num{\aboveTrendTwoSix{}} above trend). A backup measure, \code{[Pre-2023 Trend Forecast (fixed)]}, hardcodes the same slope and intercept in case a lab Desktop engine lacked \code{LINESTX}.}
+\vrow{If pushed.}{What breaks if you click a franchise in Page~3's treemap? \code{ALL(dim\_season)} clears only the season filter, leaving the franchise filter active. For Gujarat Titans (which debuted in 2022 with first-innings average \xdGtFirstInningsTwoTwo{}), only one pre-2023 season exists, so the two-parameter regression collapses (\ref{ws:3}).}
+\vrow{Show it.}{\menu{Report view} > Page~3 line chart; inspect \code{checks.dax} query~3 in \menu{DAX query view}.}
+
+\section{Run-rate gap and within-season correlations}
+
+\measurehead{S4}{Run-rate gap correlation \& champions}{\code{team\_season} \textperiodcentered{} Page 1, Page 7 (7 Q5 Teams)}
+
+\vrow{What.}{Season-level Pearson correlation between net run-rate gap (scored minus conceded per over) and win percentage across all \rowsTeamSeason{} franchise-seasons.}
+\vrow{Why.}{Shows that balancing scoring rate and run prevention explains franchise success far better than either batting or bowling alone.}
+\vrow{Where.}{7 Q5 Teams (scatter chart, \code{Gap Win Correlation} card, \code{Champions With Top Gap} card) and 1 The question (top-gap champions card).}
+\vrow{When.}{All \nSeasons{} seasons (\rowsTeamSeason{} rows in \code{team\_season}, excluding super overs and no-result matches from win \%).}
+\vrow{How.}{Across all \rowsTeamSeason{} franchise-seasons, Pearson $r = \num{\rrGapWinCorr{}}$ between \code{Run Rate Gap} and \code{Season Win \%}, and \num{\championsTopTwoGap{}} of \num{\nChampions{}} champions ranked 1st or 2nd in \code{Run Rate Gap} in their title season. Computing the correlation separately within each of the \nSeasons{} seasons yields a mean correlation of \num{\claimWithinSeasonCorrFor{}} for \code{Run Rate For} and \num{\claimWithinSeasonCorrAgainst{}} for \code{Run Rate Against}---confirming that scoring fast and conceding slowly contribute almost symmetrically.}
+\vrow{If pushed.}{Why doesn't clicking a franchise in Page~7's treemap filter the scatter or $r = \rrGapWinCorr{}$ card? Because \code{team\_season} relates only to \code{dim\_season[season\_year]}, not to \code{dim\_team} (\ref{ws:11}).}
+\vrow{Show it.}{\menu{Report view} > Page~7 scatter and cards; move the Season slicer to show \code{Gap Win Correlation} recalculating dynamically.}
+
+\section{Match-factor edge methodology (\code{match\_factors})}
+
+\measurehead{S5}{Winner vs.\ loser edge comparisons}{\code{match\_factors} \textperiodcentered{} Page 1, Page 4 (4 Q2 What wins)}
+
+\vrow{What.}{Per-match comparison between the winning side and losing side across nine batting indicators and two toss/order indicators.}
+\vrow{Why.}{Ranks which in-match performance edges align most strongly with winning, and tests whether their importance shifted in 2023--2026.}
+\vrow{Where.}{1 The question (\factorBoundaryWinPct{} card) and 4 Q2 What wins (\xdNMatchFactors{}-factor bar chart, sixes/fours column chart, boundary card).}
+\vrow{When.}{Starts from the \num{\nFullLengthDecidedMatches{}} full-length decided matches (out of \nTotalMatches{} total: excludes no-results, DLS, reduced-overs, and super-over deliveries), split into \code{All seasons}, \code{2008--22}, and \code{2023--26}.}
+\vrow{How.}{In \code{src/model\_extras.py}, an ``edge'' means the side had strictly better metric value than its opponent (\code{a > b} for run rates, boundary \%, fours, sixes; \code{a < b} for wickets lost and dot-ball \%). Tied matches (\code{a == b}) and nulls are excluded from each factor's denominator, which is why match counts differ by factor: boundary \% covers \num{\nBoundaryFactorMatches{}} matches (\num{\factorBoundaryWinPct{}} win rate), powerplay wickets \num{\claimPpWicketsMatches{}} (\num{\xdFactorPpWktsPct{}}), middle-overs wickets \num{\claimMidWicketsMatches{}} (\num{\xdFactorMidWktsPct{}}), death run rate \num{\claimDeathRrMatches{}} (\num{\xdFactorDeathRrPct{}}), middle-overs run rate \num{\xdFactorMidRrPct{}}, dot-ball \% \num{\xdFactorDotPct{}}, powerplay run rate \num{\xdFactorPpRrPct{}}. Between 2008--22 and 2023--26, \code{More sixes} rose from \num{\factorSixesPrePct{}} to \num{\factorSixesImpactPct{}} while \code{More fours} fell from \num{\factorFoursPrePct{}} to \num{\factorFoursImpactPct{}}.}
+\vrow{If pushed.}{Why do toss and chase win rates differ by \xdTossDenomDiffPp{} percentage points between Page~4 and Page~5? Page~4 reads \code{match\_factors} (full-length decided matches only: toss \num{\claimTossWinPctFull{}}, chase \num{\claimChaseWinPctFull{}}), whereas Page~5's DAX measures use all \nAllDecidedMatches{} decided matches for toss (\num{\claimTossWinPctAll{}}) and all \xdLeagueChaseTotal{} non-DLS decided matches for chase (\num{\claimChaseWinPctNoDls{}}).}
+\vrow{Show it.}{\menu{Table view} > \code{match\_factors} to see the \code{Matches} column alongside \code{Win \% With Edge}.}
+
+\section{Inference, sample-size guards, and causal caution}
+
+\begin{itemize}
+  \item \textbf{p-values, chi-square, and the Jaipur example:} A small p-value measures how unlikely an observed gap would be under a null hypothesis of no difference; by itself it does not prove practical importance, and a large sample can make tiny effects significant while a modest sample can leave real-looking gaps inconclusive. On Page~6, Jaipur's chasing win rate of \num{\claimJaipurChasePct{}} (\xdJaipurChaseWins{}/\xdJaipurChaseTotal{} non-NR, non-DLS matches) looks far above the \num{\claimLeagueChasePct{}} league rate (\xdLeagueChaseWins{}/\xdLeagueChaseTotal{}), yet an exact two-sided binomial test against \claimLeagueChasePct{} yields $p = \num{\claimJaipurChaseP{}} > 0.05$. Suggestive, not statistically decisive at the 5\% threshold.
+  \item \textbf{Wilson 95\% confidence intervals:} Used in \code{model\_scorecard} (\code{wilson(k, n, z=1.96)}) rather than the naive Wald interval $\hat{p} \pm z\sqrt{\hat{p}(1-\hat{p})/n}$. Wilson intervals stay bounded strictly inside $[0, 1]$ and retain accurate coverage for moderate sample sizes and proportions near 0 or 1.
+  \item \textbf{Minimum sample-size filters:} Small samples produce extreme rates. Page~6 requires \code{Matches >= \xdPageSixBarMin{}} on the 2023+ par bar chart and \code{Matches >= \xdPageSixScatterMin{}} on the all-seasons scatter and phase heatmap---so Mullanpur (\num{\claimMullanpurAllMatches{}} matches, all since 2023) appears in the bar chart and blanks the scatter and heatmap if clicked. Page~8 filters batters to \code{Balls Faced >= \xdPageEightBatMin{}} and death bowlers to \code{Balls Bowled >= \xdPageEightBowlMin{}}, while \code{[H2H Win \%]} blanks pairs with fewer than \xdHtoHMinMatches{} matches. Conversely, Page~8's phase-economy matrix filters only by Top~\xdTopBowlerCount{} wicket-takers with no minimum balls per phase, which leaves Kuldeep Yadav's tiny-sample powerplay cell at \num{\kuldeepPpEcon{}} (\ref{ws:6}).
+  \item \textbf{Correlation vs.\ causation:} Two places in the report look causal if misread:
+    \begin{enumerate}
+      \item \emph{2023 scoring jump (\aboveTrendTwoSix{} above trend):} coincides with the Impact Player rule, but flatter pitches, aggressive batting templates, and the two-bouncers-per-over rule arrived around 2023--2024 too. Page~3 explicitly states it is a break in the trend, not proof of single-cause attribution.
+      \item \emph{Boundary edge (\factorBoundaryWinPct{}):} hitting a higher boundary \% happens \emph{during} the match and is largely another way of saying the winning side out-scored the loser at higher velocity---it is descriptive match anatomy, not a pre-match forecast.
+    \end{enumerate}
+\end{itemize}
+
+\begin{define}{Optional extra analysis (outside the report): DRS umpire review rates (\code{fact\_reviews})}
+There is \textbf{no} Umpires \& DRS page in the report, though \code{fact\_reviews} (\nDrsReviews{} reviews across 2018--2026) sits in the model. If the professor asks about it:
+\begin{itemize}
+  \item Overall, \num{\nDrsOverturned{}} of \num{\nDrsReviews{}} reviews were overturned (\num{\drsOverturnedPct{}}); ``out'' calls were overturned \num{\drsOutOverturnedPct{}} of the time vs.\ \num{\drsNotOutOverturnedPct{}} for ``not out'' calls, and overturns fell from \num{\drsEighteenPct{}} in 2018 to \num{\drsTwentySixPct{}} in 2026.
+  \item Among the \num{\drsUmpiresTwentyPlus{}} umpires with \xdDrsMinReviews{}+ reviews, the lowest regular overturn rate is \num{\drsLowestUmpireHits{}}/\num{\drsLowestUmpireTotal{}} (\num{\drsLowestUmpirePct{}}), but a Pearson chi-square test across those \drsUmpiresTwentyPlus{} umpires gives $p = \num{\drsChiSquareP{}}$---differences across umpires are indistinguishable from sampling noise.
+\end{itemize}
+\end{define}

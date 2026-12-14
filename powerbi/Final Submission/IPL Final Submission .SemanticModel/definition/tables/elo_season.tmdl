@@ -1,0 +1,63 @@
+table elo_season
+	lineageTag: a6bd713a-4951-48ee-9f28-822f94e34543
+
+	column Franchise
+		dataType: string
+		lineageTag: 60646d45-d354-495a-8b29-f180b6dd4c32
+		summarizeBy: none
+		sourceColumn: Franchise
+
+		annotation SummarizationSetBy = Automatic
+
+	column season_year
+		dataType: int64
+		formatString: 0
+		lineageTag: 5ac91bac-b4bd-4ce1-a044-1423b75d11eb
+		summarizeBy: sum
+		sourceColumn: season_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Elo
+		dataType: double
+		lineageTag: f4f04a1a-a5ae-4384-9085-324a9f02675e
+		summarizeBy: sum
+		sourceColumn: Elo
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Elo Rank'
+		dataType: int64
+		formatString: 0
+		lineageTag: 838b659f-e846-46da-a2cd-97a6860b6444
+		summarizeBy: sum
+		sourceColumn: Elo Rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Active 2027'
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a1fbd609-cdfc-460b-bf3d-1a731e641752
+		summarizeBy: none
+		sourceColumn: Active 2027
+
+		annotation SummarizationSetBy = Automatic
+
+	partition elo_season = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+				    Sheet = Source{[Item="elo_season",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Franchise", type text}, {"season_year", Int64.Type}, {"Elo", type number}, {"Elo Rank", Int64.Type}, {"Active 2027", type logical}})
+				in
+				    #"Set types"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

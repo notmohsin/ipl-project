@@ -1,0 +1,343 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 8375,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 8775.50000162231,
+            "y": 98
+          },
+          "nodeIndex": "_Measures",
+          "nodeLineageTag": "a61f2ce4-6784-4146-8417-7753faa5454d",
+          "size": {
+            "height": 104,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 6781.0681830717831,
+            "y": 62
+          },
+          "nodeIndex": "dim_batting_position",
+          "nodeLineageTag": "31d88215-00e3-40de-9c2f-0d6bf3814fe2",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 0,
+            "y": 0
+          },
+          "nodeIndex": "dim_match",
+          "nodeLineageTag": "d6cdc5c2-eade-4cee-8026-c434b50a5f51",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 8376.6136379122036,
+            "y": 74
+          },
+          "nodeIndex": "dim_opponent",
+          "nodeLineageTag": "e28c6c1d-7bdf-4482-8d4f-cf4d6b23084f",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 7179.954546781888,
+            "y": 62
+          },
+          "nodeIndex": "dim_phase",
+          "nodeLineageTag": "f23cf366-804d-4633-93c3-0083fcab94bd",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 4786.6363645212587,
+            "y": 50
+          },
+          "nodeIndex": "dim_player",
+          "nodeLineageTag": "494f6e21-dd23-4784-8db0-3e89bc1eb40a",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 7578.8409104919929,
+            "y": 62
+          },
+          "nodeIndex": "dim_score_band",
+          "nodeLineageTag": "203d1db4-6eb8-4bbc-90c5-b9a070063efb",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3589.977273390944,
+            "y": 26
+          },
+          "nodeIndex": "dim_season",
+          "nodeLineageTag": "3b0e325d-a4df-4596-b205-ebf31b7633cd",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 5185.5227282313635,
+            "y": 50
+          },
+          "nodeIndex": "dim_team",
+          "nodeLineageTag": "0d9ff855-1d96-4f36-9845-13b42bd58335",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 5584.4090919414684,
+            "y": 50
+          },
+          "nodeIndex": "dim_venue",
+          "nodeLineageTag": "d17a2652-cc8c-447b-8cee-1e9781a315db",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 5983.2954556515733,
+            "y": 50
+          },
+          "nodeIndex": "dim_wicket_kind",
+          "nodeLineageTag": "e0aa3427-eb92-4a7e-b081-8931f2794673",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 6382.1818193616782,
+            "y": 50
+          },
+          "nodeIndex": "elo_season",
+          "nodeLineageTag": "a6bd713a-4951-48ee-9f28-822f94e34543",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 398.88636371010489,
+            "y": 0
+          },
+          "nodeIndex": "fact_batting_innings",
+          "nodeLineageTag": "d89ae68a-0ab2-4f14-89ef-1eabd4c094f9",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 797.77272742020978,
+            "y": 0
+          },
+          "nodeIndex": "fact_bowling_innings",
+          "nodeLineageTag": "8c676266-72de-413a-9606-cec7a7a90d4d",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1196.6590911303147,
+            "y": 0
+          },
+          "nodeIndex": "fact_deliveries",
+          "nodeLineageTag": "8756608a-b30d-421a-9c70-097eb5ffd4a8",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1595.5454548404196,
+            "y": 0
+          },
+          "nodeIndex": "fact_fielding",
+          "nodeLineageTag": "20b7da53-0468-4f71-8517-482dcfb5cedf",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1994.4318185505244,
+            "y": 0
+          },
+          "nodeIndex": "fact_reviews",
+          "nodeLineageTag": "526eddc9-0a2e-4582-9cd0-617a0f09349e",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2393.3181822606293,
+            "y": 0
+          },
+          "nodeIndex": "fact_team_innings",
+          "nodeLineageTag": "982a7596-9e01-4301-8092-fee4841ca029",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3988.8636371010489,
+            "y": 38
+          },
+          "nodeIndex": "match_factors",
+          "nodeLineageTag": "90f907d1-39f1-47ef-9424-570d4ebf3f57",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 4387.7500008111538,
+            "y": 38
+          },
+          "nodeIndex": "model_scorecard",
+          "nodeLineageTag": "b21f360a-5f4a-4d4d-9d2a-d26ddd7abfcb",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2792.2045459707342,
+            "y": 0
+          },
+          "nodeIndex": "pred_2027",
+          "nodeLineageTag": "605e07d6-2820-4fa0-8b3d-12f9610b79b2",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 7977.7272742020978,
+            "y": 62
+          },
+          "nodeIndex": "pred_2027_path",
+          "nodeLineageTag": "5e346c81-99cc-454d-9a82-a3f7d982867e",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3191.0909096808391,
+            "y": 0
+          },
+          "nodeIndex": "team_season",
+          "nodeLineageTag": "f85d1310-2a48-44c9-a5fc-460415e6bda0",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 9458.3863653324152,
+            "y": 50
+          },
+          "nodeIndex": "dim_date",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {},
+          "nodeIndex": "fact_appearances",
+          "nodeLineageTag": "8cf08ac8-0406-4186-9c43-fa7c3a456d27",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

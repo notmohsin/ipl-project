@@ -1,0 +1,113 @@
+\chapter{Cheat sheet for the night before}
+\label{ch:cheatsheet}
+
+{\footnotesize
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\vspace{0pt}
+\begin{tcolorbox}[colback=cream,colframe=gold,boxrule=0pt,leftrule=3pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt]
+\textbf{\color{navy}Grand question:} What makes a winning IPL team?\\
+Out-scoring and out-bowling opponents per over via boundaries (\factorBoundaryWinPct{} match win rate; $r=\rrGapWinCorr{}$ season run-rate gap). Toss and prior form barely matter.
+\end{tcolorbox}
+
+\vspace{3pt}
+\textbf{\textsf{\color{navy}1. Q1--Q7 in one line each}}
+\begin{itemize}[leftmargin=1.1em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Q1 (pp.~2--3):} Scoring broke its \xbYearStart{}--\xbPreImpactEnd{} trend in \xbImpactYear{} (\aboveTrendTwoSix{} in \xbYearEnd{}), led by early overs (over~\xbOverOne{}: \overOneRunsTwoThree{} $\rightarrow$ \overOneRunsTwoSix{}).
+  \item \textbf{Q2 (p.~4):} Higher boundary \% wins \factorBoundaryWinPct{} of matches; sixes rose (\factorSixesPrePct{} $\rightarrow$ \factorSixesImpactPct{}), fours fell (\factorFoursPrePct{} $\rightarrow$ \factorFoursImpactPct{}).
+  \item \textbf{Q3 (p.~5):} Toss is a coin flip (\claimTossWinPctAll{}); fielding first won \xbTossFieldImpactWinPct{} since \xbImpactYear{}; 200--219 chases jumped \chaseTwoHundredPrePct{} $\rightarrow$ \chaseTwoHundredImpactPct{}.
+  \item \textbf{Q4 (p.~6):} Venue par varies (\chepaukPar{} Chepauk vs \edenPar{} Eden since \xbImpactYear{}); Jaipur's \claimJaipurChasePct{} chase rate is noisy ($p=\claimJaipurChaseP$).
+  \item \textbf{Q5 (p.~7):} Run-rate gap tracks win \% ($r=\rrGapWinCorr{}$); \championsTopTwoGap{} of \nChampions{} champions ranked top~\xbTopTwoGap{}.
+  \item \textbf{Q6 (p.~8):} Top~\xbTopOrderPos{} strike at \xbTopOrderSrRange{}; death economy averages \deathLeagueEconTwoThreePlus{} vs Bumrah's \bumrahDeathEconTwoThreePlus{}.
+  \item \textbf{Q7 (pp.~9--10):} Elo picks \eloTestAccPct{} out-of-sample (log-loss \eloTestLogLoss{} vs \eloCoinLogLoss{} coin flip); \xbForecastYear{} RCB favourites at \mcRcbTitlePct{}.
+\end{itemize}
+
+\vspace{4pt}
+\textbf{\textsf{\color{navy}2. Key numbers (macros)}}
+\vspace{2pt}
+
+{\scriptsize\setlength{\tabcolsep}{1.5pt}
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{\hspace{5pt}}l@{\extracolsep{\fill}}r@{}}
+\toprule
+Matches / balls & \nTotalMatches{}/\rowsFactDeliveries{} & Seasons / venues & \nSeasons{} / \nCleanVenues{} \\
+Tables / rels & \nTables{} / \nRels{} & Active / inactive & \nActiveRels{} / \nInactiveRels{} \\
+Measures / flds & \nMeasures{} / \nFolders{} & Pages (vis+hid) & \nPages{} (\nVisiblePages{}+\nHiddenPages{}) \\
+Unused m / tbl & \nUnusedMeasures{} / \nUnusedTables{} & RR \xbYearStart{} / \xbYearEnd{} & \xbRrTwoEight{} / \xbRrTwoSix{} \\
+1st inn \xbPreImpactEnd{}/\xbYearEnd{} & \xbAvgFirstInnPre{} / \xbAvgFirstInnTwoSix{} & 200+(\xbYearEnd{}) / 220+ & \xbPctTwoHundredTwoSix{} / \bandTwoTwentyImpactPct{} \\
+Bridge PP/M/D & \xbWaterfallPpDelta{}/\xbWaterfallMidDelta{}/\xbWaterfallDeathDelta{} & Impact subs & \impactSubsCount{} \\
+Elo $K$ / drift & \eloK{} / \eloRegressPct{} & MC sims / gms & \mcSims{} / \mcLeagueMatches{} \\
+MI / PBKS odds & \mcMiTitlePct{} / \mcPbksTitlePct{} & DRS rev / over & \nDrsReviews{} / \drsOverturnedPct{} \\
+\bottomrule
+\end{tabular*}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\vspace{0pt}
+\textbf{\textsf{\color{navy}3. The model in one picture-in-words}}
+\begin{tcolorbox}[colback=paleblue,colframe=navy,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt]
+\textbf{Hub:} \code{fact\_deliveries} (\rowsFactDeliveries{} balls) sits at the centre of a star schema.\\
+\textbf{Snowflake:} \code{dim\_match} (\rowsDimMatch{}) branches to \code{dim\_venue} (\nCleanVenues{} clean), \code{dim\_season} (\rowsDimSeason{}), and DAX \code{dim\_date} (\rowsDimDate{} rows; auto date/time off).\\
+\textbf{Role-playing (\nInactiveRels{} inactive):} \code{dim\_player} (\rowsDimPlayer{}) active on \code{batter\_id}, inactive on \code{bowler\_id}, \code{player\_out\_id}, \code{non\_striker\_id}. \code{dim\_team} (\nFranchises{} franchises from \nRawTeams{} raw) active on \code{batting\_team\_id}, inactive on \code{bowling\_team\_id} and \code{dim\_match[winner\_id]}. Only \nUsedInactiveRels{} inactive links are used.\\
+\textbf{Forecast \& season:} \code{pred\_2027} links 1-to-many to \code{pred\_2027\_path} and \code{elo\_season}; \code{team\_season} links \emph{only} to \code{dim\_season}.\\
+\textbf{Disconnected (\nDisconnectedTables{}):} \code{dim\_score\_band}, \code{dim\_opponent}, \code{match\_factors}, \code{model\_scorecard}.\\
+\textbf{Unused on pages:} \nUnusedTables{} tables (\nUnusedTableRels{} rels) kept for ad-hoc/DRS (\nDrsReviews{} reviews, \drsOverturnedPct{} overturned).
+\end{tcolorbox}
+
+\vspace{4pt}
+\textbf{\textsf{\color{navy}4. The 6 DAX ideas}}
+\begin{enumerate}[leftmargin=1.2em,itemsep=2pt,topsep=2pt]
+  \item \textbf{\code{CALCULATE} \& context transition:} Row context inside \code{AVERAGEX}/\code{ADDCOLUMNS} becomes a filter context inside \code{CALCULATE} (e.g., per-match 1st-innings totals).
+  \item \textbf{\code{DIVIDE(num, den)}:} Safe division returning blank instead of divide-by-zero; every rate is a ratio of sums, never an average of averages.
+  \item \textbf{\code{USERELATIONSHIP}:} Activates one of \nUsedInactiveRels{} inactive links inside \code{CALCULATE} (\code{bowler\_id}, \code{player\_out\_id}, \code{bowling\_team\_id}, \code{winner\_id}).
+  \item \textbf{\code{REMOVEFILTERS} / \code{ALL}:} Clears specific filters for benchmarks (\code{[League Economy]}, \code{[League Avg First Innings]}, \code{[Pre-2023 Trend Forecast]}).
+  \item \textbf{\code{LINESTX}:} Fits OLS slope and intercept across \xbYearStart{}--\xbPreImpactEnd{} in \code{[Pre-2023 Trend Forecast]} and projects forward.
+  \item \textbf{Disconnected reads:} Reads slicer/axis bounds via \code{MIN}/\code{MAX}/\code{SELECTEDVALUE} (\code{dim\_score\_band}, \code{dim\_opponent}) without physical relationships.
+\end{enumerate}
+\end{minipage}
+
+\newpage
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\vspace{0pt}
+\textbf{\textsf{\color{navy}5. Top weak spots: one-line honest answers}}
+\begin{itemize}[leftmargin=1.1em,itemsep=2.2pt,topsep=3pt]
+  \item \textbf{P2 heatmap scope (\ref{ws:1}):} Heatmap uses all innings for sample size; only the two right-hand charts are 1st-innings-only.
+  \item \textbf{P2 hover \& over \xbMaxOvers{} (\ref{ws:2}, \ref{ws:tooltip}):} \code{Season tooltip} has no \code{visualTooltip} binding in the lab PBIR; over~\xbMaxOvers{} requires sideways scroll.
+  \item \textbf{P3 treemap click (\ref{ws:3}):} \code{ALL(dim\_season)} keeps \code{dim\_team}, so clicking GT leaves \code{LINESTX} almost no seasons to fit (trend drops to about fifty runs); avoid clicking treemap.
+  \item \textbf{P4 axis \& counts (\ref{ws:4}):} Small 6s/4s chart starts at \xbPageFourAxisStart{} (coin-flip baseline); factors drop exact ties (\nBoundaryFactorMatches{} vs \nFullLengthDecidedMatches{}).
+  \item \textbf{Missing Y ref lines (\ref{ws:5}):} \xbMissingYRefCount{} scatter Y-axis lines (\xbRefHalf{} on P6/P7, \xbLeagueBatAvgTwoThreePlus{} avg on P8) were dropped in Desktop despite titles.
+  \item \textbf{P8 filter \& Kuldeep (\ref{ws:6}):} Visuals hard-filter \code{>= \xbImpactYear{}} (pre-\xbImpactYear{} slicer blanks page); Kuldeep \kuldeepPpEcon{} is \xbKuldeepPpBalls{} balls (\xbKuldeepPpRuns{} runs).
+  \item \textbf{P10 bar click (\ref{ws:7}):} Reverse interaction wasn't set to \emph{None}; clicking a bar conflicts with Team~A slicer, blanking gauge/card and showing RCB under CSK heading.
+  \item \textbf{P11 ``two'' vs \nDisconnectedTables{} (\ref{ws:8}):} Text names score bands and opponents; \code{match\_factors} and \code{model\_scorecard} are also disconnected.
+  \item \textbf{Fixed headlines (\ref{ws:9}):} Titles state \xbYearStart{}--\xbYearEnd{} findings statically; reference-line values update dynamically.
+  \item \textbf{P7 \code{team\_season} (\ref{ws:11}) \& P1 card (\ref{ws:12}):} \code{team\_season} links only to \code{dim\_season}; \code{match\_factors} is disconnected.
+  \item \textbf{Polish \& stale docs (\ref{ws:10}, \ref{ws:13}):} \xbLongTitlesCount{} wrapping titles, \xbRawColVisualsCount{} raw headers, no P3 yellow rule; README/abstract/\code{ipl\_guide.tex} carry old counts.
+  \item \textbf{Model hygiene (\ref{ws:unused}--\ref{ws:blankrows}):} \nUnusedMeasures{} unused measures kept for ad-hoc checks; \nNonStrikerDismissals{} non-striker outs carry striker's slot; confirm \code{Remove blank rows} TODO.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\vspace{0pt}
+\textbf{\textsf{\color{navy}6. The demo route in 12 lines}}
+\begin{enumerate}[leftmargin=1.3em,itemsep=2.2pt,topsep=3pt]
+  \item \textbf{P1 (\emph{1 The question}):} State Cricsheet ODC-By, \nTotalMatches{} matches, \factorBoundaryWinPct{} boundary edge, \championsTopTwoGap{}/\nChampions{} gap, \claimTossWinPctAll{} toss.
+  \item \textbf{Power Query:} \menu{Home > Transform data} $\rightarrow$ \code{DataFolder}, \code{dim\_team} merge, \code{dim\_venue}, \code{dim\_season}, \code{dim\_phase}.
+  \item \textbf{Model view:} Show \nTables{} tables, \nRels{} rels (\nActiveRels{}+\nInactiveRels{}), role-playing \code{dim\_player}/\code{dim\_team}, \nDisconnectedTables{} disconnected.
+  \item \textbf{DAX + \code{checks.dax}:} Show \code{[Run Rate]}, \code{[Wins]}, \code{[Pre-2023 Trend Forecast]}; run Check~11 in \menu{DAX query view}.
+  \item \textbf{P2 (\emph{2 Q1 Scoring}):} Show \bandTwoTwentyPrePct{}$\rightarrow$\bandTwoTwentyImpactPct{} and waterfall; sync Season slicer to \xbImpactYear{}--\xbYearEnd{}, verify P3, reset!
+  \item \textbf{P3 (\emph{3 Q1 Impact era}):} Show \aboveTrendTwoSix{} break vs \code{LINESTX} and caveat box (\emph{do not click treemap}).
+  \item \textbf{P4--P5 (\emph{Q2--Q3}):} Highlight \emph{Higher boundary \%}; on P5 \menu{Ctrl+click} \emph{Help} / \emph{Hide help} bookmarks.
+  \item \textbf{P6 (\emph{6 Q4 Venues}):} Click \emph{Eden Gardens} to cross-filter (\emph{avoid Mullanpur}; \ref{ws:claims}).
+  \item \textbf{P7 (\emph{7 Q5 Teams}):} Right-click CSK in matrix $\rightarrow$ \menu{Drill through} $\rightarrow$ \textbf{Team detail} $\rightarrow$ \emph{$\leftarrow$ Back}.
+  \item \textbf{P8 (\emph{8 Q6 Players}):} Expand \code{+} on decomposition tree; drill through Bumrah $\rightarrow$ \textbf{Player profile} $\rightarrow$ \emph{$\leftarrow$ Back}.
+  \item \textbf{P9--P10 (\emph{Q7}):} Elo \eloTestAccPct{} coin-flip proof; use Team~A/B slicers on P10 (\emph{NEVER click a bar}; \ref{ws:7}).
+  \item \textbf{P11 + Perf Analyzer:} Show exclusion cards (\xbNoResultMatches{}/\xbDlsMatches{}/\xbReducedMatches{}) and run \menu{Optimize > Performance analyzer}.
+\end{enumerate}
+
+\vspace{4pt}
+\begin{tcolorbox}[colback=navy!5,colframe=navy,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt]
+\textbf{\color{navy}If interrupted mid-demo:}\\
+1. Finish your current sentence calmly.\\
+2. Park your place (note the page tab; \emph{$\leftarrow$ Back} / bookmarks keep state).\\
+3. Jump via the quick table, answer in 2--4 sentences + 1 click.\\
+4. Return to the parked page and reset any temporary slicer.
+\end{tcolorbox}
+\end{minipage}
+}

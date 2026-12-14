@@ -367,10 +367,24 @@ table _Measures
 		displayFolder: DRS
 		lineageTag: 248b5052-ca14-5e2c-921e-07ef256af135
 
-	measure 'DRS Overturned %' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () ), [DRS Reviews] )
+	measure 'DRS Overturned' = CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () )
+		formatString: #,0
+		displayFolder: DRS
+		lineageTag: b944435e-7f32-5bd5-bf4c-7496aa426929
+
+	measure 'DRS Overturned %' = DIVIDE ( [DRS Overturned], [DRS Reviews] )
 		formatString: 0.0%
 		displayFolder: DRS
 		lineageTag: aa9a35a1-a7a7-5295-8c76-39c50fc03e71
+
+	measure 'League DRS Overturned %' = CALCULATE ( [DRS Overturned %], REMOVEFILTERS ( fact_reviews[umpire_name] ) )
+		formatString: 0.0%
+		displayFolder: DRS
+		lineageTag: 18dd5355-ae1f-5a01-b078-c2034e31f2f5
+
+	measure 'Umpire Colour' = IF ( [DRS Overturned %] < [League DRS Overturned %], "#E8A800", "#7FA6CC" )
+		displayFolder: DRS
+		lineageTag: 74cb1e2d-ba90-5be1-ad21-719a28c48b84
 
 	measure 'First Innings in Band' =
 			VAR lo = MIN ( dim_score_band[Band Min] )

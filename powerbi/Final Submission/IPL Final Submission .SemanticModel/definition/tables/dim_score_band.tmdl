@@ -1,0 +1,49 @@
+table dim_score_band
+	lineageTag: 203d1db4-6eb8-4bbc-90c5-b9a070063efb
+
+	column 'Score Band'
+		dataType: string
+		lineageTag: b4f7cae4-6031-4921-8889-fa54313aa24e
+		summarizeBy: none
+		sourceColumn: Score Band
+		sortByColumn: 'Band Order'
+
+	column 'Band Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8192dd23-2c9a-4dbf-9884-ea15558249e6
+		summarizeBy: none
+		sourceColumn: Band Order
+
+	column 'Band Min'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fc20a9e6-49db-45d5-a189-0fcf3a9c6930
+		summarizeBy: none
+		sourceColumn: Band Min
+
+	column 'Band Max'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c03059eb-8bc6-4215-9b75-8c53a943faf6
+		summarizeBy: none
+		sourceColumn: Band Max
+
+	partition dim_score_band = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+				    Sheet = Source{[Item="dim_score_band",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Score Band", type text}, {"Band Order", Int64.Type}, {"Band Min", Int64.Type}, {"Band Max", Int64.Type}})
+				in
+				    #"Set types"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -72,10 +72,20 @@ DEFINE
         )
 
 // ---------------------------------------------------- fact_reviews (optional)
-// Folder: DRS. Reference: 29.6% overall; batting side 39.2%, fielding side 23.8%.
+// Folder: DRS. Reference: 990 reviews, 293 overturned (29.6% overall); batting side 39.2%, fielding side 23.8%.
     MEASURE '_Measures'[DRS Reviews] = COUNTROWS ( fact_reviews )
+
+    MEASURE '_Measures'[DRS Overturned] =
+        CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () )
+
     MEASURE '_Measures'[DRS Overturned %] =
-        DIVIDE ( CALCULATE ( COUNTROWS ( fact_reviews ), fact_reviews[is_upheld] = TRUE () ), [DRS Reviews] )
+        DIVIDE ( [DRS Overturned], [DRS Reviews] )
+
+    MEASURE '_Measures'[League DRS Overturned %] =
+        CALCULATE ( [DRS Overturned %], REMOVEFILTERS ( fact_reviews[umpire_name] ) )
+
+    MEASURE '_Measures'[Umpire Colour] =
+        IF ( [DRS Overturned %] < [League DRS Overturned %], "#E8A800", "#7FA6CC" )
 
 EVALUATE
 ROW ( "Hundreds", [Hundreds], "Highest Score", [Highest Score], "Impact Subs", [Impact Subs], "Catches", [Catches] )

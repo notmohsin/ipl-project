@@ -1,0 +1,16 @@
+EVALUATE
+ROW (
+    "Matches (balls)", [Matches (balls)],
+    "Seasons", [Seasons],
+    "Run Rate", [Run Rate],
+    "Avg 1st Inns", [Avg First Innings Total],
+    "Toss Win %", [Toss Winner Win %],
+    "Chasing Win %", [Chasing Win %],
+    "Gap Win Corr", [Gap Win Correlation],
+    "Champs Top Gap", [Champions With Top Gap],
+    "Pred Champion", [Predicted Champion],
+    "Champ Odds", [Champion Title Odds],
+    "RR 2008", CALCULATE ( [Run Rate], dim_season[season_year] = 2008 ),
+    "RR 2026", CALCULATE ( [Run Rate], dim_season[season_year] = 2026 ),
+    "Trend 2026", CALCULATE ( [Pre-2023 Trend Forecast], dim_season[season_year] = 2026 )
+)

@@ -37,3 +37,7 @@ guide:      ## LaTeX project guide -> docs/guide/ipl_guide.pdf
 .PHONY: desktop-guide
 desktop-guide:  ## Power BI Desktop build guide -> docs/guide/desktop_build.pdf
 	$(PY) docs/guide/make_desktop_guide.py && cd docs/guide && latexmk -pdf -interaction=nonstopmode desktop_build.tex
+
+.PHONY: viva-guide
+viva-guide:     ## Power BI viva-preparation guide -> docs/guide/viva_guide.pdf
+	$(PY) docs/guide/make_viva_guide.py && cd docs/guide && latexmk -pdf -interaction=nonstopmode viva_guide.tex

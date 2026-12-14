@@ -1,0 +1,44 @@
+model Model
+	culture: en-IN
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		fastCombine
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder","map_franchise","map_venue","dim_player","dim_wicket_kind","dim_batting_position","fact_deliveries","fact_team_innings","fact_batting_innings","fact_bowling_innings","dim_team","fact_fielding","fact_reviews","dim_venue","dim_match","pred_2027","pred_2027_path","dim_opponent","elo_season","model_scorecard","dim_score_band","match_factors","team_season","dim_season","dim_phase","pq_team_innings","_Measures","fact_appearances"]
+
+annotation PBI_ProTooling = ["TMDLView_Desktop","DaxQueryView_Desktop","DevMode"]
+
+ref table dim_player
+ref table dim_wicket_kind
+ref table dim_batting_position
+ref table fact_deliveries
+ref table fact_team_innings
+ref table fact_batting_innings
+ref table fact_bowling_innings
+ref table dim_team
+ref table fact_fielding
+ref table fact_reviews
+ref table dim_venue
+ref table dim_match
+ref table pred_2027
+ref table pred_2027_path
+ref table dim_opponent
+ref table elo_season
+ref table model_scorecard
+ref table dim_score_band
+ref table match_factors
+ref table team_season
+ref table dim_season
+ref table dim_phase
+ref table _Measures
+ref table dim_date
+ref table fact_appearances
+
+ref cultureInfo en-IN
+

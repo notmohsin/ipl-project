@@ -1,0 +1,120 @@
+table pred_2027
+	lineageTag: 605e07d6-2820-4fa0-8b3d-12f9610b79b2
+
+	column 'Forecast Rank'
+		dataType: int64
+		formatString: 0
+		lineageTag: 00c959af-85e7-488e-a81a-4cdf411f0d60
+		summarizeBy: sum
+		sourceColumn: Forecast Rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column Franchise
+		dataType: string
+		lineageTag: da3591b4-8530-4acd-a623-74a9215a79a1
+		summarizeBy: none
+		sourceColumn: Franchise
+		sortByColumn: 'Forecast Rank'
+
+	column Short
+		dataType: string
+		lineageTag: 588f069a-0a88-4cf9-905d-b97d58916580
+		summarizeBy: none
+		sourceColumn: Short
+		sortByColumn: 'Forecast Rank'
+
+	column 'Elo 2026 End'
+		dataType: double
+		lineageTag: d13b755a-e9e2-4ef2-bd72-affd5dafe1a2
+		summarizeBy: sum
+		sourceColumn: Elo 2026 End
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Rating 2027'
+		dataType: double
+		lineageTag: c3aa5842-7b28-4fd6-a4ec-cfce64c611b3
+		summarizeBy: sum
+		sourceColumn: Rating 2027
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Expected Wins'
+		dataType: double
+		lineageTag: 9dfa25ea-574b-48eb-8246-ce2af4603796
+		summarizeBy: sum
+		sourceColumn: Expected Wins
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Top Seed %'
+		dataType: double
+		lineageTag: 7879095d-e8d1-4d60-bf89-4f06ecd7764f
+		summarizeBy: sum
+		sourceColumn: Top Seed %
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Playoffs %'
+		dataType: double
+		lineageTag: ee89157e-8229-49a0-b826-544578648173
+		summarizeBy: sum
+		sourceColumn: Playoffs %
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Final %'
+		dataType: double
+		lineageTag: c1010084-d9bd-4f6d-98ee-33bcaaeba568
+		summarizeBy: sum
+		sourceColumn: Final %
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Title %'
+		dataType: double
+		lineageTag: 331b3ef3-e6e9-4a3b-b52d-e20cd3f1e492
+		summarizeBy: sum
+		sourceColumn: Title %
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Is Favourite'
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 9f6c5944-0237-4d65-be72-41560d28f9cc
+		summarizeBy: none
+		sourceColumn: Is Favourite
+
+		annotation SummarizationSetBy = Automatic
+
+	partition pred_2027 = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+				    Sheet = Source{[Item="pred_2027",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Forecast Rank", Int64.Type}, {"Franchise", type text}, {"Short", type text}, {"Elo 2026 End", type number}, {"Rating 2027", type number}, {"Expected Wins", type number}, {"Top Seed %", type number}, {"Playoffs %", type number}, {"Final %", type number}, {"Title %", type number}, {"Is Favourite", type logical}})
+				in
+				    #"Set types"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,72 @@
+table model_scorecard
+	lineageTag: b21f360a-5f4a-4d4d-9d2a-d26ddd7abfcb
+
+	column Predictor
+		dataType: string
+		lineageTag: d28e7ad3-accb-4844-968e-6d2c091ce650
+		summarizeBy: none
+		sourceColumn: Predictor
+		sortByColumn: 'Predictor Order'
+
+	column 'Predictor Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6a8c07d0-2fc8-44b3-9733-52b99a656d86
+		summarizeBy: none
+		sourceColumn: Predictor Order
+
+	column 'Picks Winner %'
+		dataType: double
+		lineageTag: 7659f095-5024-4e32-a62b-769cd590ddae
+		summarizeBy: sum
+		sourceColumn: Picks Winner %
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Matches
+		dataType: int64
+		formatString: 0
+		lineageTag: 519db210-a11e-41d8-820d-f3f435a5d94d
+		summarizeBy: sum
+		sourceColumn: Matches
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'CI Low'
+		dataType: double
+		lineageTag: 74989524-8bca-41cb-b71b-8406020400d8
+		summarizeBy: sum
+		sourceColumn: CI Low
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'CI High'
+		dataType: double
+		lineageTag: 3d6e9ef1-8af1-4cbc-8c65-d1eed5e8bf70
+		summarizeBy: sum
+		sourceColumn: CI High
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition model_scorecard = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+				    Sheet = Source{[Item="model_scorecard",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Predictor", type text}, {"Predictor Order", Int64.Type}, {"Picks Winner %", type number}, {"Matches", Int64.Type}, {"CI Low", type number}, {"CI High", type number}})
+				in
+				    #"Set types"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,11 +1,11 @@
 \begin{itemize}[leftmargin=0pt]
-\item[] \textbf{Whole number, thousands separator (\code{\#,0})} (41): Total Runs, Batter Runs, Legal Balls, Balls Faced, Fours, Sixes, Dot Balls, Matches, Matches (balls), Seasons, Dismissals, Runs Conceded, Balls Bowled, Bowler Wickets, Wins, Matches Played, Decided Matches Played, Titles, No-Result Matches, DLS Matches, Tied Matches, Reduced-Overs Matches, Super Over Matches, Fifties, Hundreds, Highest Score, Innings Batted, Five-Wicket Hauls, Highest Team Total, Impact Subs, Impact Sub Appearances, Appearances, Catches, DRS Reviews, First Innings in Band, Runs from Sixes, Runs from Fours, Runs from Extras, Runs Run, H2H Matches, Scorecard Matches
+\item[] \textbf{Whole number, thousands separator (\code{\#,0})} (42): Total Runs, Batter Runs, Legal Balls, Balls Faced, Fours, Sixes, Dot Balls, Matches, Matches (balls), Seasons, Dismissals, Runs Conceded, Balls Bowled, Bowler Wickets, Wins, Matches Played, Decided Matches Played, Titles, No-Result Matches, DLS Matches, Tied Matches, Reduced-Overs Matches, Super Over Matches, Fifties, Hundreds, Highest Score, Innings Batted, Five-Wicket Hauls, Highest Team Total, Impact Subs, Impact Sub Appearances, Appearances, Catches, DRS Reviews, DRS Overturned, First Innings in Band, Runs from Sixes, Runs from Fours, Runs from Extras, Runs Run, H2H Matches, Scorecard Matches
 \item[] \textbf{Decimal, 2 places (\code{0.00})} (6): Run Rate, Economy, League Economy, Run Rate Conceded, Run Rate Prev Season, Gap Win Correlation
 \item[] \textbf{Decimal, 1 place (\code{0.0})} (14): Strike Rate, Sixes per Match, Batting Average, Bowling Average, Bowling Strike Rate, Avg First Innings Total, Pre-2023 Trend Forecast, Pre-2023 Trend Forecast (fixed), First Innings Runs per Match, Runs per Over, League Strike Rate, League Batting Average, League Avg First Innings, Expected Wins 2027
-\item[] \textbf{Percentage, 1 place (\code{0.0\%})} (24): Boundary \%, Dot Ball \%, Lower Order Runs \%, Win \%, 200+ Innings \%, Field First \%, Toss Winner Win \%, Chasing Win \%, DRS Overturned \%, First Innings in Band \%, Chase Win \% by Band, Six Run Share, H2H Win \%, Title Odds, Final Odds, Playoff Odds, Champion Title Odds, Stage Probability, Team A Win Probability, Picks Winner \%, Picks Winner CI Low, Picks Winner CI High, Factor Win \%, Season Win \%
+\item[] \textbf{Percentage, 1 place (\code{0.0\%})} (25): Boundary \%, Dot Ball \%, Lower Order Runs \%, Win \%, 200+ Innings \%, Field First \%, Toss Winner Win \%, Chasing Win \%, DRS Overturned \%, League DRS Overturned \%, First Innings in Band \%, Chase Win \% by Band, Six Run Share, H2H Win \%, Title Odds, Final Odds, Playoff Odds, Champion Title Odds, Stage Probability, Team A Win Probability, Picks Winner \%, Picks Winner CI Low, Picks Winner CI High, Factor Win \%, Season Win \%
 \item[] \textbf{Custom \code{+0.00;-0.00;0.00}} (2): Run Rate YoY Change, Run Rate Gap
 \item[] \textbf{Custom \code{+0.0;-0.0;0.0}} (1): Above Trend
-\item[] \textbf{Text (no format)} (10): Era Colour, Selected Player, Selected Franchise, Best Figures, Predicted Champion, Forecast Colour, Path Title, Matchup Label, Champions With Top Gap, Champion Colour
+\item[] \textbf{Text (no format)} (11): Era Colour, Selected Player, Selected Franchise, Best Figures, Umpire Colour, Predicted Champion, Forecast Colour, Path Title, Matchup Label, Champions With Top Gap, Champion Colour
 \item[] \textbf{Whole number (\code{0})} (2): Rating 2027, Elo Rating
 \end{itemize}
 
@@ -21,7 +21,7 @@ Data quality & 5 & No-Result Matches, DLS Matches, Tied Matches, Reduced-Overs M
 Scorecards & 7 & Fifties, Hundreds, Highest Score, Innings Batted, Best Figures, Five-Wicket Hauls, Highest Team Total\\
 Impact Player & 3 & Impact Subs, Impact Sub Appearances, Appearances\\
 Fielding & 1 & Catches\\
-DRS & 2 & DRS Reviews, DRS Overturned \%\\
+DRS & 5 & DRS Reviews, DRS Overturned, DRS Overturned \%, League DRS Overturned \%, Umpire Colour\\
 Depth & 15 & First Innings in Band, First Innings in Band \%, Chase Win \% by Band, First Innings Runs per Match, Runs from Sixes, Runs from Fours, Runs from Extras, Runs Run, Six Run Share, Runs per Over, League Strike Rate, League Batting Average, League Avg First Innings, H2H Matches, H2H Win \%\\
 Forecast & 17 & Title Odds, Final Odds, Playoff Odds, Expected Wins 2027, Rating 2027, Predicted Champion, Champion Title Odds, Forecast Colour, Stage Probability, Path Title, Team A Win Probability, Matchup Label, Elo Rating, Picks Winner \%, Picks Winner CI Low, Picks Winner CI High, Scorecard Matches\\
 Winning & 6 & Factor Win \%, Run Rate Gap, Season Win \%, Gap Win Correlation, Champions With Top Gap, Champion Colour\\

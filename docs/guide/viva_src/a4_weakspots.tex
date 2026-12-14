@@ -1,0 +1,189 @@
+\chapter{Weak spots, admitted first}
+\label{ch:weakspots}
+
+The professor receives the report about four days before the viva and will find the rough edges before you walk into the room. Never bluff, deny a visual bug, or blame Power BI blindly. Admit the flaw cleanly, explain the exact model or PBIR mechanism behind it, state the verified number, and steer live clicks away from known traps unless asked directly.
+
+\begin{keyidea}[How to handle any weak spot in the viva]
+Name the cause in one sentence (filter scope, missing interaction override, fixed text, or sample threshold), give the exact fix you would apply next, and distinguish a \emph{cosmetic or UX flaw} from an \emph{analytical error}. None of the issues below falsifies the core findings.
+\end{keyidea}
+
+\section{One-page summary of all weak spots}
+
+{\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.5cm}X@{}}
+\toprule
+\textsf{\textbf{Ref}} & \textsf{\textbf{Page / Scope}} & \textsf{\textbf{Severity}} & \textsf{\textbf{Demo advice}} & \textsf{\textbf{Core issue in one line}}\\
+\midrule
+Issue~\ref{ws:1} & Page 2 & Misleading & Explain if asked & Subtitle says ``comparable first innings'', heatmap shows all innings.\\
+Issue~\ref{ws:2} & Page 2 & Functional & Avoid hover claim & ``Hover a season'' has no tooltip binding; over~\xbMaxOvers{} scrolls sideways.\\
+Issue~\ref{ws:3} & Page 3 & Functional & Avoid treemap click & Treemap filters line chart; \code{ALL(dim\_season)} collapses team trend.\\
+Issue~\ref{ws:4} & Page 4 & Misleading & Safe to show & 6s/4s Y-axis starts at \xbPageFourAxisStart{}; ties excluded per factor (\nBoundaryFactorMatches{} vs \nFullLengthDecidedMatches{}).\\
+Issue~\ref{ws:5} & Pages 6, 7, 8 & Cosmetic & Explain if asked & Scatter Y-axis reference lines missing despite ``Lines = \ldots'' titles.\\
+Issue~\ref{ws:6} & Page 8 & Functional & Keep slicer $\geq$\xbImpactYear{} & Hard \code{>= \xbImpactYear{}} filter blanks page on earlier years; Kuldeep \kuldeepPpEcon{} small sample.\\
+Issue~\ref{ws:7} & Page 10 & Functional & Avoid bar click & Clicking Title odds bar conflicts with Team~A slicer; blanks gauge/card.\\
+Issue~\ref{ws:8} & Page 11 & Cosmetic & Safe to show & Text says ``two'' disconnected tables; model actually has \nDisconnectedTables{}.\\
+Issue~\ref{ws:9} & Pages 1, 6, 8, 10 & Cosmetic & Safe to show & Fixed numbers in titles/labels do not move with the Season slicer.\\
+Issue~\ref{ws:10} & Report-wide & Cosmetic & Safe to show & \xbLongTitlesCount{} long titles wrap; \xbRawColVisualsCount{} visuals show raw column names; no Page~3 yellow rule.\\
+Issue~\ref{ws:11} & Page 7 & Functional & Avoid treemap filter & \code{team\_season} links only to \code{dim\_season}, ignoring franchise clicks.\\
+Issue~\ref{ws:12} & Page 1 & Functional & Explain if asked & \code{[Factor Win \%]} reads disconnected \code{match\_factors}; ignores Season slicer.\\
+Issue~\ref{ws:13} & Repo docs & Cosmetic & Do not cite old docs & Abstract, README, and \code{ipl\_guide.tex} carry stale counts/visuals.\\
+\midrule
+Extra~\ref{ws:unused} & Semantic model & Cosmetic & Show if asked & \nUnusedMeasures{} unused measures, \nUnusedTables{} unused tables, \nUnusedInactiveRels{}/\nInactiveRels{} unused inactive links.\\
+Extra~\ref{ws:nonstriker} & \code{fact\_deliveries} & Cosmetic & Explain if asked & \nNonStrikerDismissals{} non-striker dismissals carry striker's batting position.\\
+Extra~\ref{ws:tooltip} & \code{Season tooltip} & Functional & Avoid hover promise & Hidden tooltip page exists, but zero visuals in lab PBIR bind to it.\\
+Extra~\ref{ws:blankrows} & Power Query & Cosmetic & Confirm TODO & \code{Remove blank rows} added on two tables (\xbDimPlayerBlankRows{} blank rows in source).\\
+Extra~\ref{ws:claims} & Data \& model & Strength & Show as strength & Six edge-case checks from \code{CLAIMS.txt} verified against the data.\\
+\bottomrule
+\end{tabularx}
+}
+
+\section{Known issues in the lab build (1--13)}
+
+\newcounter{wsitem}
+\newcommand{\wsentry}[6]{%
+  \refstepcounter{wsitem}\label{#2}%
+  \subsection*{#1}%
+  \vrow{What prof sees}{#3}%
+  \vrow{Lab file facts}{#4}%
+  \vrow{Demo advice}{#5}%
+  \begin{sayit}#6\end{sayit}%
+}
+
+\wsentry{Issue 1: Page 2 heatmap uses all innings despite first-innings subtitle}{ws:1}
+{On Page~2 (\emph{2 Q1 Scoring}), the subtitle says ``Comparable first innings only (no-result, rain-rule and reduced-overs matches out)'', so a reader expects the season $\times$ over heatmap (\code{46e02e207a6bcf101644}) to match that scope.}
+{In \code{visual.json} for \code{46e02e207a6bcf101644}, the value field is \code{[Runs per Over]} (\code{[Run Rate]}) with \code{filterConfig: None}. In \code{\_Measures.tmdl}, \code{[Run Rate]} divides \code{[Total Runs]} by \code{[Legal Balls]} across \emph{both} innings and includes DLS/reduced matches (excluding only super overs). Over~\xbOverOne{} is \overOneRunsTwoThree{} in \xbImpactYear{} and \overOneRunsTwoSix{} in \xbYearEnd{} (matching the title's rounded numbers). The other two charts on Page~2 (\code{7023f4e67f49e438a5e2} and \code{bd7816c357ff001b66b1}) \emph{do} apply the valid first-innings filter inside their measures.}
+{\textbf{Safe to show; explain if asked.} Do not claim the heatmap is first-innings-only.}
+{The subtitle describes the two charts on the right, which use first-innings-only measures. The heatmap on the left uses \code{[Runs per Over]}, which covers all non-super-over balls in both innings so it has maximum sample size per over. I should have added ``all innings'' to the heatmap's title or filtered it to \code{innings\_no = 1} for strict consistency.}
+
+\wsentry{Issue 2: Page 2 ``Hover a season'' promise and hidden over \xbMaxOvers{}}{ws:2}
+{The Page~2 subtitle (\code{5f8da7f6104bccd4c85b}) ends with ``Hover a season for its numbers'', yet hovering a season row in the heatmap shows only the default black tooltip. Also, column~\xbMaxOvers{} (over~\xbMaxOvers{}) is cut off behind a horizontal scrollbar.}
+{No visual in the entire lab PBIR carries a \code{visualTooltip} container binding (confirmed across all \nVisualsTotal{} visuals). The heatmap (\code{46e02e207a6bcf101644}) is \code{640 px} wide with \xbMaxOvers{} columns (\code{dim\_phase[Over]}), forcing horizontal scroll at \code{8 pt} font.}
+{\textbf{Avoid promising the hover.} Scroll right briefly if asked about death overs, or use Page~3.}
+{The \emph{Season tooltip} page is built in the file, but its binding was dropped before saving, so hovering shows only the standard tooltip. And with \xbMaxOvers{} over columns in a \code{640 px} matrix, over~\xbMaxOvers{} requires scrolling right; widening the matrix or narrowing column padding fixes that.}
+
+\wsentry{Issue 3: Page 3 treemap click collapses the \code{LINESTX} trend line}{ws:3}
+{On Page~3 (\emph{3 Q1 Impact era}), clicking a franchise in the Impact Sub treemap (\code{0c2be9e71456c4763776}) cross-filters the line chart (\code{dcb59cc4b68cf0f548c1}). Clicking Gujarat Titans drops the dashed \code{[Pre-2023 Trend Forecast]} line to about fifty runs (seen live in the report).}
+{In \code{\_Measures.tmdl}, \code{[Pre-2023 Trend Forecast]} computes \code{LINESTX ( FILTER ( ALL ( dim\_season ), dim\_season[season\_year] <= \xbPreImpactEnd{} ), [Avg First Innings Total], dim\_season[season\_year] )}. \code{ALL(dim\_season)} clears the season slicer, \emph{not} \code{dim\_team}. Gujarat Titans joined in \xbPreImpactEnd{} (averaging \xbGtAvgTwoTwo{} in \xbPreImpactEnd{}), so the fit is built only from that one team's seasons (none before \xbPreImpactEnd{}), which is far too little data for a trend. The collapse to about fifty runs was seen live; the exact value is not derived here.}
+{\textbf{Avoid clicking the treemap.} Keep the treemap unselected, or explain the DAX reason if clicked.}
+{The treemap sends a franchise filter to the line chart, and my \code{LINESTX} measure uses \code{ALL(dim\_season)} without \code{REMOVEFILTERS(dim\_team)}. For a \xbPreImpactEnd{} expansion team like Gujarat Titans, there are no earlier seasons for \code{LINESTX} to fit, so the forecast drops to roughly fifty runs. The fix is either turning off the treemap-to-line interaction or adding \code{REMOVEFILTERS(dim\_team)} inside \code{LINESTX}.}
+
+\wsentry{Issue 4: Page 4 truncated Y-axis and per-factor sample denominators}{ws:4}
+{On Page~4 (\emph{4 Q2 What wins}), the bottom-right column chart (\code{ac27bfc60693bfe1692b}) starts its Y-axis at \xbPageFourAxisStart{}, exaggerating the visual height of \factorSixesPrePct{} $\rightarrow$ \factorSixesImpactPct{} (sixes) and \factorFoursPrePct{} $\rightarrow$ \factorFoursImpactPct{} (fours). Meanwhile, the page subtitle says ``Every full-length decided match (\nFullLengthDecidedMatches{})'', whereas the higher boundary \% card (\code{53267133ac9d48e0df10}, \factorBoundaryWinPct{}) covers \nBoundaryFactorMatches{} matches.}
+{In \code{ac27bfc60693bfe1692b/visual.json}, \code{valueAxis} explicitly sets \code{start = 0.5} (\xbPageFourAxisStart{}) and \code{end = 0.8} (\xbPageFourAxisEnd{}). In \code{model\_extras.xlsx[match\_factors]}, each factor excludes ties on that metric (\code{a != b}), leaving \nBoundaryFactorMatches{} matches for boundary \%, \claimPpWicketsMatches{} for powerplay wickets, \claimMidWicketsMatches{} for middle-overs wickets, and \claimDeathRrMatches{} for death run rate.}
+{\textbf{Safe to show; proactively explain the \xbPageFourAxisStart{} baseline.} Every bar on the left chart starts at zero and carries the \xbRefHalf{} coin-flip line.}
+{I started the small comparison chart at \xbPageFourAxisStart{} because \xbRefHalf{} is the coin-flip baseline for a two-team match factor, so distance above \xbRefHalf{} is what matters—and every bar has its exact percentage label. On the denominator, \nFullLengthDecidedMatches{} is the pool of full-length decided matches, and each factor drops exact ties on that factor—so boundary \% uses \nBoundaryFactorMatches{} non-tied matches.}
+
+\wsentry{Issue 5: Missing Y-axis reference lines on three scatter plots}{ws:5}
+{Pages~6 and 8 promise two reference lines in their scatter titles (``Lines: league par and \xbRefHalf{}'' on Page~6 \code{f076b0da33ad215a20cd}; ``Lines = league strike rate and average'' on Page~8 \code{f813acd158ce9b896554}), and Page~7's scatter (\code{dab451cf2fb38fc2200c}) also lacks a \xbRefHalf{} horizontal line. Only the vertical X-axis lines appear.}
+{Inspecting \code{objects} in \code{visual.json} confirms \code{xAxisReferenceLine} is present on all four scatters, while \code{y1AxisReferenceLine} is \code{False}/absent on Page~6 (\code{f076b0da33ad215a20cd}), Page~7 (\code{dab451cf2fb38fc2200c}), and Page~8 batters (\code{f813acd158ce9b896554}). Because the Page~8 Y-axis line is missing, \code{[League Batting Average]} (\xbLeagueBatAvgTwoThreePlus{} in \xbImpactYear{}--\xbYearEnd{}) is unused on any page.}
+{\textbf{Safe to show; do not read ``and \xbRefHalf{} / and average'' aloud as present.} Admit the Y-axis lines were dropped in Desktop.}
+{The vertical X-axis reference lines—league par on Page~6, zero run-rate gap on Page~7, and league strike rate on Page~8—are all active and measure-driven. The three horizontal Y-axis lines (\xbRefHalf{} win rate on Pages~6 and 7, and \code{[League Batting Average]} at \xbLeagueBatAvgTwoThreePlus{} on Page~8) were omitted when saving in Desktop, leaving the titles ahead of the formatting.}
+
+\wsentry{Issue 6: Page 8 hard \xbImpactYear{} filter, Kuldeep \kuldeepPpEcon{}, and collapsed tree}{ws:6}
+{On Page~8 (\emph{8 Q6 Players}), the subtitle says ``All panels: \xbImpactYear{}--\xbYearEnd{} unless the slicer says otherwise'', yet dragging the synced Season slicer to \xbYearStart{}--\xbPreImpactEnd{} blanks all four data visuals. In the top-12 economy matrix (\code{ed8a6bd05f956785938e}), Kuldeep Yadav shows \kuldeepPpEcon{} in the powerplay. The decomposition tree (\code{ed682d091868122138f4}) opens collapsed at a single bar.}
+{All four visuals on Page~8 carry a visual-level filter \code{dim\_season[season\_year] >= \xbImpactYear{}}. In \code{fact\_deliveries}, Kuldeep Yadav bowled only \xbKuldeepPpBalls{} legal powerplay balls since \xbImpactYear{}, conceding \xbKuldeepPpRuns{} runs (\kuldeepPpEcon{}). The matrix filters Top~\xbTopWicketTakers{} overall wicket-takers, not per-phase balls $\geq \xbBowlMinBalls{}$. The decomposition tree starts unexpanded by Power BI design.}
+{\textbf{Keep the Season slicer at \xbImpactYear{}--\xbYearEnd{} (or \xbYearStart{}--\xbYearEnd{})} on Page~8; click one \code{+} node on the tree live to expand it.}
+{Every visual on Page~8 has a visual-level filter for \code{season\_year >= \xbImpactYear{}} so the page isolates the Impact Player era; the subtitle phrasing is leftover from an earlier draft, because the AND of ``\code{>= \xbImpactYear{}}'' and a pre-\xbImpactYear{} slicer is empty. Kuldeep's \kuldeepPpEcon{} powerplay cell is from just \xbKuldeepPpBalls{} balls (\xbKuldeepPpRuns{} runs) because the matrix selects the top \xbTopWicketTakers{} bowlers overall rather than enforcing a per-phase ball minimum.}
+
+\wsentry{Issue 7: Page 10 bar click blanks the gauge/card and mismatches the funnel}{ws:7}
+{On Page~10 (\emph{10 Q7 Forecast 2027}), clicking any non-CSK bar in ``Title odds, \xbForecastYear{}'' (\code{bf9a156fdc206e9caeb5}) blanks the match-predictor gauge (\code{6d5f44d740f7221469d6}) and the ``Selected team: playoffs'' card (\code{b85bd7d34f5dcfefcd69}), while the funnel (\code{1277a066ef7ddce57210}) displays RCB's numbers (\mcRcbPlayoffsPct{}, \xbRcbFinalPct{}, \mcRcbTitlePct{}) under a ``Road to the \xbForecastYear{} title: Chennai Super Kings'' heading.}
+{In \code{pages/abf114f60d1909a3267d/page.json}, the \nInteractions{} \code{NoFilter} entries only stop the two slicers (\code{ea753af7680c330ca8ec} Team~A, defaulting to Chennai Super Kings, and \code{3fe7534dea155692dceb} Team~B) from filtering the bar chart, pivot table, and two favourite cards. There are \emph{no} \code{NoFilter} rules from the bar chart (\code{bf9a156fdc206e9caeb5}). Clicking another bar intersects \code{Franchise = CSK} (slicer) with \code{Franchise = clicked bar} (cross-filter), producing an empty set: \code{[Playoff Odds]} and \code{[Team A Win Probability]} return blank, and \code{[Stage Probability]}'s \code{IF(HASONEVALUE(pred\_2027[Franchise]), ...)} falls back to \code{Forecast Rank = 1} (RCB) while \code{[Path Title]} still reflects the slicer context.}
+{\textbf{Avoid this click.} Always drive Page~10 with the Team~A and Team~B dropdown slicers, never by clicking a bar.}
+{Edit Interactions on Page~10 stops the Team~A and Team~B slicers from filtering the league-wide bar chart and table, but I missed the reverse override from the bar chart back onto the simulator visuals. Because the Team~A slicer forces Chennai Super Kings while a bar click filters a second franchise, the intersection is empty—so the gauge and playoff card go blank and the funnel falls back to Rank~1 (RCB). Setting the bar chart's interaction to \emph{None} fixes it cleanly.}
+
+\wsentry{Issue 8: Page 11 text claims ``two disconnected tables''}{ws:8}
+{On Page~11 (\emph{11 Data \& model}), the pipeline textbox (\code{c7ae86a9c885a3f41271}) states: ``Two disconnected tables (score bands, opponents) are read inside measures.''}
+{In \code{relationships.tmdl}, \nDisconnectedTables{} tables have zero relationships: \code{dim\_score\_band}, \code{dim\_opponent}, \code{match\_factors}, and \code{model\_scorecard}.}
+{\textbf{Safe to show;} if you point to the textbox, verbally note all \nDisconnectedTables{}.}
+{That textbox names the two interactive parameter tables (\code{dim\_score\_band} and \code{dim\_opponent}), but the model actually has \nDisconnectedTables{} disconnected tables—those two plus the two pre-aggregated summary tables, \code{match\_factors} and \code{model\_scorecard}.}
+
+\wsentry{Issue 9: Fixed numbers in titles and reference labels do not follow slicers}{ws:9}
+{Titles and reference labels across the report hardcode full-range figures—such as ``\factorBoundaryWinPct{}'' / ``85\%'' (Page~1/4), ``\championsTopTwoGap{} of \nChampions{}'' (Page~1), ``par is \chepaukPar{} at Chepauk and \edenPar{} at Eden Gardens'' (Page~6), ``League \deathLeagueEconTwoThreePlus{}'' (Page~8), and ``\mcRcbTitlePct{}'' (Page~10). Moving the Season slicer changes the charts and cards, not the static title strings.}
+{Title textboxes and chart \code{title.text} / \code{displayName} properties in the lab PBIR are static literals (only \code{[Path Title]} and \code{[Matchup Label]} on Page~10 are measure-bound \code{fx} titles; reference line values like \code{[League Avg First Innings]} and \code{[League Economy]} are dynamic \code{fx}, even when their label string is static).}
+{\textbf{Safe to show.} Reset the Season slicer to \xbYearStart{}--\xbYearEnd{} after any slicer demo so titles match the canvas.}
+{Every page title states the full \xbYearStart{}--\xbYearEnd{} takeaway up front as a headline. The underlying reference-line values—like \code{[League Economy]} and \code{[League Avg First Innings]}—do recalculate dynamically with the slicer, even though the headline text itself stays fixed.}
+
+\wsentry{Issue 10: Visual polish (wrapping titles, raw column names, funnel truncation, missing Page 3 rule)}{ws:10}
+{Several charts have \xbLongTitlesCount{} long titles (>70 characters) that wrap onto two or three lines; \xbRawColVisualsCount{} visuals display raw column names (\code{season\_year}, \code{batting\_position}, \code{player\_name}, \code{Short}, \code{toss\_decision}); the Page~10 funnel (\code{1277a066ef7ddce57210}) truncates stage labels at \code{340 px} width; and Page~3 lacks the yellow accent bar under its title.}
+{Lab PBIR audit shows \xbLongTitlesCount{} data visuals with titles over 70 characters (up to 109 on Page~6 scatter), \xbRawColVisualsCount{} visuals without \code{displayName} aliases on snake-case columns, \code{1277a066ef7ddce57210} at \code{width: 340, fontSize: 12}, and Page~3 missing the \code{y=48} yellow textbox (which is \xbRuleHeightLab{} px tall on other visible pages vs \xbRuleHeightGen{} px in the generated layout).}
+{\textbf{Safe to show;} acknowledge briefly if the prof mentions layout polish.}
+{Those are cosmetic polish items from assembling the pages in Desktop—display aliases on the axis headers, shorter titles, widening the Page~10 funnel, and copying the yellow header bar onto Page~3 are quick visual clean-ups that don't affect the numbers.}
+
+\wsentry{Issue 11: Page 7 \code{team\_season} ignores franchise clicks}{ws:11}
+{On Page~7 (\emph{7 Q5 Teams}), clicking a franchise tile in the titles treemap (\code{2a782f2568\allowbreak{}ca35d71b6e}) or row in the win-\% matrix (\code{174d55977e37a7955e86}) filters the other \code{dim\_team} visual, but leaves the \rowsTeamSeason{}-dot scatter (\code{dab451cf2fb38fc2200c}) and the \code{r = \rrGapWinCorr{}} correlation card (\code{0f8bf8ce4e17245b01b3}) completely unfiltered.}
+{In \code{relationships.tmdl}, \code{team\_season} has a single active relationship (\code{rel45}: \code{team\_season[season\_year] -> dim\_season[season\_year]}) and \emph{no} relationship to \code{dim\_team}.}
+{\textbf{Avoid promising cross-filtering from the treemap to the scatter.} Show Season-slicer filtering on the scatter instead, and use the matrix for Drill-through.}
+{\code{team\_season} is an aggregated franchise-season table linked to \code{dim\_season} so the Season slicer updates the correlation, but I deliberately left it unlinked from \code{dim\_team} to avoid another ambiguous path alongside \code{fact\_deliveries} and \code{dim\_match}. Adding a \code{Franchise} bridge or an inactive \code{USERELATIONSHIP} link would let the treemap filter the scatter too.}
+
+\wsentry{Issue 12: Page 1 \code{[Factor Win \%]} card ignores the Season slicer}{ws:12}
+{On Page~1 (\emph{1 The question}), moving the Season slicer (\code{5794b008869415cd90ac}) updates the six KPI cards and the \claimTossWinPctAll{} toss card, but the \factorBoundaryWinPct{} ``Higher boundary \%'' card (\code{b0131cac66e0ad278811}) stays frozen at \factorBoundaryWinPct{}.}
+{Card \code{b0131cac66e0ad278811} plots \code{[Factor Win \%] = AVERAGE ( match\_factors[Win \% With Edge] )} filtered to \code{Factor = "Higher boundary \%"} and \code{Era = "All seasons"}. Because \code{match\_factors} has zero relationships, \code{dim\_season[season\_year]} cannot filter it.}
+{\textbf{Safe to show; explain if asked.} Mention it when demonstrating the synced Season slicer.}
+{That card reads \code{match\_factors}, a pre-computed summary table comparing match winners and losers across \nFullLengthDecidedMatches{} full-length matches, locked to \emph{All seasons}. Because \code{match\_factors} is disconnected from \code{dim\_season}, the Season slicer cannot slice it—and Page~4 breaks the factors down by era.}
+
+\section{Stale submission documents checklist (Issue 13)}
+\refstepcounter{wsitem}\label{ws:13}
+
+\begin{caution}[List only — do not edit these files]
+Three repo documents predate the final lab build and quote old counts or dropped visuals. Do \emph{not} cite their stale numbers in the viva; if the professor brings them up, own the version drift directly and quote the verified lab counts (\nMeasures{} measures, \nRels{} relationships, \nVisiblePages{} visible + \nHiddenPages{} hidden = \nPages{} pages, and zero AI visuals beyond the Page~8 decomposition tree).
+\end{caution}
+
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.5cm}X@{}}
+\toprule
+\textsf{\textbf{Document}} & \textsf{\textbf{What the file actually says (verified)}} & \textsf{\textbf{Correct lab value (macros)}}\\
+\midrule
+\code{docs/abstract.html} and \code{docs/abstract.pdf} & ``carries \xbStaleAbsMeasures{} DAX measures'' (line~33) and ``Report: \xbStaleAbsPages{} Power BI pages \ldots and AI visuals'' (line~68). & \nMeasures{} DAX measures; \nVisiblePages{} visible pages (\nPages{} total); only the Page~8 decomposition tree (no Key influencers).\\
+\code{README.md} & ``\xbStaleReadmeRels{} relationships) and \xbStaleReadmeMeasures{} DAX measures'' (line~20); ``\xbStaleReadmePages{} pages (heatmaps, waterfall, ribbon, H2H grid, decomposition tree, \xbForecastYear{} forecast)'' (line~21). & \nRels{} relationships (\nActiveRels{} active, \nInactiveRels{} inactive), \nMeasures{} measures, \nVisiblePages{} visible pages; no ribbon chart and no H2H grid.\\
+\code{docs/guide/ipl\_guide.tex} & Cover says ``\xbStaleGuideTopMeasures{} DAX measures $\rightarrow$ \xbStaleGuidePages{} pages'' (line~134); model section says ``\xbStaleGuideRels{} relationships'' (line~410); also describes \code{H2H Win \%} (line~520), ``ribbon chart'' (line~713), ``Key influencers'' (lines~718, 829, 912), and a table claiming ``DAX measures (\xbStaleGuideTableMeasures{}, in folders)'' (line~870). & \nRels{} relationships, \nMeasures{} measures in \nFolders{} folders, \nVisiblePages{} visible pages (\nPages{} total); H2H visuals are unused measures only, and ribbon / Key influencers / Page~12 DRS are absent from the lab report.\\
+\bottomrule
+\end{tabularx}
+}
+
+\section{Extra weak spots and verified data checks}
+\newcounter{wsextra}
+\renewcommand{\thewsextra}{E\arabic{wsextra}}
+
+\refstepcounter{wsextra}\label{ws:unused}
+\subsection*{Unused model objects (\nUnusedMeasures{} measures, \nUnusedTables{} tables, \nUnusedInactiveRels{} inactive links)}
+\vrow{What prof sees}{In Model view or the Data pane, \nUnusedTables{} whole tables (\code{fact\_team\_innings}, \code{fact\_batting\_innings}, \code{fact\_bowling\_innings}, \code{fact\_fielding}, \code{fact\_reviews}) and \nUnusedMeasures{} of the \nMeasures{} measures appear on zero report pages. Two measures (\code{Impact Subs} and \code{Impact Sub Appearances}) have identical DAX, and \code{Pre-2023 Trend Forecast (fixed)} hardcodes constants.}
+{Cross-checking \code{SemanticModel} against all \nVisualsTotal{} PBIR visuals confirms \nDirectUsedMeasures{} measures are placed directly on visuals, \nUsedMeasures{} are used directly or transitively, and \nUnusedMeasures{} are unused. Those \nUnusedTables{} tables carry \nUnusedTableRels{} of the \nRels{} relationships, and \nUnusedInactiveRels{} of the \nInactiveRels{} inactive relationships are never activated by \code{USERELATIONSHIP}.}
+{\textbf{Show only if asked.} Frame as an analytical toolkit preserved for ad-hoc exploration and validation.}
+{I kept the five scorecard, fielding, and DRS fact tables plus the \nUnusedMeasures{} unused measures in the semantic model for ad-hoc analysis, \code{checks.dax} validation, and drill-down extensions—for example, \code{fact\_reviews} supports my off-report DRS check (\nDrsReviews{} reviews, \drsOverturnedPct{} overturned). \code{Impact Subs} is a duplicate alias left over from refactoring, and \code{Pre-2023 Trend Forecast (fixed)} was a deliberate hardcoded fallback in case \code{LINESTX} had a compatibility issue. Before production deployment, I would hide or prune the unused objects.}
+
+\refstepcounter{wsextra}\label{ws:nonstriker}
+\subsection*{Non-striker dismissals in \code{fact\_deliveries}}
+\vrow{What prof sees}{In \code{fact\_deliveries}, \code{batting\_position} records the \emph{striker's} batting order slot, even on the \nNonStrikerDismissals{} dismissals (out of \nDismissals{}) where the non-striker was dismissed (\nNonStrikerRunOuts{} run-outs and \nNonStrikerRetiredOut{} retired out).}
+{Verified in \code{fact\_deliveries.parquet}: \nNonStrikerDismissals{} of \nDismissals{} dismissal rows have \code{player\_out\_id != batter\_id}. No report visual slices \code{[Dismissals]} by \code{dim\_batting\_position[batting\_position]} (Page~11 slices \code{[Dismissals]} by \code{dim\_wicket\_kind}).}
+{\textbf{Explain if asked.} No visual is wrong, and \code{player\_out\_id} assigns player credit accurately.}
+{In ball-by-ball data, each delivery row records the striker's batting position, so when a non-striker is run out or retired out (\nNonStrikerDismissals{} of \nDismissals{} dismissals), that row carries the striker's slot. No chart in the report slices dismissals by batting position, and \code{[Dismissals]} activates the \code{player\_out\_id} relationship so player totals are exact.}
+
+\refstepcounter{wsextra}\label{ws:tooltip}
+\subsection*{Orphaned \code{Season tooltip} page (deviates from \code{deviations.md})}
+\vrow{What prof sees}{A hidden \xbTooltipWidth{}$\times$\xbTooltipHeight{} page named \code{Season tooltip} (\code{227da7d0e2b95562cad3}) sits in the PBIR with four cards (\code{Run Rate}, \code{Avg First Innings Total}, \code{200+ Innings \%}, \code{Sixes per Match}), yet hovering over any chart in the report never triggers it.}
+{Verified directly in lab PBIR: \code{Season tooltip/page.json} sets \code{pageBinding.type = "Tooltip"} with empty \code{parameters}, and zero visuals across all \nPages{} pages contain a \code{visualTooltip} container property (contrary to an earlier note in \code{deviations.md} that assumed Page~3's line chart was bound to it).}
+{\textbf{Avoid promising hover tooltips} on either Page~2 or Page~3.}
+{I built the \code{Season tooltip} page with four season summary cards, but in the saved lab file no visual has its tooltip page property bound to it. Re-enabling it on the Page~2 heatmap or Page~3 line chart takes two clicks under \menu{Format visual > General > Tooltips}.}
+
+\refstepcounter{wsextra}\label{ws:blankrows}
+\subsection*{Power Query \code{Remove blank rows} step}
+\vrow{What prof sees}{In Power Query (\code{dim\_player.tmdl} and \code{fact\_batting\_innings.tmdl}), an extra step \code{\#"Remove blank rows"} filters \code{[player\_id] <> null} and \code{[batting\_innings\_id] <> null}, even though the exported Excel files already have \xbDimPlayerBlankRows{} blank rows.}
+{Verified in \code{dim\_player.tmdl} (line~56), \code{fact\_batting\_innings.tmdl} (line~192), \code{dim\_player.xlsx} (\rowsDimPlayer{} rows, \xbDimPlayerBlankRows{} nulls), and \code{fact\_batting\_innings.xlsx} (\rowsFactBattingInnings{} rows, \xbFactBattingBlankRows{} nulls).}
+{\textbf{Show only if asked.} Frame as a defensive Excel-import guard against trailing empty rows.}
+{When importing from Excel workbooks, trailing formatted-but-empty cells can sometimes load as null rows, so I added a defensive \code{Table.SelectRows} filter on the primary key of those two tables. In the current exports there are \xbDimPlayerBlankRows{} null rows, so the row counts match Python exactly.}
+
+\begin{caution}[TODO for you]
+Confirm why you added \code{\#"Remove blank rows"} specifically on \code{dim\_player} and \code{fact\_batting\_innings} in Power BI Desktop before the viva, so your spoken reason matches what actually happened during your build.
+\end{caution}
+
+\refstepcounter{wsextra}\label{ws:claims}
+\subsection*{Six data edge-case checks from \code{CLAIMS.txt} (all verified)}
+If the professor probes data edge cases or sample sizes, all six checks below were recomputed directly from the lab files and held:
+\begin{enumerate}
+  \item \textbf{Mullanpur blanks Page~6 scatter and heatmap:} {\sloppy Mullanpur has \claimMullanpurAllMatches{} matches overall (\claimMullanpurRecentMatches{} since \xbImpactYear{}). It clears the bar chart's \code{[Matches] >= \xbVenueBarMinMatches{}} filter (\code{5d1b392c307d26a91d10}) but fails \code{[Matches] >= \xbScatterMinMatches{}} on the scatter (\code{f076b0da33\allowbreak{}ad215a20cd}) and heatmap (\code{159c5963c0\allowbreak{}f229872d56}).} \emph{Demo advice:} do not click Mullanpur on Page~6's bar chart unless demonstrating why the minimum-sample guard exists.
+  \item \textbf{Jaipur chase edge is within sampling noise:} Jaipur's \claimJaipurChasePct{} chase win rate versus the \claimLeagueChasePct{} league rate (non-NR, non-DLS) yields a two-sided exact binomial $p = \claimJaipurChaseP{}$ (borderline, above $0.05$; one-sided it would be $\xaJaipurOneSidedP{}$, but the direction was not chosen in advance and many grounds were looked at). \emph{Demo advice:} show as a strength—acknowledge sample uncertainty openly.
+  \item \textbf{Toss and chase denominators differ across pages:} \code{[Toss Winner Win \%]} (\claimTossWinPctAll{}) includes all \nAllDecidedMatches{} decided matches; \code{[Chasing Win \%]} (\claimChaseWinPctNoDls{}) drops DLS matches; \code{match\_factors} drops both DLS and reduced-overs across \nFullLengthDecidedMatches{} matches (\claimTossWinPctFull{} toss, \claimChaseWinPctFull{} chase). \emph{Demo advice:} show as a strength of explicit filter hygiene.
+  \item \textbf{\claimSuperOverBatRows{} super-over rows in \code{fact\_batting\_innings}:} Present in the table for completeness and filtered out inside scorecard measures (\code{Innings Batted}, \code{Fifties}, \code{Hundreds}, \code{Highest Score}) via \code{is\_super\_over = FALSE ()}. \emph{Demo advice:} safe to explain if asked.
+  \item \textbf{\nSummarizeBySumCols{} columns retain \code{summarizeBy: sum}:} All \code{dim\_*} numeric columns and three sort-order columns (\code{Factor Order}, \code{Predictor Order}, \code{Stage Order}) are set to \code{none}, while \nSummarizeBySumCols{} numeric columns on fact and extras tables remain \code{sum} because visuals use explicit DAX measures rather than implicit column sums. \emph{Demo advice:} explain if asked in Model view.
+  \item \textbf{\code{match\_factors} counts vary by factor:} Non-tied match counts differ by factor (\nBoundaryFactorMatches{} boundary \%, \claimPpWicketsMatches{} powerplay wickets, \claimMidWicketsMatches{} middle-overs wickets, \claimDeathRrMatches{} death run rate) because tied matches on each factor are excluded (\code{a != b}). \emph{Demo advice:} safe to show on Page~4.
+\end{enumerate}

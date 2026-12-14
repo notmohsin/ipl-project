@@ -1,0 +1,257 @@
+table fact_team_innings
+	lineageTag: 982a7596-9e01-4301-8092-fee4841ca029
+
+	column team_innings_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c8c244d8-03c9-4eab-84d8-1a8e818aa860
+		summarizeBy: none
+		sourceColumn: team_innings_id
+
+	column match_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 833191b6-a384-4c62-bf94-77e5dffcea9e
+		summarizeBy: none
+		sourceColumn: match_id
+
+	column innings_no
+		dataType: int64
+		formatString: 0
+		lineageTag: 805a3fac-89db-4e70-b402-f936e890e1d4
+		summarizeBy: sum
+		sourceColumn: innings_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_super_over
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: bd9b8c08-7afb-4f12-96a4-d5fb6a630eec
+		summarizeBy: none
+		sourceColumn: is_super_over
+
+		annotation SummarizationSetBy = Automatic
+
+	column batting_team_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2eed551e-fad9-4dbd-8be2-673da072b675
+		summarizeBy: none
+		sourceColumn: batting_team_id
+
+	column bowling_team_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 83aec10b-ab95-4c3b-880e-6f8bac0d69f7
+		summarizeBy: none
+		sourceColumn: bowling_team_id
+
+	column runs
+		dataType: int64
+		formatString: 0
+		lineageTag: d935733b-aebf-444e-8bd3-c62c7ce40892
+		summarizeBy: sum
+		sourceColumn: runs
+
+		annotation SummarizationSetBy = Automatic
+
+	column wickets
+		dataType: int64
+		formatString: 0
+		lineageTag: 492a494c-a4fe-4e77-8c71-f5ccdf30f8c3
+		summarizeBy: sum
+		sourceColumn: wickets
+
+		annotation SummarizationSetBy = Automatic
+
+	column legal_balls
+		dataType: int64
+		formatString: 0
+		lineageTag: 62a0b6e3-1689-4af0-a224-fbb711bbf28d
+		summarizeBy: sum
+		sourceColumn: legal_balls
+
+		annotation SummarizationSetBy = Automatic
+
+	column extras
+		dataType: int64
+		formatString: 0
+		lineageTag: fc48dcb7-8f10-4316-b8b2-a068a5e6f0ab
+		summarizeBy: sum
+		sourceColumn: extras
+
+		annotation SummarizationSetBy = Automatic
+
+	column wides
+		dataType: int64
+		formatString: 0
+		lineageTag: 814125f0-2ae5-4261-a998-ae64b1295027
+		summarizeBy: sum
+		sourceColumn: wides
+
+		annotation SummarizationSetBy = Automatic
+
+	column noballs
+		dataType: int64
+		formatString: 0
+		lineageTag: be40484c-eb98-42d0-a78c-ad68f6338ce5
+		summarizeBy: sum
+		sourceColumn: noballs
+
+		annotation SummarizationSetBy = Automatic
+
+	column byes
+		dataType: int64
+		formatString: 0
+		lineageTag: a6e24e59-a27c-4cf3-bd23-358b32086e9b
+		summarizeBy: sum
+		sourceColumn: byes
+
+		annotation SummarizationSetBy = Automatic
+
+	column legbyes
+		dataType: int64
+		formatString: 0
+		lineageTag: c222a861-d731-438b-a63a-47e276c70ff6
+		summarizeBy: sum
+		sourceColumn: legbyes
+
+		annotation SummarizationSetBy = Automatic
+
+	column penalty
+		dataType: int64
+		formatString: 0
+		lineageTag: 02dcfbbd-1171-47a5-8b96-7c0558c1419a
+		summarizeBy: sum
+		sourceColumn: penalty
+
+		annotation SummarizationSetBy = Automatic
+
+	column fours
+		dataType: int64
+		formatString: 0
+		lineageTag: 5793c08e-5a42-49a0-a6f3-ca45e9c8a023
+		summarizeBy: sum
+		sourceColumn: fours
+
+		annotation SummarizationSetBy = Automatic
+
+	column sixes
+		dataType: int64
+		formatString: 0
+		lineageTag: 547d3f81-bdbb-4768-9250-5b87d50d3f4f
+		summarizeBy: sum
+		sourceColumn: sixes
+
+		annotation SummarizationSetBy = Automatic
+
+	column dots
+		dataType: int64
+		formatString: 0
+		lineageTag: 500a89be-39d8-4f59-80fd-dc13013bc6de
+		summarizeBy: sum
+		sourceColumn: dots
+
+		annotation SummarizationSetBy = Automatic
+
+	column powerplay_runs
+		dataType: int64
+		formatString: 0
+		lineageTag: 9cd77b39-9cca-4f13-9cef-aeafa845e70c
+		summarizeBy: sum
+		sourceColumn: powerplay_runs
+
+		annotation SummarizationSetBy = Automatic
+
+	column powerplay_wickets
+		dataType: int64
+		formatString: 0
+		lineageTag: ddc81ac0-bd3e-400d-a947-f292aa6af608
+		summarizeBy: sum
+		sourceColumn: powerplay_wickets
+
+		annotation SummarizationSetBy = Automatic
+
+	column target_runs
+		dataType: double
+		lineageTag: 8e3410c3-7640-4dfd-abe7-d6dc14e58a59
+		summarizeBy: sum
+		sourceColumn: target_runs
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column target_overs
+		dataType: double
+		lineageTag: 4cb8da49-a211-4dee-bfd3-831dacb2a40d
+		summarizeBy: sum
+		sourceColumn: target_overs
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column overs
+		dataType: string
+		lineageTag: 79717e16-a758-465d-8557-7db0e310686e
+		summarizeBy: none
+		sourceColumn: overs
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_all_out
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: d52ea955-34bd-4c2e-b99c-c986bf4e09a4
+		summarizeBy: none
+		sourceColumn: is_all_out
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_chasing
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 17ffef6d-a4e5-4f3a-a460-88473a6e5501
+		summarizeBy: none
+		sourceColumn: is_chasing
+
+		annotation SummarizationSetBy = Automatic
+
+	column won_match
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 42eb1e2c-f4fc-4246-9efe-1215368a5624
+		summarizeBy: none
+		sourceColumn: won_match
+
+		annotation SummarizationSetBy = Automatic
+
+	column team_result
+		dataType: string
+		lineageTag: 5a2d6015-cc8a-4445-81ef-0f4b7465c5f1
+		summarizeBy: none
+		sourceColumn: team_result
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_team_innings = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "fact_team_innings.xlsx"), null, true),
+				    Sheet = Source{[Item="fact_team_innings",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"team_innings_id", Int64.Type}, {"match_id", Int64.Type}, {"innings_no", Int64.Type}, {"is_super_over", type logical}, {"batting_team_id", Int64.Type}, {"bowling_team_id", Int64.Type}, {"runs", Int64.Type}, {"wickets", Int64.Type}, {"legal_balls", Int64.Type}, {"extras", Int64.Type}, {"wides", Int64.Type}, {"noballs", Int64.Type}, {"byes", Int64.Type}, {"legbyes", Int64.Type}, {"penalty", Int64.Type}, {"fours", Int64.Type}, {"sixes", Int64.Type}, {"dots", Int64.Type}, {"powerplay_runs", Int64.Type}, {"powerplay_wickets", Int64.Type}, {"target_runs", type number}, {"target_overs", type number}, {"overs", type text}, {"is_all_out", type logical}, {"is_chasing", type logical}, {"won_match", type logical}, {"team_result", type text}})
+				in
+				    #"Set types"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

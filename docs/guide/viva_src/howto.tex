@@ -1,0 +1,48 @@
+\phantomsection
+\chapter*{How to use this guide}
+\addcontentsline{toc}{chapter}{How to use this guide}
+\markboth{How to use this guide}{How to use this guide}
+\label{sec:howto}
+
+\vspace{-8pt}
+\section*{What this guide is}
+\vspace{-4pt}
+This is a viva-preparation and live-demonstration manual for the solo IPL (2008--2026) Power BI project. There is no slide presentation: the rubric requires live demonstration in Power BI Desktop, and the examiner receives the submission \xaProfPrepDays{}~days early to inspect every page, measure, relationship, and filter. Every number, visual property, DAX formula, and Power Query step is parsed directly from \code{powerbi/Final Submission/IPL Final Submission .pbip} (TMDL and PBIR).
+
+\vspace{-6pt}
+\section*{The \xaRubricTotal{}-mark rubric}
+\vspace{-4pt}
+\begin{center}
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{navy}}l c X@{}}
+\toprule
+\textsf{Component} & \textsf{Marks} & \textsf{What the examiner checks} \\
+\midrule
+Data \& Semantic Model & \xaRubricModel{} & Uniqueness of problem and dataset, transformation, cleaning, and accuracy of the semantic model (\nTables{} tables, \nRels{} relationships, \nMeasures{} measures). \\
+Main Analysis & \xaRubricAnalysis{} & Use of Power BI visualization and analysis tools across \nVisiblePages{} visible pages (plus \nHiddenPages{} hidden pages) and quality of insights. \\
+Viva & \xaRubricViva{} & Full live demonstration covering Context, Usage, Data Source; Semantic Models; Transformations, Measures, and Visualization principles. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\vspace{-4pt}
+The Moodle submission is one \code{.zip} with the \code{.pbix}, the \code{.xlsx} data folder (\kitSizeMB{}~MB), and a one-page executive abstract PDF, alongside an online shared copy.
+
+\vspace{-6pt}
+\section*{How the guide fits together}
+\vspace{-2pt}
+\begin{itemize}[itemsep=0pt,topsep=1pt]
+\item \textbf{Part~A --- The learning core ($\approx$\xaPartATargetPages{} pages):} learn this first. Chapter~\ref{sec:a1} gives the two-minute story, Q1--Q7 answers, and the \nVisiblePages{}-page map; Chapter~\ref{sec:a2} locks in \xaKeyFactsCount{}+ core numbers; Chapter~\ref{sec:a3} drills the \xaHardQuestionsCount{} hardest questions with spoken answers and click paths; Chapters~4--6 cover the \xaWeakSpotsCount{} admitted weak spots, live demo route, and a \xaCheatSheetPages{}-page cheat sheet.
+\item \textbf{Part~B --- The 4W1H reference:} organized by the rubric's viva headings (Context \& Data Source, Pipeline \& Transformations, Semantic Model, Measures, Page-by-page Visualizations, Statistics \& Forecast, Power BI Platform) in \textbf{What / Why / Where / When / How / If pushed / Show it} format.
+\item \textbf{Part~C --- Practice:} \xaTenSecDrills{}-second ``show me where'' drills, filter-context walk-throughs, and three mock-viva scripts.
+\item \textbf{Appendices (generated):} full inventories of all \nVisualsTotal{} visuals, \nRels{} relationships, Power Query M scripts, and \nMeasures{} DAX measures.
+\end{itemize}
+
+\begin{keyidea}[Learn-first order]
+Master Part~A before opening Part~B. Rehearse \textbf{Say it in the viva} boxes out loud in Power BI Desktop, drill Part~C under a timer, and check Part~B or the Appendices for deep DAX, M, or stats.
+\end{keyidea}
+
+\vspace{-8pt}
+\section*{Re-running the guide after Desktop edits}
+\vspace{-4pt}
+Never edit \code{docs/guide/viva/} by hand. After any Desktop edit, save to \code{powerbi/Final Submission/IPL Final Submission .pbip} and run \code{make viva-guide} to re-parse TMDL/PBIR and rebuild \code{viva\_guide.pdf}.

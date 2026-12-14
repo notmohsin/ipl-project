@@ -230,8 +230,9 @@ class Page:
                         vco={**vco, "title": [{"properties": {"show": lit(False)}}]})
 
     def card(self, x, y, w, h, measure, label=None, filters=None, size=24, colour=INK):
+        # labelDisplayUnits 1 = None: show 295,732 rather than the default Auto "296K"
         objs = {"labels": [{"properties": {"fontSize": lit(float(size)), "fontFamily": lit(FONT_B),
-                                           "color": color_expr(colour)}}],
+                                           "color": color_expr(colour), "labelDisplayUnits": lit(1.0)}}],
                 "categoryLabels": [{"properties": {"show": lit(True), "fontSize": lit(10.0),
                                                    "color": color_expr(GREY)}}]}
         q = {"Values": [(measure, label) if label else measure]}
@@ -859,6 +860,39 @@ def build() -> list[Page]:
     p.treemap(X0 + 538, Y0 + 408, 526, 216, "How batters were dismissed (all seasons)",
               group="dim_wicket_kind.wicket_kind", values="Dismissals", members=WICKET_KINDS,
               colours={"caught": BLUE, "bowled": GOLD})
+    pages.append(p)
+
+    # 12 Umpires & DRS -----------------------------------------------------------------------
+    p = Page("p12_umpires", "12 Umpires & DRS",
+             "Extra · Whose calls survive DRS? R Pandit's: overturned 14.7% of the time (league 29.6%)",
+             "990 DRS reviews, 2018–2026 (Cricsheet records reviews from 2018). Overturned = the player's review "
+             "succeeded. Charts: on-field umpires with 20+ reviews; smaller samples swing too much.",
+             so_what="The gaps between umpires are within chance (p = 0.21). What does differ: 'out' calls are "
+                     "overturned 39% of the time, 'not out' calls 24%.")
+    r20 = flt_compare(mea("DRS Reviews"), 2, "20L")
+    p.chart("clusteredBarChart", X0, Y0, 640, 624,
+            "Share of each umpire's reviewed decisions overturned, lowest first (gold = better than the league average)",
+            category="fact_reviews.umpire_name", y_=["DRS Overturned %"], labels=True, filters=[r20],
+            sort=("DRS Overturned %", "Ascending"),
+            objects={"dataPoint": [{"properties": {"fill": {"solid": {"color": {"expr": mea("Umpire Colour")}}}},
+                                    "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}],
+                     **ref_line("y1", "League DRS Overturned %", "League average", CORAL)},
+            alt="Bar chart: share of each umpire's DRS-reviewed decisions that were overturned, umpires with 20+ reviews")
+    p.card(X0 + 652, Y0, 200, 96, "DRS Reviews", "DRS reviews")
+    p.card(X0 + 864, Y0, 200, 96, "DRS Overturned %", "Overturned, all umpires", colour=CORAL)
+    p.matrix(X0 + 652, Y0 + 108, 412, 360,
+             "Fewest decisions overturned (20+ reviews)",
+             rows=["fact_reviews.umpire_name"], columns=None,
+             values=[("DRS Reviews", "Reviews"), ("DRS Overturned", "Overturned"), ("DRS Overturned %", "Overturned %")],
+             filters=[r20], sort=("DRS Overturned", "Ascending"), font=10.0,
+             alt="Table of umpires with their DRS reviews, overturned decisions and overturn rate")
+    p.text(X0 + 652, Y0 + 480, 412, 144, [
+        [("How to read it", head)],
+        "A review the player wins overturns the umpire's call; umpire's call counts as the call standing.",
+        "The eight never-overturned umpires faced 9 reviews or fewer, so they are left out.",
+        "Overturns fell from 36% (2018) to 17% (2026), so umpires who started recently look better. Set the "
+        "Season slicer to compare like with like.",
+    ], bg=WHITE)
     pages.append(p)
 
     # Team detail (drill-through, hidden) ---------------------------------------------------

@@ -1,0 +1,173 @@
+\chapter{Pipeline and transformations}
+\label{sec:b2}
+
+The project splits data engineering cleanly into two halves: \textbf{Python} handles structural flattening, identity resolution, rule flags, and stochastic simulation; \textbf{Power Query} handles semantic renames, season/phase definitions, and type enforcement inside Power BI Desktop so every business rule is auditable in \pbi{Applied Steps}. Full M code for every partition and expression appears in Appendix~\ref{app:pq}.
+
+\section{The Python pipeline (\code{src/})}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{navy}}p{3.4cm}p{4.3cm}X@{}}
+\toprule
+\textsf{\textbf{Script}} & \textsf{\textbf{Inputs $\rightarrow$ Outputs}} & \textsf{\textbf{Responsibility}}\\
+\midrule
+\code{src/ingest.py} & \xcRawJsonCount{} JSONs $\rightarrow$ \xcRawParquetCount{} raw parquets & Unnests \code{match $\rightarrow$ innings $\rightarrow$ overs $\rightarrow$ deliveries $\rightarrow$ wickets/fielders/replacements/reviews} verbatim; zero cleaning.\\
+\code{src/build\_tables.py} & \xcRawParquetCount{} raw $\rightarrow$ \xcProcessedParquetCount{} tables & Resolves Cricsheet \code{registry.people} IDs (suffixing collisions \code{(2)}, \code{(3)} so \rowsDimPlayer{} names are unique); assigns integer \code{team\_id} and \code{venue\_id}; computes ball flags (\code{is\_legal}, \code{is\_ball\_faced}, \code{is\_four}, \code{is\_six}, \code{is\_dot}, \code{is\_dismissal}, \code{is\_bowler\_wicket}, \code{bowler\_runs}); derives \code{batting\_position}; flags match exceptions (\code{is\_no\_result}, \code{is\_tie}, \code{is\_dls}, \code{is\_reduced}, \code{has\_super\_over}, \code{has\_miscounted\_overs}).\\
+\code{src/export\_xlsx.py} & \xcProcessedParquetCount{} parquets + 4 CSVs $\rightarrow$ \xcExportXlsxCount{} \code{.xlsx} & Exports Excel workbooks (\kitSizeMB{}~MB total) with frozen headers and autofilters. Power Query reads \xcLoadedXlsxCount{} of them (leaving \xcUnloadedExportXlsx{} unloaded: \code{fact\_overs}, \code{fact\_partnerships}, \code{fact\_wickets}, \code{fact\_replacements}, \code{fact\_match\_officials}).\\
+\code{src/model\_extras.py} & Cleaned parquet $\rightarrow$ \code{model\_extras.xlsx} (\xcModelExtrasSheets{} sheets) & Computes chronological Elo ($K = \eloK{}$, \eloRegressPct{} pull-back), \mcSims{}-season 2027 Monte Carlo, \code{match\_factors}, \code{model\_scorecard}, \code{team\_season}, \code{dim\_score\_band}, and \code{dim\_opponent}.\\
+\code{tests/test\_data.py} & Processed tables $\rightarrow$ \xcTestCount{} checks & Verifies completeness, foreign keys, cricket laws, and famous scorecards before Power BI refresh.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{sayit}
+I kept Python for structural work that Power Query cannot do cleanly---unnesting \xcRawJsonCount{} JSON files, resolving per-match player registry IDs, and running the sequential Elo loop and \mcSims{}-season simulation---while leaving franchise merges, venue cleaning, season years, and over phases in Power Query so any reviewer can inspect those business definitions directly inside Desktop.
+\end{sayit}
+
+\section{Power Query overview: \code{DataFolder} and the plain-table pattern}
+
+The semantic model holds \nTables{} tables: \nLoadedTables{} loaded via Power Query (\xcPlainPqTables{} plain loads + \xcCustomPqTables{} with custom M steps + \code{\_Measures} as an inline 1$\times$1 \code{\#table}) plus \nDaxTables{} DAX calculated table (\code{dim\_date}), supported by \nPowerQueryExprs{} shared expressions in \code{expressions.tmdl}.
+
+\paragraph{The \code{DataFolder} parameter.}
+Every Excel source reads \code{File.Contents(DataFolder \& "<file>.xlsx")} rather than a hard-coded local path. In the saved lab build, \code{DataFolder} is \code{"C:\textbackslash{}Users\textbackslash{}CSIT206\textbackslash{}Downloads\textbackslash{}IPL Project\textbackslash{}"} with \code{IsParameterQuery = true}. Moving the workbook folder to another machine requires updating only this single parameter under \menu{Home > Transform data > Manage Parameters}.
+
+\paragraph{The plain-table pattern (\xcPlainPqTables{} tables).}
+Sixteen tables load straight from Excel using the identical four-step M pattern and need no per-table block:
+\begin{enumerate}
+  \item \code{Source = Excel.Workbook(File.Contents(DataFolder \& "<workbook>.xlsx"), null, true)}
+  \item \code{Sheet = Source\{[Item="<sheet>",Kind="Sheet"]\}[Data]}
+  \item \code{\#"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true])}
+  \item \code{\#"Set types" = Table.TransformColumnTypes(\#"Promoted headers", \{...\})}
+\end{enumerate}
+This pattern loads \code{dim\_batting\_position}, \code{dim\_wicket\_kind}, \code{dim\_opponent}, \code{dim\_score\_band}, \code{elo\_season}, \code{match\_factors}, \code{model\_scorecard}, \code{pred\_2027}, \code{pred\_2027\_path}, \code{team\_season}, \code{fact\_appearances}, \code{fact\_bowling\_innings}, \code{fact\_deliveries}, \code{fact\_fielding}, \code{fact\_reviews}, and \code{fact\_team\_innings}.
+
+\paragraph{Inspecting any query live.}
+To prove any transformation in the viva, click \menu{Home > Transform data} to open the Power Query Editor, select the query on the left, click through each entry in \pbi{Applied Steps} on the right, and turn on \menu{View > Formula Bar} (or open \menu{Home > Advanced Editor}) to show the exact M line.
+
+\section{The eight real Power Query transformations}
+
+\subsubsection*{1. \code{map\_franchise} (staging expression)}
+\vrow{What.}{A shared staging query (\rowsMapFranchise{} rows) mapping every raw Cricsheet team string to its canonical franchise name, short code, and active/defunct status.}
+\vrow{Why.}{Isolates the lookup table in \code{expressions.tmdl} with load disabled so raw team aliases never clutter the semantic model as an extra dimension.}
+\vrow{Where.}{\code{expressions.tmdl} (\code{map\_franchise}), reading \code{map\_franchise.xlsx}; referenced by \code{dim\_team}.}
+\vrow{When.}{Evaluated during refresh before \code{dim\_team} merges against it.}
+\vrow{How.}{Uses the four-step Excel load (\code{Source}, \code{Sheet}, \code{\#"Promoted headers"}, \code{\#"Set types"}) across five text columns: \code{team\_name}, \code{franchise}, \code{short\_code}, \code{status}, and \code{rename\_note}.}
+\vrow{If pushed.}{\textbf{Q: Why is Deccan Chargers not merged into Sunrisers Hyderabad?} They shared a city, not a legal franchise, ownership group, or squad (Deccan Chargers was terminated after 2012 and SRH entered as a new franchise in 2013). Merging them would falsely attribute DCH's 2009 title to SRH.\\
+\textbf{Q: Why keep \code{Enable load} unchecked?} Because \code{dim\_team} absorbs \code{franchise}, \code{short\_code}, and \code{status}; loading \code{map\_franchise} separately would duplicate team metadata.}
+\vrow{Show it.}{\menu{Home > Transform data > map\_franchise} $\rightarrow$ check \pbi{Applied Steps} and right-click the query to verify \emph{Enable load} is unchecked.}
+
+\subsubsection*{2. \code{map\_venue} (staging expression)}
+\vrow{What.}{A shared staging query (\rowsMapVenue{} rows) mapping \nRawVenues{} raw Cricsheet stadium strings to \nCleanVenues{} standardised venue, city, and country names.}
+\vrow{Why.}{Cricsheet preserves historical ground names alongside modern ones across \xcMultiNameVenues{} stadiums (e.g.\ \emph{Feroz Shah Kotla, Delhi} and \emph{Arun Jaitley Stadium}; \emph{M Chinnaswamy Stadium, Bangalore} and \emph{Bengaluru}). Without mapping, Page~6 would split one ground's history into two smaller bars.}
+\vrow{Where.}{\code{expressions.tmdl} (\code{map\_venue}), reading \code{map\_venue.xlsx}; referenced by \code{dim\_venue}.}
+\vrow{When.}{Evaluated during refresh before \code{dim\_venue} merges against it.}
+\vrow{How.}{Four-step Excel load setting text types on \code{venue\_name}, \code{venue}, \code{city}, and \code{country}.}
+\vrow{If pushed.}{\textbf{Q: Why map in Power Query instead of Python?} Keeping \code{map\_venue} in Power Query makes every stadium consolidation transparent and editable in Excel/Power Query without re-running Python on \rowsFactDeliveries{} balls.}
+\vrow{Show it.}{\menu{Home > Transform data > map\_venue} $\rightarrow$ inspect \pbi{Applied Steps} and verify \emph{Enable load} is unchecked.}
+
+\subsubsection*{3. \code{dim\_team}}
+\vrow{What.}{Loads \rowsDimTeam{} raw team rows (\nRawTeams{} names) and merges \code{map\_franchise} to produce \nFranchises{} clean franchises (\xcActiveFranchises{} active, \xcDefunctFranchises{} defunct).}
+\vrow{Why.}{Preserves \code{team\_id} as the unique grain matching \code{fact\_deliveries} and \code{dim\_match} while letting visuals group by \code{Franchise} (combining \xcMultiNameFranchises{} renamed/multi-spelled franchises: DC, PBKS, RCB, and RPS).}
+\vrow{Where.}{\code{tables/dim\_team.tmdl} (\rowsDimTeam{} rows, 5 columns); slices Page~7, Page~12 (\menu{Team detail}), and team slicers.}
+\vrow{When.}{Applied at refresh to every team row across 2008--2026.}
+\vrow{How.}{\begin{enumerate}
+  \item Steps 1--4 load \code{dim\_team.xlsx} and type \code{team\_id} (\code{Int64}) and \code{team\_name} (\code{text}).
+  \item \code{\#"Merge franchise mapping"}: \code{Table.NestedJoin(..., \{"team\_name"\}, map\_franchise, \{"team\_name"\}, "map", JoinKind.LeftOuter)}.
+  \item \code{\#"Expand franchise"}: \code{Table.ExpandTableColumn} pulls \code{franchise}, \code{short\_code}, and \code{status} (leaving \code{rename\_note} out).
+  \item \code{\#"Rename for report"}: renames \code{franchise} to \code{Franchise} for clean field labels.
+\end{enumerate}}
+\vrow{If pushed.}{\textbf{Q: Why a Left Outer join instead of Inner join?} A Left Outer join guarantees no team row is silently dropped if an unmapped name ever appeared; unmatched rows would show null \code{Franchise} and be spotted immediately (and \code{test\_mappings\_cover\_all\_raw\_names} checks coverage beforehand).\\
+\textbf{Q: Why does \code{dim\_team} still have \rowsDimTeam{} rows instead of \nFranchises{}?} Because \code{team\_id} is the primary key referenced by \code{fact\_deliveries} and \code{dim\_match}. Multiple \code{team\_id} values (e.g.\ Delhi Daredevils and Delhi Capitals) share the same \code{Franchise} string, so visuals grouping by \code{Franchise} aggregate both seamlessly.}
+\vrow{Show it.}{\menu{Home > Transform data > dim\_team} $\rightarrow$ click \pbi{Merge franchise mapping} (gear icon shows Left Outer on \code{team\_name}), then \pbi{Expand franchise} and \pbi{Rename for report}.}
+
+\subsubsection*{4. \code{dim\_venue}}
+\vrow{What.}{Loads \rowsDimVenue{} raw grounds (\nRawVenues{} spellings) and merges \code{map\_venue} to expose \nCleanVenues{} standardised \code{Venue}, \code{City}, and \code{Country} columns.}
+\vrow{Why.}{Combines renamed or differently punctuated stadiums and adds \code{Country} (India, South Africa, UAE) while dropping the uncleaned \code{city\_name} column.}
+\vrow{Where.}{\code{tables/dim\_venue.tmdl} (\rowsDimVenue{} rows, 5 columns); drives Page~6 (\menu{6 Q4 Venues}).}
+\vrow{When.}{Applied at refresh across all historical grounds.}
+\vrow{How.}{\begin{enumerate}
+  \item Steps 1--4 load \code{dim\_venue.xlsx} and type \code{venue\_id}, \code{venue\_name}, and \code{city\_name}.
+  \item \code{\#"Merge venue mapping"}: \code{Table.NestedJoin(..., \{"venue\_name"\}, map\_venue, \{"venue\_name"\}, "map", JoinKind.LeftOuter)}.
+  \item \code{\#"Expand venue"}: extracts \code{venue}, \code{city}, and \code{country} directly as \code{Venue}, \code{City}, and \code{Country}.
+  \item \code{\#"Remove raw city"}: \code{Table.RemoveColumns(\#"Expand venue", \{"city\_name"\})} drops the raw city string so no duplicate city column confuses report authors.
+\end{enumerate}}
+\vrow{If pushed.}{\textbf{Q: Why did \code{dim\_venue} keep \rowsDimVenue{} rows after merging?} Same star-schema reason as \code{dim\_team}: \code{venue\_id} remains unique on the one-side of \code{dim\_match[venue\_id]} $\rightarrow$ \code{dim\_venue[venue\_id]}, while \code{Venue} groups split spellings in visuals.}
+\vrow{Show it.}{\menu{Home > Transform data > dim\_venue} $\rightarrow$ inspect \pbi{Merge venue mapping}, \pbi{Expand venue}, and \pbi{Remove raw city}.}
+
+\subsubsection*{5. \code{dim\_match}}
+\vrow{What.}{Loads \rowsDimMatch{} match header rows, replaces null \code{stage} values with \code{"League"}, and adds \code{chasing\_won} and \code{is\_playoff} logical flags.}
+\vrow{Why.}{Cricsheet leaves \code{event.stage} empty for regular league fixtures. Filling nulls prevents \code{(Blank)} slices in visuals, while \code{chasing\_won} and \code{is\_playoff} pre-compute match-level booleans once at load time.}
+\vrow{Where.}{\code{tables/dim\_match.tmdl} (\rowsDimMatch{} rows, 29 columns); hub dimension for all match attributes.}
+\vrow{When.}{Applied at refresh across all \rowsDimMatch{} matches.}
+\vrow{How.}{\begin{enumerate}
+  \item Steps 1--4 load \code{dim\_match.xlsx} and type 27 source columns (\code{match\_date} as \code{type date}).
+  \item \code{\#"Label league matches"}: calls \code{Table.ReplaceValue} (\code{Replacer.ReplaceValue}) to replace \code{null} with \code{"League"} in \code{stage} across \xcDimMatchNullStage{} rows, leaving \xcDimMatchPlayoffs{} playoff/knockout matches intact.
+  \item \code{\#"Chasing team won"}: adds \code{chasing\_won} (\code{type logical}) as \code{[winner\_id] <> null and [winner\_id] = [chase\_team\_id]} (\xcDimMatchChasingWon{} TRUE rows).
+  \item \code{\#"Playoff flag"}: adds \code{is\_playoff} (\code{type logical}) as \code{[stage] <> "League"} (\xcDimMatchPlayoffs{} TRUE rows).
+\end{enumerate}}
+\vrow{If pushed.}{\textbf{Q: Why guard \code{[winner\_id] <> null} in \code{chasing\_won}?} In Power Query M, \code{null = null} evaluates to \code{true}! In a no-result match where the toss happened or a side never batted, checking \code{winner\_id <> null} avoids false positives.}
+\vrow{Show it.}{\menu{Home > Transform data > dim\_match} $\rightarrow$ step through \pbi{Label league matches}, \pbi{Chasing team won}, and \pbi{Playoff flag}.}
+
+\subsubsection*{6. \code{dim\_season}}
+\vrow{What.}{Derives the \rowsDimSeason{}-row season table directly from \code{dim\_match} using \emph{Group By}, computing \code{season\_year}, chronological \code{edition}, and the Impact Player era columns.}
+\vrow{Why.}{Cricsheet labels 2020/21 as a string (\code{season\_label}) rather than an integer year, and there is no separate \code{dim\_season.xlsx} file. Deriving it from \code{dim\_match} guarantees exact 1:1 coverage of all \nSeasons{} seasons.}
+\vrow{Where.}{\code{tables/dim\_season.tmdl} (\rowsDimSeason{} rows, 7 columns); drives the synced Season slicer across all pages and era comparisons on Pages~2, 3, 4, and 5.}
+\vrow{When.}{Recomputed at refresh from \code{dim\_match}.}
+\vrow{How.}{\begin{enumerate}
+  \item \code{Source = dim\_match} (references the cleaned \code{dim\_match} query).
+  \item \code{\#"Group by season"}: \code{Table.Group(Source, \{"season\_label"\}, \{\{"first\_match\_date", each List.Min([match\_date]), type date\}\})}.
+  \item \code{\#"Season year from first match"}: adds \code{season\_year = Date.Year([first\_match\_date])} (\code{Int64.Type}).
+  \item \code{\#"Sort by year"}: sorts ascending so the index assigns chronological editions.
+  \item \code{\#"Edition number"}: \code{Table.AddIndexColumn(..., "edition", 1, 1, Int64.Type)} assigns 1--\nSeasons{}.
+  \item \code{\#"Impact Player era flag"}: splits \code{era} into \emph{Impact Player era} (\code{>= 2023}, \xcDimSeasonImpact{} seasons) vs \emph{Pre-Impact Player} (\xcDimSeasonPreImpact{} seasons).
+  \item \code{\#"Three-era grouping"} \& \code{\#"Era order"}: creates \code{era\_group} (\code{2008--17}: \xcDimSeasonEraOne{}, \code{2018--22}: \xcDimSeasonEraTwo{}, \code{2023--26 Impact Player}: \xcDimSeasonEraThree{}) and numeric \code{era\_order} (1, 2, 3) for sorting.
+\end{enumerate}}
+\vrow{If pushed.}{\textbf{Q: Why take \code{Date.Year(List.Min([match\_date]))} instead of converting \code{season\_label} to an integer?} Because Cricsheet stores \code{2020/21} for the 2020 UAE edition, which would fail integer conversion. Taking the year of the season's opening match maps \code{2020/21} cleanly to \code{2020} and handles split seasons like 2021 consistently.\\
+\textbf{Q: Why add \code{era\_order}?} Without a hidden numeric sort key, Power BI would sort \code{era\_group} alphabetically and still put \code{2023--26} after \code{2018--22} only by luck of digits---or misorder any renamed era label. Explicit \code{Sort by column} makes the order immune to label edits.}
+\vrow{Show it.}{\menu{Home > Transform data > dim\_season} $\rightarrow$ click \pbi{Group by season} and the later custom-column steps in \pbi{Applied Steps}.}
+
+\subsubsection*{7. \code{dim\_phase}}
+\vrow{What.}{Pure-M generated lookup table (\rowsDimPhase{} rows) mapping Cricsheet's 0-based \code{over\_no} (0--19) to cricket's 1-based \code{Over} (1--20), \code{Phase}, and \code{phase\_order}.}
+\vrow{Why.}{Cricsheet numbers the first over as \code{0} and the last over as \code{19}. Generating \code{dim\_phase} in M avoids maintaining a tiny Excel file and lets visuals display natural 1--20 over numbers and ordered phases (Powerplay, Middle, Death).}
+\vrow{Where.}{\code{tables/dim\_phase.tmdl} (\rowsDimPhase{} rows, 4 columns); powers the Page~2 over-by-season heatmap and waterfall breakdown, and Page~8's death/powerplay splits.}
+\vrow{When.}{Generated instantaneously in memory on every refresh (static 20-over T20 structure).}
+\vrow{How.}{\begin{enumerate}
+  \item \code{Overs = Table.FromList(\{0..19\}, Splitter.SplitByNothing(), \{"over\_no"\})} builds 20 rows.
+  \item \code{Typed} casts \code{over\_no} to \code{Int64.Type}.
+  \item \code{Phase} assigns \emph{Powerplay} for \code{over\_no <= 5} (\xcDimPhasePpOvers{} overs), \emph{Middle} for \code{<= 14} (\xcDimPhaseMidOvers{} overs), and \emph{Death} for \code{15..19} (\xcDimPhaseDeathOvers{} overs).
+  \item \code{Order} assigns \code{phase\_order} (1, 2, 3) so \emph{Powerplay} precedes \emph{Middle} and \emph{Death} (alphabetical order would put \emph{Death} first!).
+  \item \code{Display} adds \code{Over = [over\_no] + 1}.
+\end{enumerate}}
+\vrow{If pushed.}{\textbf{Q: Why not filter out super overs here?} Super overs also carry \code{over\_no = 0}, so excluding super overs is handled explicitly inside base DAX measures (\code{is\_super\_over = FALSE ()}), never by dropping rows from \code{dim\_phase}.}
+\vrow{Show it.}{\menu{Home > Transform data > dim\_phase} $\rightarrow$ open \menu{Home > Advanced Editor} to show the five-line M generator.}
+
+\subsubsection*{8. \code{pq\_team\_innings} (staging expression)}
+\vrow{What.}{A shared Power Query expression (\rowsPqTeamInnings{} rows: \xcPqTeamInningsRegular{} regular innings and \xcPqTeamInningsSuperOver{} super-over innings) that aggregates \code{fact\_deliveries} to team-innings grain using \code{Table.Group}.}
+\vrow{Why.}{Demonstrates that Power Query can compute summary innings tables (runs, wickets, legal balls, fours, sixes, extras, and cricket overs notation) directly from the delivery table, independently verifying Python's \code{fact\_team\_innings} (\rowsFactTeamInnings{} rows).}
+\vrow{Where.}{\code{expressions.tmdl} (\code{pq\_team\_innings}); references \code{fact\_deliveries} with \emph{Enable load} off.}
+\vrow{When.}{Evaluated only if previewed in Power Query Editor (not loaded into the VertiPaq model).}
+\vrow{How.}{\begin{enumerate}
+  \item \code{Source = fact\_deliveries}.
+  \item \code{\#"Flags to numbers"} adds four \code{Int64} columns (\code{legal\_n}, \code{four\_n}, \code{six\_n}, \code{out\_n}) via \code{Number.From} because \code{List.Sum} requires numeric values rather than logical \code{TRUE/FALSE}.
+  \item \code{\#"Aggregate to team innings"} calls \code{Table.Group} keyed by \code{\{"match\_id", "innings\_no", "batting\_team\_id", "is\_super\_over"\}}, summing \code{runs\_total}, \code{out\_n}, \code{legal\_n}, \code{four\_n}, \code{six\_n}, and \code{runs\_extras}.
+  \item \code{\#"Overs notation"} adds \code{overs} using \code{Number.IntegerDivide([legal\_balls], 6) \& "." \& Number.Mod([legal\_balls], 6)} (e.g.\ 119 balls $\rightarrow$ \code{"19.5"}).
+\end{enumerate}}
+\vrow{If pushed.}{\textbf{Q: Why is \code{pq\_team\_innings} not loaded instead of \code{fact\_team\_innings}?} First, \code{fact\_team\_innings.xlsx} includes pre-joined match metadata (\code{bowling\_team\_id}, \code{powerplay\_runs}, \code{powerplay\_wickets}, \code{target\_runs}, \code{team\_result}) from Cricsheet's innings object. Second, keeping \code{pq\_team\_innings} unloaded avoids scanning \rowsFactDeliveries{} rows twice during refresh.}
+\vrow{Show it.}{\menu{Home > Transform data > pq\_team\_innings} $\rightarrow$ show \pbi{Flags to numbers}, \pbi{Aggregate to team innings}, and \pbi{Overs notation}.}
+
+\section{Extra cleaning step in the lab build: \code{Remove blank rows}}
+
+In the saved lab build, two tables---\code{dim\_player} (\rowsDimPlayer{} rows) and \code{fact\_batting\_innings} (\rowsFactBattingInnings{} rows)---carry an extra Power Query step right after \code{\#"Set types"}:
+\begin{lstlisting}[language=PQ]
+// dim_player
+#"Remove blank rows" = Table.SelectRows(#"Set types", each [player_id] <> null)
+
+// fact_batting_innings
+#"Remove blank rows" = Table.SelectRows(#"Set types", each [batting_innings_id] <> null)
+\end{lstlisting}
+
+Direct inspection of the source Excel workbooks (\code{data/export/dim\_player.xlsx} and \code{data/export/fact\_batting\_innings.xlsx}) confirms that neither file actually contains blank or null-ID rows: \code{dim\_player.xlsx} has \rowsDimPlayer{} data rows with \xcDimPlayerBlankRows{} null \code{player\_id} values, and \code{fact\_batting\_innings.xlsx} has \rowsFactBattingInnings{} data rows with \xcFactBatBlankRows{} null \code{batting\_innings\_id} values. In practice, the step acts as a harmless defensive guard in case either workbook is opened and re-saved in Excel with trailing empty formatting rows.
+
+\begin{caution}[TODO for you]
+\textbf{Confirm why you added \code{Remove blank rows} on \code{dim\_player} and \code{fact\_batting\_innings}.} Both source sheets have \xcDimPlayerBlankRows{} blank rows in \code{data/export/}, so this step does not drop any real records. Decide before the viva whether you added it as a defensive guard against Excel trailing blanks (or from the ribbon's \menu{Remove Rows > Remove Blank Rows} button) so your explanation is crisp and accurate.
+\end{caution}

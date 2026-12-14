@@ -1,0 +1,105 @@
+\chapter{Live demo route}
+\label{ch:demo}
+
+The viva requires you to demonstrate the report fully in Power BI Desktop across every rubric headline: \textbf{Context, Usage, Data Source}; \textbf{Transformations}; \textbf{Semantic Models}; \textbf{Measures}; and \textbf{Visualization principles}. Treat this chapter as a flexible route with timing guardrails (roughly \xbDemoMinutes{} minutes uninterrupted), not a rigid script.
+
+\section{Pre-flight checklist (two minutes before you share screen)}
+
+\begin{enumerate}
+  \item Open \code{IPL Final Submission .pbip} (or the packaged \code{.pbix}) in Power BI Desktop and confirm the canvas is set to \menu{View > Page view > Fit to page}.
+  \item Leave the Season slicer on \textbf{Page~1 (\emph{1 The question})} at \xbYearStart{}--\xbYearEnd{} so all headline numbers match the page titles (\ref{ws:9}).
+  \item Check \textbf{Page~5 (\emph{5 Q3 Toss})} so the \emph{How to read this page} box is hidden (\menu{Ctrl+click} \emph{Hide help} if needed).
+  \item Check \textbf{Page~10 (\emph{10 Q7 Forecast 2027})} so \emph{Team A} is \emph{Chennai Super Kings}, \emph{Team B} is \emph{Mumbai Indians}, and no bar is selected on \emph{Title odds, \xbForecastYear{}} (\ref{ws:7}).
+  \item Keep \code{powerbi/checks.dax} open in a text editor (or ready in \menu{DAX query view}) so you can paste and run a verification query in seconds.
+\end{enumerate}
+
+\section{The route by rubric headline}
+
+\subsection*{Stop 1: Context, Usage, Data Source (about one minute — Page~1)}
+\textbf{Where:} Report view, \textbf{Page~1 (\emph{1 The question})}.\\
+\textbf{Point to show:} Hover/read the six top KPI cards (\nTotalMatches{} matches, \nSeasons{} seasons, \rowsFactDeliveries{} deliveries in subtitle, \xbRrAll{} run rate, \xbAvgFirstInnAll{} avg first-innings total), the Q1--Q7 question map, and the three answer cards (\factorBoundaryWinPct{}, \championsTopTwoGap{} of \nChampions{}, \claimTossWinPctAll{}).\\
+\textbf{What to land:} Who uses this (IPL auction strategist and match-day analyst), the source (Cricsheet ball-by-ball JSON, ODC-By licence, \xbYearStart{}--\xbYearEnd{}), and the core thesis: winning comes from per-over boundary dominance and run-rate gap, not the toss or past season tables.\\
+\textbf{Click to prove it:} Click \textbf{Q1 Scoring} in the navy left-rail Page Navigator to launch the seven-question tour. (Do \emph{not} move the Season slicer expecting the \factorBoundaryWinPct{} card to move—it reads disconnected \code{match\_factors}; see \ref{ws:12}.)
+
+\subsection*{Stop 2: Transformations (about one minute — Power Query Editor)}
+\textbf{Where:} \menu{Home > Transform data} (opens Power Query Editor).\\
+\textbf{What to land:} Python flattened one nested Cricsheet JSON per match (\xbDataTests{} automated tests in \code{tests/test\_data.py}), and Power Query handles all business cleaning in named steps with a portable \code{DataFolder} parameter (\nPowerQueryExprs{} expressions total).\\
+\textbf{Clicks to prove it:}
+\begin{itemize}
+  \item Click \code{DataFolder} in the Queries pane to show the single-place path parameter.
+  \item Click \code{dim\_team} and step through \emph{Applied Steps} (\code{Merged map\_franchise} $\rightarrow$ \nRawTeams{} raw names to \nFranchises{} franchises), then mention \code{dim\_venue} (\nRawVenues{} raw grounds to \nCleanVenues{} clean venues), \code{dim\_season} (\menu{Transform > Group By} + era labels), \code{dim\_phase} (overs \xbPowerplayOvers{}, \xbMiddleOvers{}, \xbDeathOvers{}), and \code{pq\_team\_innings}.
+  \item If asked about \code{Remove blank rows} on \code{dim\_player} and \code{fact\_batting\_innings}, acknowledge it openly (\ref{ws:blankrows}). Close Power Query without applying changes (\menu{Close \& Apply} drop-down $\rightarrow$ \emph{Close}).
+\end{itemize}
+
+\subsection*{Stop 3: Semantic Models (about one minute — Model view)}
+\textbf{Where:} \menu{Model view} (third icon on the left rail) and \menu{Modeling > Manage relationships}.\\
+\textbf{What to land:} \nTables{} tables (\nLoadedTables{} loaded + \nDaxTables{} DAX calendar table \code{dim\_date}, with auto date/time disabled), \nRels{} single-direction many-to-one relationships (\nActiveRels{} active solid lines, \nInactiveRels{} inactive dotted lines).\\
+\textbf{Clicks to prove it:}
+\begin{itemize}
+  \item Highlight \code{fact\_deliveries} at the hub of the star schema and the snowflake branch off \code{dim\_match} (\code{dim\_venue}, \code{dim\_season}, \code{dim\_date}).
+  \item Point to the dotted inactive lines from \code{dim\_player} (bowler, player out, non-striker) and \code{dim\_team} (bowling team, winner) — only \nUsedInactiveRels{} of \nInactiveRels{} are switched on via \code{USERELATIONSHIP} (\ref{ws:unused}).
+  \item Point out the \nDisconnectedTables{} disconnected tables (\code{dim\_score\_band}, \code{dim\_opponent}, \code{match\_factors}, \code{model\_scorecard}) and note that \code{team\_season} links only to \code{dim\_season} (\ref{ws:11}).
+\end{itemize}
+
+\subsection*{Stop 4: Measures and DAX verification (about one minute — Data pane \& DAX query view)}
+\textbf{Where:} \menu{Report view} or \menu{Model view} (\code{\_Measures} table) $\rightarrow$ \menu{DAX query view} (fourth icon on the left rail).\\
+\textbf{What to land:} \nMeasures{} measures organised into \nFolders{} display folders, using \code{CALCULATE}, context transition, \code{DIVIDE}, \code{USERELATIONSHIP}, \code{REMOVEFILTERS}, and \code{LINESTX} (no implicit sums in visuals).\\
+\textbf{Clicks to prove it:}
+\begin{itemize}
+  \item Click \code{[Run Rate]} (ratio of sums, excludes super overs), \code{[Wins]} (\code{USERELATIONSHIP} on \code{dim\_match[winner\_id]}), \code{[Pre-2023 Trend Forecast]} (\code{LINESTX} on \xbYearStart{}--\xbPreImpactEnd{}), and \code{[First Innings in Band]} (\code{ADDCOLUMNS} context transition).
+  \item Switch to \menu{DAX query view}, show \code{Query 1.dax} or paste Check~11 / Check~11b from \code{powerbi/checks.dax} (\xbChecksDaxQueries{} queries cross-checked against pandas), and click \menu{Run} to show live exact counts (\code{Seasons = 5} for Gujarat Titans).
+\end{itemize}
+
+\subsection*{Stop 5: Visualization principles across all \nVisiblePages{} visible pages (about four minutes)}
+Walk the \nVisiblePages{} visible pages in order via the left-rail Page Navigator, naming the \textbf{visualization principle} and executing \textbf{one proof click} per stop while avoiding known traps.
+
+\begin{enumerate}
+  \item \textbf{Page 1 (\emph{1 The question}):} Executive hierarchy (six KPI cards, structured Q1--Q7 map, three headline answers). \emph{Principle:} pre-attentive CSK-yellow bar and \emph{So what?} anchor. \emph{Click:} none needed beyond Stop~1.
+  \item \textbf{Page 2 (\emph{2 Q1 Scoring}) — Slicer sync:} Matrix heatmap (all innings, \overOneRunsTwoThree{} $\rightarrow$ \overOneRunsTwoSix{} in over~\xbOverOne{}), score-band histogram (\bandTwoTwentyPrePct{} $\rightarrow$ \bandTwoTwentyImpactPct{} at 220+), and waterfall bridge (\xbAvgFirstInnPreRound{} $\rightarrow$ \xbAvgFirstInnImpactRound{}: PP \xbWaterfallPpDelta{}, middle \xbWaterfallMidDelta{}, death \xbWaterfallDeathDelta{}). \emph{Principle:} small-multiples distribution + waterfall decomposition rather than a single mean. \emph{Click:} set the Season slicer to \xbImpactYear{}--\xbYearEnd{}, jump to Page~3 to prove \textbf{slicer sync} (synced across \xbSyncedSlicerPages{} pages via \menu{View > Sync slicers}), then reset to \xbYearStart{}--\xbYearEnd{}. \emph{Avoid:} promising a hover tooltip (\ref{ws:2}) or calling the heatmap first-innings-only (\ref{ws:1}).
+  \item \textbf{Page 3 (\emph{3 Q1 Impact era}):} Actual vs dashed \code{LINESTX} forecast (\aboveTrendTwoSix{} in \xbYearEnd{}), \xbPctTwoHundredTwoSix{} card, complicating-insight box, batting-position strike-rate matrix (\xbTopOrderSrRange{} top~\xbTopOrderPos{}), and \impactSubsCount{} impact-subs treemap. \emph{Principle:} model-vs-actual baseline + explicit caveat box. \emph{Click:} hover a year point on the line chart to read the gap. \emph{Avoid:} clicking a franchise in the treemap—especially Gujarat Titans (Issue~\ref{ws:3})—and promising a custom tooltip page (\ref{ws:tooltip}).
+  \item \textbf{Page 4 (\emph{4 Q2 What wins}):} All-factors bar chart vs \xbRefHalf{} coin-flip line, plus sixes (\factorSixesPrePct{} $\rightarrow$ \factorSixesImpactPct{}) vs fours (\factorFoursPrePct{} $\rightarrow$ \factorFoursImpactPct{}) column chart. \emph{Principle:} common \xbRefHalf{} reference line separates signal from noise. \emph{Click:} click \emph{Higher boundary \%} in the left bar chart to highlight its \xbImpactYear{}--\xbYearEnd{} vs \xbYearStart{}--\xbPreImpactEnd{} split, then clear selection. (Proactively note the \xbPageFourAxisStart{} axis start on the small chart; \ref{ws:4}.)
+  \item \textbf{Page 5 (\emph{5 Q3 Toss}) — Bookmarks:} Chase win \% by score band (\chaseTwoHundredPrePct{} $\rightarrow$ \chaseTwoHundredImpactPct{} for 200--219), toss win \% by season vs \xbRefHalf{} line, toss call 100\% stacked bars (\xbTossFieldSinceTwoOneSix{} field first since \xbTwoOneSix{}), and decision outcome (\xbTossFieldWinPct{} field vs \xbTossBatWinPct{} bat). \emph{Principle:} progressive disclosure via bookmarks. \emph{Click:} \menu{Ctrl+click} \emph{Help} (\code{bm\_help\_on}) to reveal the reading guide, then \menu{Ctrl+click} \emph{Hide help} (\code{bm\_help\_off}).
+  \item \textbf{Page 6 (\emph{6 Q4 Venues}):} Ground par bars (\chepaukPar{} Chepauk vs \edenPar{} Eden Gardens, $\geq \xbVenueBarMinMatches{}$ matches), venue quadrant scatter ($\geq \xbScatterMinMatches{}$ matches, vertical \emph{League par} line), and venue $\times$ phase heatmap. \emph{Principle:} multidimensional quadrant + sequential cream-to-blue gradient. \emph{Click:} click \emph{M Chinnaswamy Stadium} or \emph{Eden Gardens} in the bar chart to cross-filter the scatter and heatmap. \emph{Avoid:} clicking \emph{Mullanpur} (\claimMullanpurAllMatches{} matches $<$ \xbScatterMinMatches{}, which blanks the scatter and heatmap; \ref{ws:claims}), and do not promise the missing \xbRefHalf{} horizontal line (\ref{ws:5}).
+  \item \textbf{Page 7 (\emph{7 Q5 Teams}) — Drill-through:} Franchise-season scatter (\rowsTeamSeason{} dots, $r = \rrGapWinCorr{}$, \championsTopTwoGap{} of \nChampions{} champions top~\xbTopTwoGap{}), titles treemap, and diverging coral--grey--blue win-\% matrix. \emph{Principle:} diverging palette centred at \xbRefHalf{} and yellow champion pre-attentive highlight. \emph{Click:} right-click \emph{Chennai Super Kings} in the matrix $\rightarrow$ \menu{Drill through} $\rightarrow$ \textbf{Team detail} to inspect season win \% and phase scoring vs conceded; \menu{Ctrl+click} \emph{$\leftarrow$ Back} to return. \emph{Avoid:} clicking the treemap expecting the scatter to filter (\ref{ws:11}).
+  \item \textbf{Page 8 (\emph{8 Q6 Players}) — Decomposition tree \& Drill-through:} Batter quadrant ($\geq \xbBatMinBalls{}$ balls, vertical \emph{League SR} line), death-bowler scatter ($\geq \xbBowlMinBalls{}$ balls, \emph{League \deathLeagueEconTwoThreePlus{}} line vs Bumrah \bumrahDeathEconTwoThreePlus{}), top-\xbTopWicketTakers{} bowler matrix, and AI decomposition tree. \emph{Principle:} Top~N + sample-size floors + interactive root-cause tree. \emph{Click:} click \code{+} on the decomposition tree and split by \emph{Phase} $\rightarrow$ \emph{Franchise}; then right-click \emph{Jasprit Bumrah} in the matrix $\rightarrow$ \menu{Drill through} $\rightarrow$ \textbf{Player profile}, and \menu{Ctrl+click} \emph{$\leftarrow$ Back}. \emph{Avoid:} sliding the Season slicer before \xbImpactYear{} (\ref{ws:6}) or reading Kuldeep's \kuldeepPpEcon{} cell without noting his \xbKuldeepPpBalls{}-ball sample (\ref{ws:6}).
+  \item \textbf{Page 9 (\emph{9 Q7 Rankings}):} Diverging Elo heatmap (centred at \xbEloBaseline{}), out-of-sample predictor scorecard (\xbEloTrainStart{}--\xbEloTrainEnd{} train on \eloTrainMatches{} matches; \xbPreImpactEnd{}--\xbYearEnd{} test on \eloTestMatches{} matches: Elo \eloTestAccPct{}, log-loss \eloTestLogLoss{} vs coin flip \eloCoinLogLoss{}), and method card. \emph{Principle:} honest out-of-sample benchmark against \xbRefHalf{}. \emph{Click:} hover any bar on the scorecard to read exact accuracy.
+  \item \textbf{Page 10 (\emph{10 Q7 Forecast 2027}):} Predicted champion card (RCB \mcRcbTitlePct{}), stage funnel, ten-team title-odds bars with \xbRefTen{} even-odds line, stage-odds matrix, and Elo matchup gauge (\xbMatchPredictorMinPct{}--\xbMatchPredictorMaxPct{} range). \emph{Principle:} \menu{Format > Edit interactions} keeps the two Team~A/B slicers isolated from the all-team bars/table. \emph{Click:} change \emph{Match predictor: team A} and \emph{Team B} dropdowns (e.g., CSK vs MI $\rightarrow$ \xbCskMiWinPct{}) to move only the gauge, playoff card, and funnel. \emph{Avoid:} \textbf{NEVER click a bar} in \emph{Title odds, \xbForecastYear{}} (\ref{ws:7}).
+  \item \textbf{Page 11 (\emph{11 Data \& model}):} Five exclusion cards (\xbNoResultMatches{} NR, \xbDlsMatches{} DLS, \xbReducedMatches{} reduced overs, \xbTiedMatches{} tied, \xbSuperOverMatches{} super over), four-step pipeline summary, calendar-month bar chart (\code{dim\_date}), and dismissal-kind treemap. \emph{Principle:} data provenance and auditability. \emph{Click:} click \emph{September}--\emph{November} context or point to \emph{caught} vs \emph{bowled}. (Note verbally that there are \nDisconnectedTables{} disconnected tables, not two; \ref{ws:8}.)
+\end{enumerate}
+
+\subsection*{Stop 6: Performance analyzer (about thirty seconds)}
+\textbf{Where:} On a dense page (Page~2 or Page~8), open \menu{Optimize > Performance analyzer}.\\
+\textbf{Clicks to prove it:} Click \menu{Start recording} $\rightarrow$ \menu{Refresh visuals}, expand one visual row to show \emph{DAX query} and \emph{Visual display} milliseconds (sub-second on Import mode), then click \menu{Stop} and close the pane.
+
+\section{Quick jump table: ``If the prof asks X, jump to Y''}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{3.6cm}X@{}}
+\toprule
+\textsf{\textbf{If the professor asks \ldots}} & \textsf{\textbf{Jump straight to \ldots}} & \textsf{\textbf{Exact action / proof}}\\
+\midrule
+Where does the data come from, and what was excluded? & Page~11 (\emph{11 Data \& model}) & Show the \xbNoResultMatches{} / \xbDlsMatches{} / \xbReducedMatches{} / \xbTiedMatches{} / \xbSuperOverMatches{} exclusion cards and pipeline text.\\
+How did you clean team and ground names? & \menu{Home > Transform data} & Click \code{dim\_team} and \code{dim\_venue} Applied Steps (\code{map\_franchise}, \code{map\_venue}).\\
+Why are some relationship lines dotted? & \menu{Model view} & Show \code{dim\_player} / \code{dim\_team} active vs inactive paths + \code{[Wins]} / \code{[Economy]} DAX.\\
+How do you verify measures against Python? & \menu{DAX query view} & Run a query from \code{powerbi/checks.dax} (e.g., Check~11 or \code{Query 1.dax}).\\
+Why did you use \code{dim\_score\_band} disconnected? & Page~2 or \code{\_Measures} & Show \code{[First Innings in Band]} computing dynamic totals per match via \code{ADDCOLUMNS}.\\
+Is the \xbImpactYear{} jump just inflation, or real? & Page~3 (\emph{3 Q1 Impact era}) & Point to dashed \code{LINESTX} trend (\aboveTrendTwoSix{} in \xbYearEnd{}) and the caveat box.\\
+Does winning the toss matter? & Page~5 (\emph{5 Q3 Toss}) & Point to \claimTossWinPctAll{} overall and \xbTossFieldImpactWinPct{} field-first edge since \xbImpactYear{}.\\
+How do you handle small venue/player samples? & Page~6 or Page~8 & Open the Filters pane to show \code{Matches >= \xbScatterMinMatches{}}, \code{Balls Faced >= \xbBatMinBalls{}}, \code{Balls Bowled >= \xbBowlMinBalls{}}.\\
+Show me drill-through and Back navigation. & Page~7 or Page~8 & Right-click CSK or Bumrah $\rightarrow$ \menu{Drill through} $\rightarrow$ \menu{Ctrl+click} \emph{$\leftarrow$ Back}.\\
+Why does Page~10's bar chart ignore the Team~A slicer? & Page~10 + \menu{Edit interactions} & Select Team~A slicer $\rightarrow$ \menu{Format > Edit interactions} to show \emph{None} icons (\nInteractions{} overrides).\\
+Why does MI (\mcMiElo{}) trail PBKS (\mcPbksElo{}) in \xbForecastYear{} odds? & Page~10 (\emph{10 Q7 Forecast 2027}) & Explain \xbYearEnd{} fixture schedule (\mcMiOppAvgElo{} vs \mcPbksOppAvgElo{} opponent Elo) + \mcSims{} MC noise.\\
+Did you check DRS / umpire accuracy? & No page (verbal / \code{fact\_reviews}) & Quote off-report check: \nDrsReviews{} reviews, \drsOverturnedPct{} overturned, chi-square $p=\drsChiSquareP{}$.\\
+\bottomrule
+\end{tabularx}
+}
+
+\section{What to do if interrupted}
+
+Professors frequently interrupt mid-sentence to test a hypothesis or challenge a chart. Follow this four-step recovery routine:
+\begin{enumerate}
+  \item \textbf{Stay calm and finish the sentence.} Never cut off mid-clause; complete the thought in five words, then yield the floor.
+  \item \textbf{Park your place mentally (or on screen).} Note the current visible page tab (e.g., ``we were on Page~4'')—if you are inside a drill-through page, the \emph{$\leftarrow$ Back} button keeps your return link, and on Page~5 the Help bookmark toggles cleanly without touching slicers (\code{suppressData=True}).
+  \item \textbf{Jump directly using the table above.} Answer the professor's exact question in two to four sentences, prove it with one click in Desktop, and never rush to skip back before they nod.
+  \item \textbf{Resume cleanly.} Say ``Returning to Page~4 where we left off\ldots'', click the Page Navigator button, and reset any temporary slicer or cross-filter before continuing.
+\end{enumerate}

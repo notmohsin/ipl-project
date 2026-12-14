@@ -1,0 +1,106 @@
+\chapter{Power BI platform}
+\label{sec:b7}
+
+This chapter covers how the report is stored, refreshed, shared, secured, profiled, and version-controlled across Power BI Desktop, the Power BI Service, and Microsoft Fabric. Every question below is answered honestly from what exists in the lab build (\code{powerbi/Final Submission/}) and the Fabric scripts (\code{powerbi/fabric/}).
+
+\section{Storage modes: Import vs.\ DirectQuery vs.\ Direct Lake}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}p{2.6cm}p{4.3cm}p{4.3cm}p{3.9cm}@{}}
+\toprule
+\textsf{\textbf{Aspect}} & \textsf{\textbf{Import (Desktop lab build)}} & \textsf{\textbf{DirectQuery (not used)}} & \textsf{\textbf{Direct Lake (Fabric copy)}}\\
+\midrule
+Where data lives & Compressed VertiPaq in-memory cache inside the \code{.pbix} / model & Remains in external SQL / relational database & Delta/Parquet tables in Fabric OneLake Lakehouse\\
+Query latency & Sub-second in RAM & Network + source SQL round-trip per visual & Near-Import speed; columns paged into RAM on demand\\
+Refresh mechanism & Power Query reads \code{.xlsx} files into memory & None (queries live source) & Lakehouse tables updated + framing (\code{refresh\_dataset})\\
+Used in this project? & \textbf{Yes} (\code{mode: import} on all \nTables{} tables) & \textbf{No} (Excel files cannot run DirectQuery) & \textbf{Yes} (cloud notebook scripts in \code{powerbi/fabric/})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Q: Which storage mode does your submission report use, and why?}
+The examined Desktop submission (\code{IPL Final Submission .pbip}) uses \textbf{Import mode} across every loaded table (\nLoadedTables{} Power Query partitions reading the \kitSizeMB{}\,MB Excel kit) plus the \nDaxTables{} DAX calculated table (\code{dim\_date}). Import mode loads all \rowsFactDeliveries{} deliveries into VertiPaq columnar compression, giving sub-second cross-filtering, full DAX support (including \code{LINESTX} and \code{TREATAS}), and offline portability in a single \code{.pbix} file.
+
+\paragraph{Q: What is the online Direct Lake copy in \code{powerbi/fabric/} and how does it differ?}
+The repository also contains a cloud build pipeline in \code{powerbi/fabric/} that mirrors the report in Microsoft Fabric without exporting from Desktop:
+\begin{itemize}
+  \item \code{make\_build\_script.py} generates \code{build\_model.py}, which together with \code{build\_model\_logic.py} uses \code{semantic-link-labs} (\code{sempy\_labs.directlake}) to create a \textbf{Direct Lake} semantic model (\code{"IPL Model"}) over Lakehouse Parquet tables, add relationships and measures, and run \code{fabric.refresh\_dataset}.
+  \item \code{make\_checks\_cell.py} and \code{make\_story\_checks.py} verify DAX outputs against pandas via \code{fabric.evaluate\_dax}.
+  \item \code{push\_report.py} pushes the PBIR report definition (\code{"IPL Report v2"}) via the Fabric REST API (\code{updateDefinition}).
+\end{itemize}
+Be honest about scope: the Fabric scripts reflect the generated pipeline (\xdFabricTables{} tables including \code{elo\_calibration}) rather than the \nTables{}-table Desktop lab build, and Direct Lake is a cloud Fabric capability only---Desktop itself opens the local Import \code{.pbip}.
+
+\vrow{Show it.}{Open \code{fact\_deliveries.tmdl} in \menu{TMDL view} (fifth left-rail icon) and point to \code{mode: import} on the partition; contrast with \code{powerbi/fabric/build\_model\_logic.py} if asked about the cloud copy.}
+
+\section{Refresh in the Power BI Service and the gateway}
+
+\paragraph{Q: If you publish the Desktop \code{.pbix} to the Power BI Service and click Refresh, will it work?}
+\textbf{Not without a gateway.} In the lab build's \code{expressions.tmdl}, the parameter \code{DataFolder} points to a local Windows folder (\code{"C:\textbackslash Users\textbackslash CSIT206\textbackslash Downloads\textbackslash IPL Project\textbackslash"}). The cloud Power BI Service cannot see a local PC drive directly. To schedule or trigger cloud refreshes against those local \code{.xlsx} files, you must install an \textbf{On-Premises Data Gateway} (Personal mode for one user, or Standard mode for team/enterprise datasets) on a running machine that has access to that folder, and map the data source credentials in Dataset Settings.
+
+\paragraph{Q: Why does the Fabric Direct Lake version avoid an on-premises gateway?}
+Because its Parquet tables live in cloud OneLake inside the Fabric Lakehouse. Once the Python pipeline writes updated Parquet files to the Lakehouse, \code{fabric.refresh\_dataset("IPL Model")} reframes Direct Lake metadata entirely in the cloud---no gateway is required. For the university Desktop submission, refreshing locally in Desktop (\menu{Home > Refresh}) before saving the final \code{.pbix} embeds the latest snapshot directly inside the submission file.
+
+\vrow{Show it.}{In Desktop, click \menu{Home > Transform data > Edit parameters} to display \code{DataFolder}, and \menu{Home > Refresh} to show how local Import refresh runs.}
+
+\section{Sharing options}
+
+\paragraph{Q: How can this report be shared, and what are the trade-offs?}
+For this course, the primary submission is a \code{.zip} bundle (\code{.pbix}, \code{.xlsx} data files, and one-page abstract PDF) plus an online shared copy. In the Power BI Service / Fabric, there are four sharing patterns:
+\begin{enumerate}
+  \item \textbf{Workspace access (Viewer / Contributor / Member / Admin):} best for collaborators or an examiner inside the same tenant; Viewers can interact and drill through without editing the model.
+  \item \textbf{Direct report link (\emph{Share}):} grants read-only access to specific people or the organisation without exposing the workspace's other items.
+  \item \textbf{Power BI App:} packages the report (and optional audience views) for clean consumption by stakeholders without exposing raw datasets.
+  \item \textbf{Publish to web (public embed link):} creates an unauthenticated public link. Appropriate \emph{only} for open public datasets like Cricsheet (ODC-By licence)---never for private enterprise data---and it disables Row-Level Security and certain export controls.
+\end{enumerate}
+
+\begin{sayit}
+Because our underlying Cricsheet data is open under an ODC-By licence, sharing via a workspace link or Power BI App is straightforward inside the tenant, while any local-folder refresh from the Desktop \code{.pbix} would need an On-Premises Data Gateway unless we point to the cloud Lakehouse copy.
+\end{sayit}
+
+\vrow{Show it.}{Point to \menu{Home > Publish} in Desktop (do not publish during the viva unless asked; explain that workspace/sharing permissions live in the Power BI Service).}
+
+\section{Row-Level Security (RLS)}
+
+\paragraph{Q: Is Row-Level Security configured in this report? If not, how would you implement it for IPL franchises?}
+\textbf{No---honestly, zero RLS roles are configured in the lab semantic model.} (There is no \code{roles} folder or \code{role} definition in \code{IPL Final Submission .SemanticModel/definition/}.) That fits open public cricket data where every viewer sees all franchises.
+
+If a franchise analyst needed to see only their own team's data:
+\begin{itemize}
+  \item \textbf{Static RLS:} under \menu{Modeling > Manage roles}, create a role (e.g.\ \code{CSK\_Analyst}) with a DAX table filter on \code{dim\_team}: \code{[Franchise] = "Chennai Super Kings"}.
+  \item \textbf{Dynamic RLS:} maintain a security bridge table mapping user email to \code{Franchise}, and filter using \code{USERPRINCIPALNAME()} so one role serves all franchises.
+  \item \textbf{Crucial model catch (if pushed):} filtering \code{dim\_team} alone would filter \code{fact\_deliveries} (via active \code{batting\_team\_id}) and \code{fact\_appearances}, \emph{but would not filter} \code{dim\_match} (all team links are inactive), \code{team\_season} (links only to \code{dim\_season}), or \code{pred\_2027} (separate table). To enforce strict franchise isolation everywhere, you would also add matching role filters on \code{pred\_2027[Franchise]}, \code{team\_season[Franchise]}, and \code{dim\_match} (\code{team1\_id}/\code{team2\_id} via \code{LOOKUPVALUE} or a bridge).
+\end{itemize}
+
+\vrow{Show it.}{\menu{Modeling > Manage roles} in Desktop to confirm no roles currently exist and show where a \code{dim\_team[Franchise]} DAX filter would be entered, plus \menu{Modeling > View as} to test roles.}
+
+\section{Performance analyzer}
+
+\paragraph{Q: How do you diagnose a slow visual in Power BI Desktop?}
+Use \textbf{Performance analyzer} (\menu{Optimize > Performance analyzer} $\rightarrow$ \emph{Start recording} $\rightarrow$ \emph{Refresh visuals}). For every visual on the active page, it logs millisecond timings split into:
+\begin{itemize}
+  \item \textbf{DAX query:} time spent by the Formula Engine and Storage Engine (VertiPaq) computing the visual's query;
+  \item \textbf{Visual display:} browser/canvas rendering time (heavy on high-density scatters like Page~7's \rowsTeamSeason{} dots or wide pivot matrices like Page~2's \nSeasons{}$\times$\rowsDimPhase{} heatmap);
+  \item \textbf{Other:} queuing while waiting for other visuals or slicer interactions to settle.
+\end{itemize}
+You can click \emph{Copy query} on any recorded visual and paste it directly into \menu{DAX query view} to inspect or tune the exact query.
+
+\paragraph{Q: Which visuals are heaviest in this model, and why?}
+At \rowsFactDeliveries{} rows in \code{fact\_deliveries}, VertiPaq answers most queries in well under a second. The relatively costlier measures are the match-level context-transition iterators---such as \code{[Avg First Innings Total]}, \code{[200+ Innings \%]}, \code{[First Innings in Band]}, and \code{[Chase Win \% by Band]}---which iterate over \rowsDimMatch{} rows of \code{dim\_match} and evaluate \code{CALCULATE} into \code{fact\_deliveries} per match, alongside \code{LINESTX} in \code{[Pre-2023 Trend Forecast]} on Page~3.
+
+\vrow{Show it.}{\menu{Optimize > Performance analyzer} $\rightarrow$ \emph{Start recording} $\rightarrow$ \emph{Refresh visuals} on Page~2 or Page~3, expand one visual's timing breakdown, and click \emph{Copy query}.}
+
+\section{TMDL, \texorpdfstring{\code{.pbip}}{.pbip}, and version control}
+
+\paragraph{Q: Why did you save the project as a \code{.pbip} (TMDL + PBIR) instead of only a \code{.pbix}?}
+A traditional \code{.pbix} is an opaque binary ZIP archive: Git cannot diff it, merge it, or review individual measure or visual changes. Saving as a \textbf{Power BI Project (\code{.pbip})} splits the artefact into two plain-text folders:
+\begin{itemize}
+  \item \textbf{\code{.SemanticModel/\allowbreak{}definition/} (TMDL):} Tabular Model Definition Language (compatibility level \xdCompatLevel{}, \code{PBI\_ProTooling} with \code{TMDLView\_Desktop} and \code{DaxQueryView\_Desktop}). Every table, column property, Power Query M partition, relationship (\code{relationships.tmdl}), shared expression (\code{expressions.tmdl}), and measure (\code{\_Measures.tmdl}) is a human-readable \code{.tmdl} text file.
+  \item \textbf{\code{.Report/\allowbreak{}definition/} (PBIR):} Power BI Enhanced Report format storing \code{pages.json}, per-page \code{page.json}, per-visual \code{visual.json}, \code{bookmarks/}, and the custom theme JSON.
+\end{itemize}
+
+\begin{keyidea}[Why \code{.pbip} mattered for this project]
+Storing TMDL and PBIR in Git let us diff every measure and visual change cleanly, run automated validation scripts against the saved definitions, and generate this entire viva guide directly from the actual lab build files. When submitting to the course portal, we simply open the \code{.pbip} in Desktop and use \menu{File > Save as} to export the single-file \code{.pbix} required in the submission \code{.zip}.
+\end{keyidea}
+
+\vrow{Show it.}{Click \menu{TMDL view} (left rail) in Desktop to show the live TMDL representation of \code{\_Measures} or \code{relationships}, or show the \code{.pbip}, \code{.SemanticModel}, and \code{.Report} folders side by side in File Explorer.}

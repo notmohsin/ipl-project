@@ -1,0 +1,134 @@
+\chapter{The semantic model}
+\label{sec:b3}
+
+This chapter explains the semantic model's design---how \nTables{} tables (\nLoadedTables{} Power Query tables plus \nDaxTables{} DAX calculated table) and \nRels{} relationships (\nActiveRels{} active, \nInactiveRels{} inactive) turn ball-by-ball records into fast, unambiguous slice-and-dice metrics. Full column and relationship listings follow at the end of the chapter and in Appendix~\ref{app:rels}.
+
+\section{Model architecture and theory}
+
+\subsection{Star schema vs flat table, and the snowflake branch off \code{dim\_match}}
+
+\begin{define}{Star schema vs flat table vs snowflake}
+In a \textbf{star schema}, one or more narrow \emph{fact tables} sit at the centre holding numeric events and foreign keys, surrounded by descriptive \emph{dimension tables} on single-hop many-to-one (\code{*:1}) links. A \textbf{flat table} merges all attributes onto every event row. A \textbf{snowflake} adds a second hop when a dimension normalises shared attributes into sub-dimensions.
+\end{define}
+
+Putting everything into one \rowsFactDeliveries{}-row flat table would repeat match dates, venue names, toss decisions, and franchise strings hundreds of thousands of times, wasting VertiPaq memory and making match-grain metrics (such as \code{[Toss Winner Win \%]}) vulnerable to accidental double-counting per delivery.
+
+Instead, \code{fact\_deliveries} sits at the centre surrounded by six direct dimension tables (\code{dim\_match}, \code{dim\_team}, \code{dim\_player}, \code{dim\_phase}, \code{dim\_wicket\_kind}, \code{dim\_batting\_position}). Off \code{dim\_match}, the model deliberately uses a \textbf{one-hop snowflake} with \xcSnowflakeActiveRels{} active links:
+\begin{itemize}
+  \item \code{dim\_match[season\_label]} $\rightarrow$ \code{dim\_season[season\_label]}
+  \item \code{dim\_match[venue\_id]} $\rightarrow$ \code{dim\_venue[venue\_id]}
+  \item \code{dim\_match[match\_date]} $\rightarrow$ \code{dim\_date[Date]}
+\end{itemize}
+(Plus \xcSnowflakeInactiveRels{} inactive snowflake links from \code{dim\_match} to \code{dim\_team} and \code{dim\_player}.) Because \xcRelsToDimMatch{} different fact tables join to \code{dim\_match[match\_id]}, placing season, venue, and date on \code{dim\_match} stores those attributes once and lets a single Season or Venue filter cascade cleanly into every fact table. Separately, the forecast cluster forms a mini-star (\code{pred\_2027\_path} and \code{elo\_season} $\rightarrow$ \code{pred\_2027[Franchise]}), and \code{team\_season} links only to \code{dim\_season[season\_year]}.
+
+\begin{description}
+  \item[\textbf{If pushed.}] \textbf{Q: Isn't snowflaking discouraged in Power BI?} Deep multi-hop snowflaking slows queries and adds diagram clutter, so we normally flatten dimensions. Here, \code{dim\_match} is a shared match-header hub for \xcFactTables{} fact tables: flattening season, venue, and date onto all \xcFactTables{} fact tables would duplicate match metadata sevenfold and risk inconsistent season/venue edits. One hop off \code{dim\_match} is clean and intentional.
+  \item[\textbf{Show it.}] Open \menu{Model view} $\rightarrow$ zoom onto \code{fact\_deliveries} and \code{dim\_match} to trace the star core and the three active snowflake lines out to \code{dim\_season}, \code{dim\_venue}, and \code{dim\_date}.
+\end{description}
+
+\subsection{Fact vs dimension tables, grain, and cardinality}
+
+\begin{define}{Fact, dimension, grain, and cardinality}
+\textbf{Grain} is what a single row represents. A \textbf{fact table} stores measurable events at a fine grain (many rows, numeric measures and flags, foreign keys). A \textbf{dimension table} stores who, what, where, and when (few rows, unique key, descriptive text for grouping and slicing). \textbf{Cardinality} describes row multiplicity across a join; all \nRels{} relationships here are \textbf{many-to-one (\code{*:1})}, never many-to-many (\code{*:*}) or one-to-one (\code{1:1}).
+\end{define}
+
+Every table in the model has a strict, documented grain: \code{fact\_deliveries} is one ball (\rowsFactDeliveries{} rows), \code{fact\_appearances} is one player in one match (\rowsFactAppearances{} rows), \code{dim\_match} is one match (\rowsDimMatch{} rows), \code{team\_season} is one franchise in one season (\rowsTeamSeason{} rows), and \code{dim\_player} is one distinct person (\rowsDimPlayer{} rows). Because \code{tests/test\_data.py} enforces unique primary keys on the one-side tables (and \code{pred\_2027[Franchise]} and \code{dim\_season[season\_year]} are unique), Power BI never needs \code{*:*} cardinality.
+
+\begin{description}
+  \item[\textbf{If pushed.}] \textbf{Q: Is \code{dim\_match} a dimension or a fact?} It acts as a \emph{fact-dimension hybrid} (a match header): it sits on the one-side for all \xcRelsToDimMatch{} \code{fact\_*} tables (filtering them by toss, stage, and result flags), and sits on the many-side of \code{dim\_season}, \code{dim\_venue}, and \code{dim\_date}.
+  \item[\textbf{Show it.}] In \menu{Model view}, hover over any relationship line to highlight the \code{*} (many) end and \code{1} (one) end; open \menu{Table view} to show the row grain of \code{fact\_deliveries} vs \code{dim\_match}.
+\end{description}
+
+\subsection{Single-direction filtering}
+
+\begin{define}{Single-direction cross-filtering}
+In a \textbf{single-direction} \code{*:1} relationship, filter context propagates strictly \emph{downhill} from the \code{1}-side dimension to the \code{*}-side fact table (shown by a single arrow). No relationship in \code{relationships.tmdl} uses bi-directional filtering.
+\end{define}
+
+Keeping all \nRels{} relationships single-direction prevents ambiguous circular filter paths across the \xcFactTables{} fact tables and role-playing links, and avoids expensive bi-directional join scans. Where a measure genuinely needs a fact-table slice to constrain a dimension---such as counting seasons present in \code{fact\_deliveries}---DAX states it explicitly: \code{[Seasons] = CALCULATE ( DISTINCTCOUNT ( dim\_season[season\_year] ), fact\_deliveries )}.
+
+\begin{sayit}
+Every relationship in the model is single-direction many-to-one. I avoided bi-directional filtering because with \xcFactTables{} fact tables and multiple team and player links it creates filter ambiguity; whenever a calculation needs the reverse direction, I control it explicitly inside DAX.
+\end{sayit}
+
+\subsection{Role-playing dimensions, inactive relationships, and \code{USERELATIONSHIP}}
+
+\begin{define}{Role-playing dimension and \code{USERELATIONSHIP}}
+A \textbf{role-playing dimension} participates in more than one relationship with the same table in different business roles. Because Power BI allows only \textbf{one active path} between any two tables at once (to avoid ambiguous filter propagation), secondary paths stay \textbf{inactive} (dashed lines, \code{isActive: false}) and are activated on demand inside \code{CALCULATE} via \code{USERELATIONSHIP ( fact\_col, dim\_col )}.
+\end{define}
+
+Two dimensions play multiple roles across the model:
+\begin{itemize}
+  \item \textbf{\code{dim\_team} (\xcRelsToDimTeam{} relationships: \xcRelsToDimTeamActive{} active, \xcRelsToDimTeamInactive{} inactive).} On \code{fact\_deliveries}, \code{batting\_team\_id} is active and \code{bowling\_team\_id} is inactive (activated by \code{[Run Rate Conceded]}). On \code{dim\_match}, all six team columns (\code{team1\_id}, \code{team2\_id}, \code{toss\_winner\_id}, \code{winner\_id}, \code{bat\_first\_team\_id}, \code{chase\_team\_id}) are inactive: \code{[Wins]} activates \code{dim\_match[winner\_id]}, while \code{[Matches Played]} and \code{[Decided Matches Played]} filter \code{dim\_match} with \code{team1\_id IN teams || team2\_id IN teams} so a single franchise slicer captures both home and away fixtures at once.
+  \item \textbf{\code{dim\_player} (\xcRelsToDimPlayer{} relationships: \xcRelsToDimPlayerActive{} active, \xcRelsToDimPlayerInactive{} inactive).} On \code{fact\_deliveries}, \code{batter\_id} is active while \code{bowler\_id} (activated by \code{[Runs Conceded]}, \code{[Balls Bowled]}, \code{[Bowler Wickets]}), \code{player\_out\_id} (activated by \code{[Dismissals]}), and \code{non\_striker\_id} (unused) are inactive. On \code{dim\_match}, \code{player\_of\_match\_id} is also inactive (unused).
+\end{itemize}
+
+Across the entire model, only \nUsedInactiveRels{} of the \nInactiveRels{} inactive relationships are activated by \code{USERELATIONSHIP} in any measure (\code{fact\_deliveries[bowler\_id]}, \code{fact\_deliveries[player\_out\_id]}, \code{fact\_deliveries[bowling\_team\_id]}, and \code{dim\_match[winner\_id]}); the other \nUnusedInactiveRels{} remain inactive in reserve for ad-hoc queries.
+
+\begin{description}
+  \item[\textbf{If pushed.}] \textbf{Q: Why not duplicate \code{dim\_player} into \code{dim\_batter} and \code{dim\_bowler} tables?} Duplicating player tables would prevent putting a single player's batting and bowling stats side by side on \menu{Player profile} from one drill-through selection on \code{dim\_player[player\_name]}. One shared \code{dim\_player} with \code{USERELATIONSHIP} keeps the slicer unified.
+  \item[\textbf{Show it.}] Open \menu{Model view} to point out the dashed lines between \code{fact\_deliveries} and \code{dim\_player}; then open \menu{Modeling > Manage relationships} or inspect \code{[Runs Conceded]} in \code{\_Measures} to show \code{USERELATIONSHIP}.
+\end{description}
+
+\subsection{The four disconnected tables and \code{TREATAS}}
+
+The semantic model contains \nDisconnectedTables{} tables with \textbf{zero} relationships in \code{relationships.tmdl} (note Weak Spot~8: Page~11's narrative text mistakenly mentions ``two disconnected tables'', whereas the lab build actually has \nDisconnectedTables{}). Disconnected tables carry parameters or pre-aggregated summaries that cannot join cleanly via \code{*:1} keys and are instead read inside DAX measures:
+
+\begin{enumerate}
+  \item \textbf{\code{dim\_score\_band} (\rowsDimScoreBand{} rows).} Holds six first-innings total bands (\code{<140} to \code{220+}) with numeric \code{Band Min} and \code{Band Max}. Because a match's first-innings total is computed dynamically by summing \code{fact\_deliveries[runs\_total]}, \code{[First Innings in Band]}, \code{[First Innings in Band \%]}, and \code{[Chase Win \% by Band]} read \code{MIN(dim\_score\_band[Band Min])} and \code{MAX(dim\_score\_band[Band Max])} inside DAX.
+  \item \textbf{\code{dim\_opponent} (\rowsDimOpponent{} rows).} Drives the ``Team~B'' opponent slicer on Page~10 (\menu{10 Q7 Forecast 2027}): \code{[Team A Win Probability]} and \code{[Matchup Label]} read \code{SELECTEDVALUE(dim\_opponent[Opponent Rating])} and \code{SELECTEDVALUE(dim\_opponent[Opponent Short])} directly. In \code{\_Measures.tmdl}, the two unused head-to-head measures (\code{[H2H Matches]} and \code{[H2H Win \%]}) also connect \code{dim\_opponent} virtually using \code{TREATAS}:
+\begin{lstlisting}[language=DAX]
+VAR b = CALCULATETABLE (
+    VALUES ( dim_team[team_id] ),
+    REMOVEFILTERS ( dim_team ),
+    TREATAS ( VALUES ( dim_opponent[Opponent] ), dim_team[Franchise] )
+)
+\end{lstlisting}
+  \item \textbf{\code{match\_factors} (\rowsMatchFactors{} rows).} Pre-aggregated Python summary of winner-vs-loser edge win rates across 11 match factors and 3 eras. Read via \code{AVERAGE(match\_factors[Win \% With Edge])} in \code{[Factor Win \%]} on Pages~1 and~4 (which is why Page~1's \code{[Factor Win \%]} card ignores the Season slicer---Weak Spot~12).
+  \item \textbf{\code{model\_scorecard} (\rowsModelScorecard{} rows).} Pre-aggregated out-of-sample evaluation (2022--2026) of six match predictors with Wilson confidence intervals, read via \code{AVERAGE} and \code{SUM} on Page~9 (\menu{9 Q7 Rankings}).
+\end{enumerate}
+
+\begin{define}{\code{TREATAS} (virtual relationship)}
+\code{TREATAS ( <table\_expr>, <target\_column> )} projects the values from a disconnected column onto a target model column as if a physical relationship existed for that calculation only. Here, \code{TREATAS} turns \code{dim\_opponent[Opponent]} into a filter on \code{dim\_team[Franchise]} inside \code{CALCULATETABLE}, while \code{REMOVEFILTERS ( dim\_team )} stops Team~A's selection from wiping out Team~B.
+\end{define}
+
+\subsection{\code{dim\_date} and why Auto Date/Time is off}
+
+In \code{model.tmdl}, the model sets \code{annotation \_\_PBI\_TimeIntelligenceEnabled = 0} (Auto Date/Time disabled). When Auto Date/Time is left on, Power BI quietly creates a hidden local calendar table for \emph{every} date column in the model (\code{dim\_match[match\_date]}, \code{dim\_player[first\_match\_date]}, \code{dim\_player[last\_match\_date]}, \code{dim\_season[first\_match\_date]}), bloating model size and preventing a single unified calendar slicer.
+
+Instead, \code{dim\_date} (\rowsDimDate{} rows, marked \code{dataCategory: Time}) is a single DAX calculated table built with \code{CALENDAR ( DATE ( \xcDimDateStartYear{}, 1, 1 ), DATE ( \xcDimDateEndYear{}, 12, 31 ) )}, adding \code{Year}, \code{Month\_No}, \code{Month}, \code{Weekday\_No}, and \code{Weekday}. It links \code{1:*} to \code{dim\_match[match\_date]} and drives Page~11's ``Matches by calendar month'' column chart.
+
+\begin{description}
+  \item[\textbf{Show it.}] Open \menu{File > Options and settings > Options > Current File > Data Load} to verify \emph{Auto date/time} is unchecked; then click \code{dim\_date} in \menu{Data view} / \menu{Table view} to show its DAX expression.
+\end{description}
+
+\subsection{Sort-by columns, hidden columns, and \code{Summarize By}}
+
+Three model-hygiene properties keep visuals accurate and usable:
+\begin{itemize}
+  \item \textbf{Sort-by columns (\nSortByCols{} pairs).} Text labels like \code{dim\_phase[Phase]} (\emph{Powerplay}, \emph{Middle}, \emph{Death}), \code{dim\_date[Month]} (\emph{Jan}--\emph{Dec}), \code{dim\_date[Weekday]}, \code{dim\_season[era\_group]}, \code{dim\_batting\_position[position\_group]}, \code{dim\_score\_band[Score Band]}, \code{match\_factors[Factor]}, \code{model\_scorecard[Predictor]}, \code{pred\_2027\_path[Stage]}, and \code{pred\_2027[Franchise]} / \code{[Short]} are sorted by hidden numeric order columns (or \code{Forecast Rank}) via \menu{Column tools > Sort by column} so charts never default to alphabetical order.
+  \item \textbf{Hidden columns (\xcHiddenColumns{} of \xcTotalColumns{} columns).} Surrogate keys (\code{match\_id}, \code{team\_id}, \code{player\_id}, \code{venue\_id}, \code{delivery\_id}, etc.), sort-order helper keys (\code{phase\_order}, \code{Month\_No}, \code{Weekday\_No}, \code{era\_order}, \code{group\_order}, \code{Band Order}, \code{Factor Order}, \code{Predictor Order}, \code{Stage Order}), band bounds (\code{Band Min}, \code{Band Max}), and \code{\_Measures[measure\_home]} are marked \code{isHidden} so report consumers cannot accidentally drop an ID onto an axis or sum a key.
+  \item \textbf{Summarize By (\xcNoneSummarizeCols{} \code{none}, \nSummarizeBySumCols{} \code{sum}).} Every column across all \code{dim\_*} tables has \code{summarizeBy: none}. In the lab build, the three non-dimension order columns (\code{match\_factors[Factor Order]}, \code{model\_scorecard[Predictor Order]}, \code{pred\_2027\_path[Stage Order]}) were also explicitly set to \code{none}. The remaining \nSummarizeBySumCols{} numeric columns on fact and summary tables (e.g.\ \code{runs\_total}, \code{elo\_season[season\_year]}, \code{team\_season[season\_year]}) retain Power BI's default \code{summarizeBy: sum}. Because every visual in the report uses an explicit DAX measure rather than implicit column aggregation, no visual is wrong---though setting \code{summarizeBy: none} on identifier/year columns like \code{season\_year}, \code{innings\_no}, and \code{over\_no} is good cleanup practice.
+\end{itemize}
+
+\begin{description}
+  \item[\textbf{Show it.}] In \menu{Model view} or \menu{Table view}, select \code{dim\_phase[Phase]} and click \menu{Column tools > Sort by column} to show \code{phase\_order}; select any \code{isHidden} key to show the eye-slash icon; select \code{match\_factors[Factor Order]} to show \pbi{Summarization: Don't summarize}.
+\end{description}
+
+\section{Every table in the model}
+
+Of the \nTables{} tables (\xcCoreDimTables{} core dimensions, \xcFactTables{} fact tables, \nDisconnectedTables{} disconnected tables, \xcModelExtrasTables{} connected forecast/season tables, plus \code{\_Measures}), \nUnusedTables{} fact tables---\code{fact\_team\_innings}, \code{fact\_batting\_innings}, \code{fact\_bowling\_innings}, \code{fact\_fielding}, and \code{fact\_reviews}---do not appear on any report page in the lab build. Together they carry \nUnusedTableRels{} of the \nRels{} relationships and back \nUnusedMeasures{} unused measures (kept for ad-hoc scorecard queries and optional DRS follow-up).
+
+\input{viva/sec_tables}
+
+\section{The \nRels{} relationships}
+
+Rather than memorising \nRels{} lines one by one, learn three structural rules plus the forecast/season exceptions:
+\begin{enumerate}
+  \item \textbf{All \xcFactTables{} \code{fact\_*} tables link \code{*:1} (active) to \code{dim\_match[match\_id]}}, and \code{dim\_match} snowflakes \code{*:1} (active) to \code{dim\_season}, \code{dim\_venue}, and \code{dim\_date}.
+  \item \textbf{Team and player links follow role-playing rules.} \code{dim\_team} carries \xcRelsToDimTeam{} links (\xcRelsToDimTeamActive{} active, \xcRelsToDimTeamInactive{} inactive) and \code{dim\_player} carries \xcRelsToDimPlayer{} links (\xcRelsToDimPlayerActive{} active, \xcRelsToDimPlayerInactive{} inactive); only \nUsedInactiveRels{} inactive links are activated by \code{USERELATIONSHIP}.
+  \item \textbf{Delivery and batting-innings lookups} connect \code{fact\_deliveries} to \code{dim\_phase}, \code{dim\_wicket\_kind}, and \code{dim\_batting\_position}, and \code{fact\_batting\_innings} to \code{dim\_batting\_position}.
+  \item \textbf{Forecast and season exceptions.} \code{pred\_2027\_path} and \code{elo\_season} link \code{*:1} (active) to \code{pred\_2027[Franchise]} (\xcRelsToPredTwoSeven{} links). \code{team\_season} links \code{*:1} (active) \emph{only} to \code{dim\_season[season\_year]}---not to \code{dim\_team}---so clicking a franchise on Page~7 does not filter \code{team\_season} visuals (Weak Spot~11). The \nDisconnectedTables{} disconnected tables have no relationships.
+\end{enumerate}
+
+\input{viva/sec_relationships}

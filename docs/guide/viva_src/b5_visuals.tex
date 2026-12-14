@@ -1,0 +1,604 @@
+\chapter{Visualization, page by page}
+\label{sec:b5}
+
+This chapter is the 4W1H guide to the \nPages{} pages (\nVisiblePages{} visible and \nHiddenPages{} hidden) and \nVisualsTotal{} visuals in the saved lab report (\code{powerbi/Final Submission/IPL Final Submission .Report}). Every visual's exact coordinates, field wells, filter cards, sort order, and formatting strings are generated into Appendix~A (\ref{app:pages}) and summarised in \ref{app:visuals}; this chapter gives the design rationale, colour logic, reference lines, filter behaviour, weak spots, and live Desktop click paths.
+
+\section*{Shared page anatomy and compressed visual patterns}
+
+Rather than repeating \nVisualsTotal{} entries, the \nTextboxes{} text boxes, \nNavigators{} page navigators, \nSlicers{} slicers, \nActionButtons{} action buttons, and \nDataVisuals{} data visuals (split into \nCardsNew{} new cards, \nCardsClassic{} classic cards, and \xeChartsCount{} charts, matrices, treemaps, gauge, funnel, and decomposition tree) follow four recurring layout patterns:
+
+\begin{itemize}
+  \item \textbf{Canvas and left navy rail.} All \nVisiblePages{} visible pages and both drill-through pages use a \xeCanvasW$\times$\xeCanvasH{} canvas (`FitToPage`). A \xeRailW{}~px left rail in deep navy (\texttt{\#0B2545}) holds the report badge (\emph{IPL / \xeStartYear--\xeEndYear{} \textperiodcentered{} the scoring story}), a vertical \code{pageNavigator}, the synced \code{Season} slicer (on \xeSyncedSlicers{} pages), and a yellow \emph{So what?} takeaway card (\texttt{\#F9CD05}, absent on Page~\ref{pg:11} and the hidden pages).
+  \item \textbf{Finding-first header.} Every visible page opens with a full-width action title stating the takeaway in plain English, a thin \texttt{\#F9CD05} accent rule underneath (missing on Page~\ref{pg:3}, see \ref{ws:10}), and a slate subtitle explaining scope, exclusions, or how to interact.
+  \item \textbf{Two card visual types (\code{cardVisual} vs \code{card}).} All cards on Pages~\ref{pg:1}, \ref{pg:3}, and \ref{pg:4} (\nCardsNew{} cards across \xeNewCardPages{} pages) use the modern \textbf{new Card visual} (\code{cardVisual}), which places the measure in the \emph{Data} well and formats via \menu{Callout values} (\xeNewCardValSize~pt or \xeNewCardBigValSize~pt), \menu{Label} (\xeNewCardLabSize~pt), and \menu{Cards} (outline off). All \nCardsClassic{} cards on Pages~\ref{pg:7}, \ref{pg:10}, \ref{pg:11}, and the three hidden pages use the \textbf{classic Card} (\code{card}), which places the measure in \emph{Values} and formats via \menu{Callout value} (\xeClassicCardTeamSize~pt for names, \xeClassicCardTooltipSize~pt on tooltips, \xeClassicCardValSize~pt for counts/rates, \xeClassicCardCorrSize~pt on Page~\ref{pg:7}) and \menu{Category label} (\xeNewCardLabSize~pt, \texttt{\#4A5D78}), with \code{labelDisplayUnits} set to \emph{None} so counts like \rowsFactDeliveries{} do not abbreviate to ``296K''.
+  \item \textbf{Colour discipline.} The custom theme (\emph{IPL Sky \& Yellow}) pairs steel blue (\texttt{\#2B5C8F} or \texttt{\#7FA6CC}) for baseline/historical series with gold (\texttt{\#E8A800}) for the \xeImpactStartYear--\xeEndYear{} Impact Player era, champions, or the \xeForecastYear{} favourite, mist grey (\texttt{\#A7BBD1}) for the earliest \xeStartYear--\xeEarliestShortEnd{} era, and coral (\texttt{\#D1495B}) for reference lines (coin flip), runs conceded, or below-par values. Sequential matrices use a three-stop cream--yellow--blue ramp (\texttt{\#FFFBEA} $\rightarrow$ \texttt{\#F7CB45} $\rightarrow$ \texttt{\#3F7CC0}) so dark text remains legible; diverging matrices use coral--offwhite--blue (\texttt{\#D1495B} $\rightarrow$ \texttt{\#F2F5F9} $\rightarrow$ \texttt{\#4F86C6}).
+\end{itemize}
+
+\begin{sayit}[How I explain the visual choices in one breath]
+``I chose every chart type by the question it answers: lines for time-series breaks, clustered bars for ranked category comparisons, scatter plots for two-metric relationships, matrices with conditional gradients for two-way distributions, a waterfall for an era bridge, and a treemap for part-to-whole shares. Every title states the finding first, and gold always means the same thing: the Impact Player era, a champion, or the forecast favourite.''
+\end{sayit}
+
+% =============================================================================
+\section{Interactivity, theme, and card behaviour}
+\label{sec:b5_interactivity}
+
+\vrow{What.}{Six report-wide mechanisms connect the \nPages{} pages: a synced \code{Season} slicer, a \code{pageNavigator}, two drill-through targets, one unattached report-page tooltip, two bookmark buttons, \nInteractions{} edited interaction overrides, and the \emph{IPL Sky \& Yellow} theme.}
+\vrow{Why.}{To let the user move between eras, teams, and players without cluttering each canvas, while locking whole-league comparison visuals against irrelevant local selections.}
+\vrow{Where.}{Configured in \code{report.json}, \code{bookmarks/}, \code{StaticResources/RegisteredResources/}, and per-page \code{page.json} / \code{visual.json} files.}
+\vrow{When.}{Active across the report at all times, except where a page intentionally omits the \code{Season} slicer (Pages~\ref{pg:4}, \ref{pg:9}, \ref{pg:10}, and \emph{Season tooltip}) or overrides interactions (Page~\ref{pg:10}).}
+\vrow{How.}{Each mechanism works directly from the saved PBIR settings:
+  \begin{itemize}
+    \item \textbf{Synced Season slicer (\xeSyncedSlicers{} pages).} All \xeSyncedSlicers{} pages carrying \code{dim\_season[season\_year]} (\emph{Between} slider mode) share sync group \code{season\_year} with both \code{fieldChanges=True} and \code{filterChanges=True}. Moving the range on Page~\ref{pg:2} updates Pages~\ref{pg:1}, \ref{pg:3}, \ref{pg:5}--\ref{pg:8}, \ref{pg:11}, \emph{Team detail}, and \emph{Player profile}. Pages~\ref{pg:4}, \ref{pg:9}, and \ref{pg:10} omit it because \code{match\_factors}, \code{model\_scorecard}, and \code{pred\_2027} do not relate to \code{dim\_season}.
+    \item \textbf{Page navigator (\nNavigators{} visuals).} Placed on every visible and drill-through page (\code{orientation=1}, vertical). \code{showHiddenPages=False} and \code{showTooltipPages=False} hide the three hidden pages from the left rail. Unselected buttons fill \texttt{\#163A63} with white text; the selected page fills \texttt{\#F9CD05} with \texttt{\#0B2545} text.
+    \item \textbf{Drill-through (\nHiddenPages{} hidden pages, two drill-through).} \emph{Team detail} binds \code{dim\_team[Franchise]} (right-click any franchise in Page~\ref{pg:7}'s matrix or treemap, or Page~\ref{pg:3}'s treemap); \emph{Player profile} binds \code{dim\_player[player\_name]} (right-click any player in Page~\ref{pg:8}'s scatters, matrix, or decomposition tree). Both pages carry a yellow \code{$\leftarrow$ Back} \code{actionButton} (\code{visualLink.type=Back}).
+    \item \textbf{Report-page tooltip (unattached in lab build).} \emph{Season tooltip} (\xeTooltipW$\times$\xeTooltipH) has \code{pageBinding.type=Tooltip} with empty \code{parameters} and no \code{filterConfig}, containing four classic cards. However, \textbf{no visual in the lab PBIR carries a \code{visualTooltip} binding} (\ref{ws:2}): the Page~\ref{pg:3} line chart lost its tooltip binding when saved in Desktop, so hovering over seasons shows the default black tooltip instead.
+    \item \textbf{Bookmarks (\nBookmarks{} on Page~\ref{pg:5}).} \code{bm\_help\_on} and \code{bm\_help\_off} set \code{suppressData=True} and target only text box \code{2aaabfb046034f012530} (\emph{How to read this page}), toggling \code{display.mode} between visible and \code{hidden}. Triggered by the \emph{Help} and \emph{Hide help} \code{actionButton}s in the left rail.
+    \item \textbf{Edited visual interactions (\nInteractions{} overrides on Page~\ref{pg:10}).} Only Page~\ref{pg:10} edits interactions: both single-select dropdown slicers (\code{pred\_2027[Franchise]} and \code{dim\_opponent[Opponent]}) have \code{NoFilter} (\xeNoFilterPerSlicer{} targets each) onto the \emph{Title odds} bar chart, \emph{Odds by stage} matrix, \emph{Most likely champion} card, and \emph{Favourite's title odds} card. All other cross-filtering uses \code{defaultDrillFilterOtherVisuals=True} (causing \ref{ws:7}).
+    \item \textbf{Custom theme (\emph{IPL Sky \& Yellow}).} {\sloppy Built on \code{Fluent2-CY26SU11} in \code{IPL\_Sky\_\&\_Yellow\allowbreak{}6859579700082659.json}. Sets page background and outspace to \texttt{\#E3EFFA}, visual background to \texttt{\#FFFFFF}, foreground to \texttt{\#0B2545}, table accent to \texttt{\#E8A800}, and first \xeThemeFirstColors{} data colours to \texttt{\#2B5C8F}, \texttt{\#E8A800}, \texttt{\#4C9BE8}, \texttt{\#A7BBD1}, \texttt{\#14325C}, \texttt{\#D1495B}, \texttt{\#17A398}, \texttt{\#7B5EA7}. Global card styling gives every data visual a \xeBorderWidth~px \texttt{\#C9DCEF} border (\xeBorderRadius~px radius), subtle outer drop shadow (\xeShadowBlur~px blur, \xeShadowDist~px distance, \xeShadowTransp{} transparency), \xePadTB/\xePadLR~px padding, \xeTitleSize~pt \emph{Segoe UI Semibold} wrapped titles, \xeCalloutSize~pt callouts, and \xeLabelSize~pt labels, while disabling borders/backgrounds/shadows on \code{textbox}, \code{pageNavigator}, and \code{actionButton}. Report locale is \code{en-US} with \code{useEnhancedTooltips=True} and \code{defaultDisplayUnitsToNone=True}.\par}
+  \end{itemize}}
+\vrow{If pushed.}{Why does hovering a season on Page~\ref{pg:2} or Page~\ref{pg:3} not open the \emph{Season tooltip} page (\ref{ws:2})? Admit honestly that although the hidden \emph{Season tooltip} page exists with \code{Tooltip} binding, the \code{visualTooltip} property on Page~\ref{pg:3}'s line chart was dropped during Desktop editing and never attached to Page~\ref{pg:2}'s heatmap. Also note that on Page~\ref{pg:10}, stopping the slicers from filtering the league visuals was not matched by stopping the bar chart from filtering the slicers' targets (\ref{ws:7}).}
+\vrow{Show it.}{\menu{View $\rightarrow$ Sync slicers} (check \code{season\_year} across \xeSyncedSlicers{} pages); \menu{View $\rightarrow$ Bookmarks} and \menu{View $\rightarrow$ Selection} on Page~\ref{pg:5}; \menu{Format $\rightarrow$ Edit interactions} on Page~\ref{pg:10}; \menu{Format page $\rightarrow$ Page information} on \emph{Season tooltip}; \menu{Format visual $\rightarrow$ General $\rightarrow$ Tooltips} on Page~\ref{pg:3}'s line chart to show it is set to Default.}
+
+\input{viva/sec_interactivity}
+
+% =============================================================================
+\section{Page 1: 1 The question}
+\label{pgs:1}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} What makes a winning IPL team? (Executive overview of all seven research questions).\\
+\textbf{Title:} \emph{What makes a winning IPL team? Seven questions, one page each.}\\
+\textbf{Subtitle:} \emph{Every ball of every IPL match, \xeStartYear--\xeEndYear{} (\nTotalMatches{} matches, \rowsFactDeliveries{} deliveries). Each page answers one research question; together they answer the big one.}\\
+\textbf{So what?:} \emph{Winners out-hit and out-bowl the other side per over. The toss and last season's table matter far less.}
+\end{keyidea}
+
+Page~\ref{pg:1} opens with six compact KPI cards across the top, a white summary text box on the left listing Q1--Q7 (noting Q1 spans Pages~\ref{pg:2}--\ref{pg:3} and Q7 spans Pages~\ref{pg:9}--\ref{pg:10}; there is no Umpires \& DRS page), and three tall headline cards on the right.
+
+\subsection*{Top KPI strip: six \code{cardVisual} (new Card) visuals}
+\vrow{What.}{Six side-by-side KPI cards showing the scale and scoring baseline of the dataset: \emph{Matches} (\nTotalMatches{}), \emph{Seasons} (\nSeasons{}), \emph{Runs}, \emph{Sixes}, \emph{Runs per over}, and \emph{Avg first-innings total}.}
+\vrow{Why.}{Single-number cards establish dataset coverage and headline scoring rates before any detailed comparison.}
+\vrow{Where.}{Top strip of Page~\ref{pg:1} (\code{y = 88}), using \code{cardVisual} (\xeNewCardValSize~pt values, \xeNewCardLabSize~pt labels, outline off). Fields in \emph{Data}: \code{[Matches (balls)]}, \code{[Seasons]}, \code{[Total Runs]}, \code{[Sixes]}, \code{[Run Rate]}, \code{[Avg First Innings Total]}.}
+\vrow{When.}{All \nSeasons{} seasons by default; all six respond live to the synced \code{Season} slicer because all six read \code{fact\_deliveries} or \code{dim\_match} under \code{dim\_season}.}
+\vrow{How.}{\code{[Matches (balls)]} counts distinct \code{match\_id} in \code{fact\_deliveries}; \code{[Avg First Innings Total]} excludes no-result, DLS, and reduced-overs matches; \code{[Total Runs]}, \code{[Sixes]}, and \code{[Run Rate]} exclude super overs.}
+\vrow{If pushed.}{Why \code{[Matches (balls)]} instead of \code{[Matches]}? Both return \nTotalMatches{} here, because every match in \code{dim\_match} has ball rows, though \code{[Matches (balls)]} guarantees ball-level coverage. Why is \code{[Seasons]} wrapped in \code{CALCULATE(..., fact\_deliveries)}? So it counts only seasons with actual deliveries in context.}
+\vrow{Show it.}{Select any top card $\rightarrow$ \menu{Build visual} pane (note \emph{Data} well of the new Card) $\rightarrow$ drag the \code{Season} slider to \xeImpactStartYear--\xeEndYear{} and watch all six update.}
+
+\subsection*{Right headline column: three \code{cardVisual} (new Card) visuals}
+\vrow{What.}{Three large (\xeNewCardBigValSize~pt) cards contrasting the strongest match-win driver (\factorBoundaryWinPct{} higher boundary~\%, \emph{Champions ranked \championsTopTwoGap{} of \nChampions{} on run-rate gap}) against the toss (\claimTossWinPctAll{} coin flip).}
+\vrow{Why.}{Juxtaposing the three headline takeaways in one vertical stack frames the core thesis before the reader dives into Pages~\ref{pg:2}--\ref{pg:11}.}
+\vrow{Where.}{Right column of Page~\ref{pg:1}. Top: \code{[Factor Win \%]} filtered to \code{match\_factors[Factor] = "Higher boundary \%"} and \code{match\_factors[Era] = "All seasons"}. Middle: \code{[Champions With Top Gap]}. Bottom: \code{[Toss Winner Win \%]}.}
+\vrow{When.}{Top card covers \nBoundaryFactorMatches{} non-tied full-length decided matches across all seasons; middle covers all \nChampions{} champions; bottom covers all \nAllDecidedMatches{} decided matches.}
+\vrow{How.}{\code{[Factor Win \%]} averages \code{match\_factors[Win \% With Edge]} from a disconnected summary table. \code{[Champions With Top Gap]} counts rows in \code{team\_season} with \code{Champion = TRUE()} and \code{Gap Rank <= 2} out of all champion rows. \code{[Toss Winner Win \%]} checks \code{toss\_winner\_id = winner\_id} on non-no-result matches in \code{dim\_match}.}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:12}):} Moving the \code{Season} slicer updates \code{[Champions With Top Gap]} (via \code{team\_season} $\rightarrow$ \code{dim\_season}) and \code{[Toss Winner Win \%]} (via \code{dim\_match}), \textbf{but \code{[Factor Win \%]} stays stuck at \factorBoundaryWinPct{}} because \code{match\_factors} is one of the \nDisconnectedTables{} disconnected tables and has no relationship to \code{dim\_season}.}
+\vrow{Show it.}{Move the \code{Season} slicer to \xeImpactStartYear--\xeEndYear{}: the middle and bottom cards move while \factorBoundaryWinPct{} stays frozen; confirm in \menu{Filters} pane (\code{match\_factors[Era] = All seasons}) and \menu{Model view} (no link to \code{match\_factors}).}
+
+% =============================================================================
+\section{Page 2: 2 Q1 Scoring}
+\label{pgs:2}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Q1 --- How has the game changed?\\
+\textbf{Title:} \emph{Q1 \textperiodcentered{} How has the game changed? Every over got dearer, the first overs most.}\\
+\textbf{Subtitle:} \emph{Comparable first innings only (no-result, rain-rule and reduced-overs matches out). Powerplay = overs \xeMinOver--\xePowerplayEndOver{}, middle = \xeMidStartOver--\xeMidEndOver{}, death = \xeDeathStartOver--\xeMaxOver{}. Hover a season for its numbers.}\\
+\textbf{So what?:} \emph{A `good' total is a moving target; winners now need hitters from ball one.}
+\end{keyidea}
+
+\subsection*{Visual 6: Runs per over heatmap (\code{pivotTable})}
+\vrow{What.}{A matrix heatmap of runs per over across all \nSeasons{} seasons (rows) and all \xeMaxOver{} overs (columns).}
+\vrow{Why.}{A matrix with sequential fill encodes a two-dimensional distribution (\code{season\_year} $\times$ \code{Over}) cleanly without twenty overlapping line series.}
+\vrow{Where.}{Left two-thirds of Page~\ref{pg:2}. Rows: \code{dim\_season[season\_year]}; Columns: \code{dim\_phase[Over]}; Values: \code{[Runs per Over]} (aliased \emph{Runs/over}); no row/column subtotals.}
+\vrow{When.}{Responds to both the synced \code{Season} slicer and the local \code{Franchise (batting side)} dropdown slicer. \textbf{Does not exclude second innings, DLS, no-result, or reduced-overs matches} (\ref{ws:1}); only super overs are excluded.}
+\vrow{How.}{\code{[Runs per Over]} is an alias of \code{[Run Rate]} (\code{DIVIDE([Total Runs], [Legal Balls]) * 6}). Conditional background colour uses a three-stop linear gradient (\texttt{\#FFFBEA} min $\rightarrow$ \texttt{\#F7CB45} mid $\rightarrow$ \texttt{\#3F7CC0} max, null as zero) at \xeSmallFont~pt font. Over~\xeMinOver{} rises from \overOneRunsTwoThree{} in \xeImpactStartYear{} to \overOneRunsTwoSix{} in \xeEndYear{} (rounded in the title to \xeOverOneTwoThreeTitle{} and \xeOverOneTwoSixTitle{}).}
+\vrow{If pushed.}{Three weak spots sit here: (1)~\textbf{\ref{ws:1}:} the subtitle says ``Comparable first innings only'', which accurately describes the two right-hand charts, whereas this matrix evaluates \code{[Runs per Over]} across \emph{all} innings and matches; (2)~\textbf{\ref{ws:2}:} ``Hover a season for its numbers'' refers to the unattached \emph{Season tooltip} page, and Over~\xeMaxOver{} requires scrolling right; (3)~\textbf{\ref{ws:9}, \ref{ws:10}:} title numbers \xeOverOneTwoThreeTitle{}/\xeOverOneTwoSixTitle{} are static text and \code{season\_year} displays a raw column name.}
+\vrow{Show it.}{\menu{Format visual $\rightarrow$ Cell elements $\rightarrow$ Background color} ($f_x$ gradient stops); inspect \code{\_Measures[Runs per Over]} in \menu{Data} pane to confirm no \code{innings\_no = 1} filter.}
+
+\subsection*{Visual 7: First-innings totals by score band (\code{clusteredColumnChart})}
+\vrow{What.}{Clustered column chart comparing the share of comparable first innings reaching each score band across three IPL eras.}
+\vrow{Why.}{Clustered columns compare discrete distributions (\code{Score Band}) across a small number of eras (\code{era\_group}), showing the right-tail shift into \bandTwoTwentyImpactPct{} at \xeBandTopMin{}+ (up from \bandTwoTwentyPrePct{} in \xeRecentStartYear--\xePreImpactEndYear).}
+\vrow{Where.}{Top right of Page~\ref{pg:2}. Category: \code{dim\_score\_band[Score Band]} (sorted by hidden \code{Band Order}); Series: \code{dim\_season[era\_group]} (sorted by \code{era\_order}); Y: \code{[First Innings in Band \%]}.}
+\vrow{When.}{Restricted inside the measure to comparable first innings (\code{is\_no\_result = FALSE()}, \code{is\_dls = FALSE()}, \code{is\_reduced = FALSE()}, \code{innings\_no = 1}). Responds to both \code{Season} and \code{Franchise (batting side)} slicers.}
+\vrow{How.}{Series fills are explicitly mapped: \texttt{\#A7BBD1} (\xeStartYear--\xeEarliestShortEnd), \texttt{\#2B5C8F} (\xeRecentStartYear--\xePreImpactEndYear), and \texttt{\#E8A800} (\xeImpactStartYear--\xeEndYear{} Impact Player), top legend. The measure reads \code{MIN}/\code{MAX} of \code{dim\_score\_band[Band Min/Max]} against each match's first-innings sum, dividing by the count with \code{REMOVEFILTERS(dim\_score\_band)}.}
+\vrow{If pushed.}{Why does \code{dim\_score\_band} work with no relationship? Because the measure reads its bounds dynamically via \code{MIN}/\code{MAX} in DAX. Note \ref{ws:9}: the \bandTwoTwentyPrePct{} $\rightarrow$ \bandTwoTwentyImpactPct{} title is static.}
+\vrow{Show it.}{\menu{Filters} and \menu{Format visual $\rightarrow$ Columns $\rightarrow$ Colors}; click any era bar to cross-filter the waterfall and heatmap.}
+
+\subsection*{Visual 8: Era scoring bridge (\code{waterfallChart})}
+\vrow{What.}{A waterfall bridge decomposing the jump from \xeBridgePreRuns{} runs per first innings (\xeRecentStartYear--\xePreImpactEndYear) to \xeBridgeImpactRuns{} runs (\xeImpactStartYear--\xeEndYear) into phase contributions: powerplay \xeBridgePpGain{}, middle \xeBridgeMidGain{}, and death \xeBridgeDeathGain{}.}
+\vrow{Why.}{A waterfall chart is purpose-built to reconcile a starting baseline and an ending total via additive component deltas.}
+\vrow{Where.}{Bottom right of Page~\ref{pg:2}. Category: \code{dim\_season[era\_group]}; Breakdown: \code{dim\_phase[Phase]}; Y: \code{[First Innings Runs per Match]}; visual filter \code{dim\_season[season\_year] >= \xeRecentStartYear}.}
+\vrow{When.}{Comparable first innings from \xeRecentStartYear{} onward; reacts to the \code{Season} and \code{Franchise (batting side)} slicers.}
+\vrow{How.}{Data labels on, legend off; \code{sentimentColors} set \code{increaseFill = \#E8A800} and \code{totalFill = \#2B5C8F}. Inside the measure, the denominator uses \code{REMOVEFILTERS(dim\_phase)} so every phase divides by total comparable matches rather than phase-filtered matches.}
+\vrow{If pushed.}{What happens if the \code{Season} slicer is dragged below \xeRecentStartYear{}? Nothing changes before \xeRecentStartYear{} because the visual-level filter locks \code{season\_year >= \xeRecentStartYear}; dragging it to \xeImpactStartYear--\xeEndYear{} collapses the bridge to a single era bar.}
+\vrow{Show it.}{\menu{Filters} pane (\code{season\_year >= \xeRecentStartYear}); \menu{Format visual $\rightarrow$ Sentiment colors}.}
+
+% =============================================================================
+\section{Page 3: 3 Q1 Impact era}
+\label{pgs:3}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Q1 --- Was \xeImpactStartYear{} a gradual trend or a structural break?\\
+\textbf{Title:} \emph{Q1 \textperiodcentered{} A break, not a trend: totals now run \textasciitilde{}\xeApproxDelta{} runs above the pre-\xeImpactStartYear{} line.}\\
+\textbf{Subtitle:} \emph{Dashed line: a straight line fitted to \xeStartYear--\xePreImpactEndYear{} average first-innings totals (\code{LINESTX}), projected forward. The gap is the Impact Player era's extra scoring.}\\
+\textbf{So what?:} \emph{The extra batter lets the top order attack without collapse risk. Value top-order strike rate over `anchors'.}
+\end{keyidea}
+
+Note one cosmetic omission on Page~\ref{pg:3}: the yellow horizontal accent rule under the page title is absent in the lab build (\ref{ws:10}).
+
+\subsection*{Visual 5: Pre-\xeImpactStartYear{} trend vs actuals (\code{lineChart})}
+\vrow{What.}{Dual-series line chart plotting \code{[Avg First Innings Total]} (solid gold, \texttt{\#E8A800}) against \code{[Pre-2023 Trend Forecast]} (dashed steel blue, \texttt{\#7FA6CC}) by season, reaching \aboveTrendTwoSix{} in \xeEndYear{}.}
+\vrow{Why.}{A line chart highlights temporal continuity and makes the post-\xePreImpactEndYear{} step-change away from the extrapolated regression line unmistakable.}
+\vrow{Where.}{Top left of Page~\ref{pg:3}. Category: \code{dim\_season[season\_year]}; Y: \code{[Avg First Innings Total]}, \code{[Pre-2023 Trend Forecast]}. Note: in the lab build the x-axis is continuous numeric (the generated spec used categorical), and the visual carries three empty filter cards (\code{is (All)}) plus a default sort on \code{[Avg First Innings Total]} Descending (overridden visually by the continuous x-axis).}
+\vrow{When.}{All \nSeasons{} seasons by default; responds to the synced \code{Season} slicer and cross-filters from the treemap or matrix.}
+\vrow{How.}{\code{[Pre-2023 Trend Forecast]} runs \code{LINESTX} over \code{FILTER(ALL(dim\_season), dim\_season[season\_year] <= \xePreImpactEndYear)} and projects \code{slope * yr + intercept} for every selected year.}
+\vrow{If pushed.}{Two critical weak spots: (1)~\textbf{\ref{ws:3}:} \code{ALL(dim\_season)} clears only the season filter, NOT \code{dim\_team}, so clicking a franchise in the treemap re-fits \code{LINESTX} on that team's pre-\xeImpactStartYear{} matches alone; newer teams like Gujarat Titans (entered \xeGtEnteredYear{}) have only one pre-\xeImpactStartYear{} season, causing the trend line to collapse (seen live around fifty runs); (2)~\textbf{\ref{ws:2}:} this chart lost its \code{visualTooltip} link to \emph{Season tooltip} in the lab build.}
+\vrow{Show it.}{Click \emph{Gujarat Titans} in the treemap to demonstrate \ref{ws:3} live; open \menu{Format visual $\rightarrow$ X-axis} (Continuous) and \menu{General $\rightarrow$ Tooltips} (Default).}
+
+\subsection*{Visuals 6 \& 7: \xeEndYear{} headline cards (two \code{cardVisual} visuals)}
+\vrow{What.}{Two new Card visuals showing \xeEndYear{} scoring against the pre-\xeImpactStartYear{} baseline: \emph{Runs above trend, \xeEndYear{}} (\code{[Above Trend]}, \aboveTrendTwoSix{}) and \emph{First innings at \xeBandChaseLo+, \xeEndYear{}} (\code{[200+ Innings \%]}, \xeTwoHundredTwoSixPct{}).}
+\vrow{Why.}{Quantifies the endpoint of the line chart in two instant KPIs beside the \emph{The complicating insight} text box (which notes death overs rose only \xeDeathEconGain{} runs/over and cautions that flatter pitches and two bouncers arrived alongside Impact Player).}
+\vrow{Where.}{Top right of Page~\ref{pg:3}, both with visual-level filter \code{dim\_season[season\_year] = \xeEndYear}.}
+\vrow{When.}{Locked to \xeEndYear{} by the visual filter; setting the \code{Season} slicer to exclude \xeEndYear{} blanks both cards (\ref{ws:9}).}
+\vrow{How.}{\code{[Above Trend]} subtracts \code{[Pre-2023 Trend Forecast]} from \code{[Avg First Innings Total]}; \code{[200+ Innings \%]} counts comparable first innings at least \xeBandChaseLo{} divided by all comparable first innings.}
+\vrow{If pushed.}{Why do these cards not move when the \code{Season} slicer selects \xeImpactStartYear--\xeEndYear{}? Because \xeEndYear{} is already inside that range and pinned at visual level; only excluding \xeEndYear{} changes them (to blank).}
+\vrow{Show it.}{Select either card $\rightarrow$ \menu{Filters} pane to show \code{season\_year is \xeEndYear}.}
+
+\subsection*{Visual 9: Strike rate by batting position and season (\code{pivotTable})}
+\vrow{What.}{Heatmap matrix of \code{[Strike Rate]} by batting position (rows \xeMinPos--\xeMaxPos) and season (\xeRecentStartYear--\xeEndYear{}), showing top-three positions striking at \xeTopThreeSrLo--\xeTopThreeSrHi{} since \xeImpactStartYear{}.}
+\vrow{Why.}{Demonstrates \emph{where} in the batting order the extra scoring occurs (top order rather than tail).}
+\vrow{Where.}{Bottom left of Page~\ref{pg:3}. Rows: \code{dim\_batting\_position[batting\_position]}; Columns: \code{dim\_season[season\_year]}; Values: \code{[Strike Rate]}; visual filter \code{dim\_season[season\_year] >= \xeRecentStartYear}.}
+\vrow{When.}{Super overs excluded inside \code{[Strike Rate]}; seasons \xeRecentStartYear--\xeEndYear{}. Responds to the synced \code{Season} slicer (within \xeRecentStartYear--\xeEndYear{}) and cross-filters from the treemap.}
+\vrow{How.}{Three-stop gradient (\texttt{\#FFFBEA} $\rightarrow$ \texttt{\#F7CB45} $\rightarrow$ \texttt{\#3F7CC0}, null as zero), no subtotals.}
+\vrow{If pushed.}{Note raw column headers \code{batting\_position} and \code{season\_year} (\ref{ws:10}). Also recall the non-striker run-out subtlety: \nNonStrikerDismissals{} non-striker dismissals (\nNonStrikerRunOuts{} run-outs, \nNonStrikerRetiredOut{} retired out) carry the striker's \code{batting\_position}, which affects dismissal counts by position, not \code{[Strike Rate]}.}
+\vrow{Show it.}{\menu{Filters} pane (\code{season\_year >= \xeRecentStartYear}); \menu{Format visual $\rightarrow$ Cell elements}.}
+
+\subsection*{Visual 10: Impact substitutions by franchise (\code{treemap})}
+\vrow{What.}{Treemap displaying all \impactSubsCount{} impact substitutions since \xeImpactStartYear{} across franchises.}
+\vrow{Why.}{A treemap shows part-to-whole adoption across franchises in a compact rectangle, confirming every team used the rule similarly rather than one outlier driving the league jump.}
+\vrow{Where.}{Bottom right of Page~\ref{pg:3}. Group: \code{dim\_team[Franchise]}; Values: \code{[Impact Sub Appearances]}; filter \code{dim\_season[season\_year] >= \xeImpactStartYear}.}
+\vrow{When.}{\xeImpactStartYear--\xeEndYear{}; responds to the \code{Season} slicer within that window.}
+\vrow{How.}{Legend off, data labels on, every franchise tile coloured uniformly in steel blue (\texttt{\#7FA6CC}).}
+\vrow{If pushed.}{Clicking a tile here cross-filters the Page~\ref{pg:3} line chart and triggers \ref{ws:3} (\code{LINESTX} collapse for newer franchises). Also note that \code{[Impact Subs]} and \code{[Impact Sub Appearances]} in \code{\_Measures} are exact duplicates; this visual uses \code{[Impact Sub Appearances]}.}
+\vrow{Show it.}{\menu{Build visual} pane (\emph{Group} and \emph{Values}); \menu{Format visual $\rightarrow$ Colors} (all \texttt{\#7FA6CC}); avoid clicking a tile during the live demo unless demonstrating \ref{ws:3}.}
+
+% =============================================================================
+\section{Page 4: 4 Q2 What wins}
+\label{pgs:4}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Q2 --- What wins a single match?\\
+\textbf{Title:} \emph{Q2 \textperiodcentered{} What wins a match? Out-hitting the other side: a higher boundary \% wins \xeBoundaryTitlePct{}.}\\
+\textbf{Subtitle:} \emph{Every full-length decided match (\nFullLengthDecidedMatches{}): compare the winner with the loser on each factor. \xeHalfPct{} = the factor tells you nothing; \xeFullPct{} = the side with the edge always wins.}\\
+\textbf{So what?:} \emph{Build for boundaries at both ends: hit more, concede fewer. Sixes matter more since \xeImpactStartYear{}.}
+\end{keyidea}
+
+Page~\ref{pg:4} intentionally omits the \code{Season} slicer because \code{match\_factors} is a pre-aggregated disconnected summary table.
+
+\subsection*{Visual 6: Win rate by match factor and era (\code{clusteredBarChart})}
+\vrow{What.}{Horizontal clustered bar chart ranking \xeNumFactors{} match-level edges from highest win rate (\emph{Higher boundary \%}, \factorBoundaryWinPct{} overall) down to \emph{Won toss} and \emph{Batted second} near \xeHalfPct{}, comparing \xeStartYear--\xePreImpactShortEnd{} (blue) against \xeImpactStartYear--\xeImpactShortEnd{} (gold).}
+\vrow{Why.}{Horizontal bars accommodate long factor names cleanly and rank effect sizes against a vertical \xeHalfPct{} coin-flip reference line.}
+\vrow{Where.}{Left two-thirds of Page~\ref{pg:4}. Category: \code{match\_factors[Factor]} (sorted by \code{Factor Order}); Series: \code{match\_factors[Era]}; Y: \code{[Factor Win \%]}; filtered to \code{Era} in \{\xeStartYear--\xePreImpactShortEnd, \xeImpactStartYear--\xeImpactShortEnd\}.}
+\vrow{When.}{Pre-computed over \nFullLengthDecidedMatches{} full-length decided matches, excluding tied values per factor (so \emph{Higher boundary \%} covers \nBoundaryFactorMatches{} matches, \emph{Powerplay wickets} \claimPpWicketsMatches{}, \emph{Middle wickets} \claimMidWicketsMatches{}, \emph{Death run rate} \claimDeathRrMatches{}). Unaffected by any slicer.}
+\vrow{How.}{Inherits theme \code{dataColors[0..1]} (\texttt{\#2B5C8F} for \xeStartYear--\xePreImpactShortEnd, \texttt{\#E8A800} for \xeImpactStartYear--\xeImpactShortEnd), top legend, data labels on, and a coral (\texttt{\#D1495B}) \code{y1AxisReferenceLine} at \code{0.5} labelled \emph{Coin flip}.}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:4}):} The subtitle quotes \nFullLengthDecidedMatches{} decided matches, whereas each factor drops matches where both sides tied on that metric (\nBoundaryFactorMatches{} for boundary~\%). Also note why \code{Factor} sorts properly: \code{match\_factors[Factor]} has \code{Sort by column: Factor Order}.}
+\vrow{Show it.}{\menu{Filters} pane (\code{Era}); \menu{Analytics} / \menu{Format visual $\rightarrow$ Constant line} (\emph{Coin flip} at \code{0.5}).}
+
+\subsection*{Visual 7: Higher boundary \% headline card (\code{cardVisual})}
+\vrow{What.}{New Card visual showing \factorBoundaryWinPct{} (\emph{Matches won by the side with the higher boundary \%}) at \xeNewCardBigValSize~pt.}
+\vrow{Why.}{Anchors the top-right corner with the single strongest match predictor, sitting above the \emph{How to read it} box.}
+\vrow{Where.}{Top right of Page~\ref{pg:4}; filtered to \code{match\_factors[Factor] = "Higher boundary \%"} and \code{Era = "All seasons"} (plus an empty filter card on \code{[Factor Win \%]}).}
+\vrow{When.}{Static across all \nBoundaryFactorMatches{} non-tied boundary-rate matches; no slicer on the page.}
+\vrow{How.}{Evaluates \code{AVERAGE(match\_factors[Win \% With Edge])} on the single filtered row.}
+\vrow{If pushed.}{Why does the title say \xeBoundaryTitlePct{} while the card prints \factorBoundaryWinPct{}? The title rounds to a whole percentage for readability.}
+\vrow{Show it.}{Select the card $\rightarrow$ \menu{Filters} pane to confirm both categorical filters.}
+
+\subsection*{Visual 9: Sixes vs fours shift (\code{clusteredColumnChart})}
+\vrow{What.}{Zoomed clustered column chart comparing \emph{More fours} (\factorFoursPrePct{} $\rightarrow$ \factorFoursImpactPct{}) and \emph{More sixes} (\factorSixesPrePct{} $\rightarrow$ \factorSixesImpactPct{}) across the two eras.}
+\vrow{Why.}{Zooms in on the boundary breakdown to show that sixes overtook fours in predictive power after \xeImpactStartYear{}.}
+\vrow{Where.}{Bottom right of Page~\ref{pg:4}. Category: \code{match\_factors[Factor]} (filtered to \emph{More fours}, \emph{More sixes}); Series: \code{match\_factors[Era]} (\xeStartYear--\xePreImpactShortEnd, \xeImpactStartYear--\xeImpactShortEnd); Y: \code{[Factor Win \%]}; \code{valueAxis} \code{start = 0.5} (\xeColStartPct), \code{end = 0.8} (\xeColEndPct).}
+\vrow{When.}{All \nFullLengthDecidedMatches{} full-length decided matches minus factor ties; static across eras.}
+\vrow{How.}{Uses theme \texttt{\#2B5C8F} and \texttt{\#E8A800}, top legend, and data labels.}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:4}):} Starting the Y-axis at \xeColStartPct{} rather than zero visually exaggerates a four-to-six percentage-point shift into bars that look twice as tall. Defend honestly: \xeHalfPct{} is the true baseline (a coin flip) shown on the left-hand chart, and the data labels (\xeSixesPreTitlePct{} $\rightarrow$ \xeSixesImpactTitlePct{}, \xeFoursPreTitlePct{} $\rightarrow$ \xeFoursImpactTitlePct{}) state the exact values.}
+\vrow{Show it.}{\menu{Format visual $\rightarrow$ Y-axis $\rightarrow$ Range} (\code{Minimum = 0.5}, \code{Maximum = 0.8}).}
+
+% =============================================================================
+\section{Page 5: 5 Q3 Toss}
+\label{pgs:5}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Q3 --- Do the toss and batting order decide it?\\
+\textbf{Title:} \emph{Q3 \textperiodcentered{} Do the toss and batting order decide it? No: the toss is a coin flip.}\\
+\textbf{Subtitle:} \emph{Toss winners win \claimTossWinPctAll{} of \nAllDecidedMatches{} decided matches ($\pm$\xeTossMarginPct{} points). Chasing won \claimChaseWinPctNoDls{} overall, \xeChaseRecentPct{} since \xeImpactStartYear{} ($\pm$\xeChaseRecentMarginPct{}). Use the Help button for how to read the page.}\\
+\textbf{So what?:} \emph{`Field first' is a habit with only a small edge. And raise the target: \xeBandChaseLo--\xeBandChaseHi{} is now chased down two times in five.}
+\end{keyidea}
+
+Page~\ref{pg:5} houses the report's only bookmark toggle (\emph{Help} / \emph{Hide help}), revealing or hiding a bordered white overlay box over the top-right chart.
+
+\subsection*{Visual 6: Chasing win \% by score band (\code{clusteredColumnChart})}
+\vrow{What.}{Clustered column chart of chasing win rate by first-innings score band (\code{<140} up to \code{220+}) for \xeRecentStartYear--\xePreImpactEndYear{} (blue) vs \xeImpactStartYear--\xeEndYear{} (gold), highlighting \chaseTwoHundredPrePct{} $\rightarrow$ \chaseTwoHundredImpactPct{} in the \code{200--219} band.}
+\vrow{Why.}{Shows the step-function relationship between target size and chase probability, and how the Impact Player era shifted the \code{200--219} threshold.}
+\vrow{Where.}{Top left of Page~\ref{pg:5}. Category: \code{dim\_score\_band[Score Band]}; Series: \code{dim\_season[era\_group]}; Y: \code{[Chase Win \% by Band]}; filter \code{season\_year >= \xeRecentStartYear}.}
+\vrow{When.}{Excludes no-result, DLS, and reduced-overs matches inside the measure; reacts to the synced \code{Season} slicer within \xeRecentStartYear--\xeEndYear{}.}
+\vrow{How.}{Explicit series colours (\texttt{\#A7BBD1}, \texttt{\#2B5C8F}, \texttt{\#E8A800}), top legend, \xeLabelSize~pt labels, and a dashed coral (\texttt{\#D1495B}) \code{y1AxisReferenceLine} at \code{0.5} (\xeHalfPct).}
+\vrow{If pushed.}{Why does the \code{+ 0} appear in \code{COUNTROWS(...) + 0} inside \code{[Chase Win \% by Band]}? So a band with zero chases won returns \code{0.0\%} rather than \code{BLANK()} (preventing missing bars on \code{220+}).}
+\vrow{Show it.}{\menu{Filters} pane (\code{season\_year >= \xeRecentStartYear}); \menu{Analytics $\rightarrow$ Constant line} (\code{0.5}).}
+
+\subsection*{Visual 8: Toss-winner win \% by season (\code{clusteredColumnChart})}
+\vrow{What.}{Column chart of \code{[Toss Winner Win \%]} across all \nSeasons{} seasons in steel blue (\texttt{\#7FA6CC}), fluctuating randomly around the dashed coral \emph{Coin flip (\xeHalfPct)} reference line.}
+\vrow{Why.}{Visualises season-by-season variance around \xeHalfPct{} to prove the \claimTossWinPctAll{} overall figure is not hiding an era shift.}
+\vrow{Where.}{Top right of Page~\ref{pg:5} (behind the hidden Help overlay when \code{bm\_help\_on} is active). Category: \code{dim\_season[season\_year]}; Y: \code{[Toss Winner Win \%]}.}
+\vrow{When.}{All decided matches (\code{is\_no\_result = FALSE()}); responds to the synced \code{Season} slicer.}
+\vrow{How.}{Single colour \texttt{\#7FA6CC}; \code{y1AxisReferenceLine} at \code{0.5} (\texttt{\#D1495B}, dashed, labelled \emph{Coin flip (\xeHalfPct)}).}
+\vrow{If pushed.}{Why does Page~\ref{pg:5}'s subtitle quote \claimTossWinPctAll{} while Page~\ref{pg:4}'s \code{match\_factors} uses \claimTossWinPctFull{}? Different denominators: \code{[Toss Winner Win \%]} includes DLS and reduced-overs matches (\nAllDecidedMatches{} decided), whereas \code{match\_factors} uses only full-length decided matches (\nFullLengthDecidedMatches{}).}
+\vrow{Show it.}{Click \menu{Help} and \menu{Hide help} in the left rail to toggle the overlay; inspect \menu{Analytics $\rightarrow$ Constant line}.}
+
+\subsection*{Visual 9: Captain's toss decision by season (\code{hundredPercentStackedColumnChart})}
+\vrow{What.}{\xeFullPct{} stacked column chart showing the share of \code{field} (\texttt{\#2B5C8F}) vs \code{bat} (\texttt{\#E8A800}) calls per season, rising to \xeFieldSinceTwoSixteenPct{} field-first since \xeTossShiftYear{}.}
+\vrow{Why.}{A \xeFullPct{} stacked column directly compares compositional shares over time regardless of how many matches a season contained.}
+\vrow{Where.}{Bottom left of Page~\ref{pg:5}. Category: \code{dim\_season[season\_year]} (categorical); Series: \code{dim\_match[toss\_decision]}; Y: \code{[Matches]}.}
+\vrow{When.}{All \nTotalMatches{} matches; responds to the synced \code{Season} slicer.}
+\vrow{How.}{Top legend, categorical x-axis, explicit \code{dataPoint} fills \texttt{\#2B5C8F} (\code{field}) and \texttt{\#E8A800} (\code{bat}).}
+\vrow{If pushed.}{Why does \xeFieldSinceTwoSixteenPct{} use \code{[Matches]} (all \nTotalMatches{}) rather than decided matches? Because a captain makes the toss call before rain can cause a no-result.}
+\vrow{Show it.}{\menu{Format visual $\rightarrow$ Columns $\rightarrow$ Colors} and \menu{X-axis $\rightarrow$ Type = Categorical}.}
+
+\subsection*{Visual 10: Win \% by toss decision and era (\code{clusteredColumnChart})}
+\vrow{What.}{Clustered column chart comparing \code{[Toss Winner Win \%]} for \code{bat} vs \code{field} across all three eras, showing fielding first won \xeTossFieldWinPct{} overall (\xeTossFieldRecentWinPct{} since \xeImpactStartYear{}) vs \xeTossBatWinPct{} when batting first.}
+\vrow{Why.}{Directly tests whether captains' strong \xeFieldSinceTwoSixteenPct{} field-first preference actually earns a decisive edge.}
+\vrow{Where.}{Bottom right of Page~\ref{pg:5}. Category: \code{dim\_match[toss\_decision]}; Series: \code{dim\_season[era\_group]}; Y: \code{[Toss Winner Win \%]}.}
+\vrow{When.}{All decided matches; responds to the synced \code{Season} slicer and cross-filters from the other charts.}
+\vrow{How.}{Era fills (\texttt{\#A7BBD1}, \texttt{\#2B5C8F}, \texttt{\#E8A800}), top legend, \xeLabelSize~pt data labels, and dashed coral \code{0.5} reference line.}
+\vrow{If pushed.}{Why has the fielding-first edge shrunk to \xeTossFieldRecentWinPct{} since \xeImpactStartYear{}? Because teams now chase \xeBandChaseLo+ targets more often, yet Impact Player and flatter pitches also enable first-innings totals above \xeBandTopMin{} that are still hard to chase.}
+\vrow{Show it.}{Click the \code{2023--26 Impact Player} legend item to cross-highlight that era across the page.}
+
+% =============================================================================
+\section{Page 6: 6 Q4 Venues}
+\label{pgs:6}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Q4 --- Does the ground change the plan?\\
+\textbf{Title:} \emph{Q4 \textperiodcentered{} Does the ground change the plan? Yes: par is \chepaukPar{} at Chepauk and \edenPar{} at Eden Gardens.}\\
+\textbf{Subtitle:} \emph{Bars: average first-innings total since \xeImpactStartYear{} (\xeVenuesBarMinMatches{}+ matches). Scatter and heatmap: \xeVenuesMinMatches{}+ matches, all seasons in the slicer. Jaipur is the most chase-friendly ground (\claimJaipurChasePct{}).}\\
+\textbf{So what?:} \emph{Set targets and team balance per ground: a \xeChepaukTargetEx{} is above par in Chennai and below par in Kolkata.}
+\end{keyidea}
+
+\subsection*{Visual 6: Recent par score by ground (\code{clusteredBarChart})}
+\vrow{What.}{Sorted horizontal bar chart of \code{[Avg First Innings Total]} in gold (\texttt{\#E8A800}) for venues with at least \xeVenuesBarMinMatches{} matches since \xeImpactStartYear{}.}
+\vrow{Why.}{Horizontal bars sort cleanly from highest par (\edenPar{} at Eden Gardens) to lowest (\chepaukPar{} at Chepauk) with readable venue names.}
+\vrow{Where.}{Left column of Page~\ref{pg:6}. Category: \code{dim\_venue[Venue]}; Y: \code{[Avg First Innings Total]}; sorted Descending by \code{[Avg First Innings Total]}; visual filters \code{season\_year >= \xeImpactStartYear} and \code{[Matches] >= \xeVenuesBarMinMatches}.}
+\vrow{When.}{Comparable first innings from \xeImpactStartYear{} onward; moving the \code{Season} slicer earlier than \xeImpactStartYear{} has no effect on pre-\xeImpactStartYear{} years, and narrowing below \xeVenuesBarMinMatches{} matches blanks smaller venues.}
+\vrow{How.}{Single fill \texttt{\#E8A800}, \xeLabelSize~pt data labels. \code{dim\_venue} merges \nRawVenues{} raw Cricsheet names into \nCleanVenues{} standardised grounds.}
+\vrow{If pushed.}{Clicking \textbf{Mullanpur} (\claimMullanpurAllMatches{} matches, all since \xeImpactStartYear{}) blanks the scatter plot and heatmap on the right because both require \code{[Matches] >= \xeVenuesMinMatches} (confirmed claim; \ref{ws:9} also notes \chepaukPar{}/\edenPar{} in the page title are fixed).}
+\vrow{Show it.}{\menu{Filters} pane on the bar chart (\code{Matches >= \xeVenuesBarMinMatches}, \code{season\_year >= \xeImpactStartYear}); click Mullanpur to show the right visuals blanking.}
+
+\subsection*{Visual 7: Ground personality scatter (\code{scatterChart})}
+\vrow{What.}{Bubble scatter plotting \code{[Avg First Innings Total]} (X) against \code{[Chasing Win \%]} (Y) for venues with \xeVenuesMinMatches{}+ matches, bubble size = \code{[Matches]}.}
+\vrow{Why.}{Separates two independent ground traits---scoring level and chase friendliness---into four quadrants.}
+\vrow{Where.}{Top right of Page~\ref{pg:6}. Category: \code{dim\_venue[Venue]}; X: \code{[Avg First Innings Total]}; Y: \code{[Chasing Win \%]}; Size: \code{[Matches]} (\code{bubbleSize = -10}); filter \code{[Matches] >= \xeVenuesMinMatches}; \xeSmallFont~pt category labels.}
+\vrow{When.}{All seasons in the \code{Season} slicer, filtered to venues with $\geq \xeVenuesMinMatches$ matches.}
+\vrow{How.}{Has a dashed slate (\texttt{\#4A5D78}) \code{xAxisReferenceLine} driven dynamically by \code{[League Avg First Innings]} (\emph{League par}).}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:5}):} The visual title says ``Lines: league par and \xeHalfPct{}'', \textbf{but the Y-axis reference line (\emph{Chase wins half} at \code{0.5}) is missing in the lab build}. Also note Jaipur's \claimJaipurChasePct{} chase rate is borderline above the \claimLeagueChasePct{} league rate ($p = \claimJaipurChaseP$, not statistically significant at the five-percent level).}
+\vrow{Show it.}{\menu{Analytics} pane on the scatter chart: expand \emph{X-axis constant line} (present via $f_x$) and \emph{Y-axis constant line} (empty).}
+
+\subsection*{Visual 8: Ground $\times$ phase run-rate heatmap (\code{pivotTable})}
+\vrow{What.}{Matrix heatmap of \code{[Run Rate]} by standardised venue (rows) and phase (Powerplay, Middle, Death columns) for \xeVenuesMinMatches{}+ match venues.}
+\vrow{Why.}{Reveals whether a ground is dear overall or specifically explosive in one phase (e.g.\ death overs at Chinnaswamy vs Wankhede).}
+\vrow{Where.}{Bottom right of Page~\ref{pg:6}. Rows: \code{dim\_venue[Venue]}; Columns: \code{dim\_phase[Phase]}; Values: \code{[Run Rate]}; filter \code{[Matches] >= \xeVenuesMinMatches}.}
+\vrow{When.}{All non-super-over balls across seasons in the slicer; venues with $\geq \xeVenuesMinMatches$ matches.}
+\vrow{How.}{Three-stop gradient (\texttt{\#FFFBEA} $\rightarrow$ \texttt{\#F7CB45} $\rightarrow$ \texttt{\#3F7CC0}, null no colour), no subtotals, \xeLabelSize~pt font.}
+\vrow{If pushed.}{Why does \code{Phase} appear in Powerplay, Middle, Death order rather than alphabetical? Because \code{dim\_phase[Phase]} sorts by hidden \code{phase\_order}.}
+\vrow{Show it.}{\menu{Filters} pane (\code{Matches >= \xeVenuesMinMatches}); \menu{Format visual $\rightarrow$ Cell elements}.}
+
+% =============================================================================
+\section{Page 7: 7 Q5 Teams}
+\label{pgs:7}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Q5 --- What separates winning franchises?\\
+\textbf{Title:} \emph{Q5 \textperiodcentered{} What separates winning franchises? The run-rate gap.}\\
+\textbf{Subtitle:} \emph{Run-rate gap = runs per over scored minus runs per over conceded, over a season. Win \% excludes no-results. Right-click a franchise in the grid $\rightarrow$ Drill through $\rightarrow$ Team detail.}\\
+\textbf{So what?:} \emph{Neither batting nor bowling alone wins titles; the balance does.}
+\end{keyidea}
+
+\subsection*{Visual 6: Franchise-season run-rate gap vs win \% (\code{scatterChart})}
+\vrow{What.}{Scatter of all \rowsTeamSeason{} franchise-seasons plotting \code{[Run Rate Gap]} (X) against \code{[Season Win \%]} (Y), colouring champions gold (\texttt{\#E8A800}) and others steel blue (\texttt{\#7FA6CC}).}
+\vrow{Why.}{Demonstrates the strong linear association ($r = \rrGapWinCorr{}$) between net per-over margin and season win rate across IPL history.}
+\vrow{Where.}{Top left of Page~\ref{pg:7}. Category: \code{team\_season[Team Season]}; X: \code{[Run Rate Gap]}; Y: \code{[Season Win \%]}; \code{bubbleSize = 0}; category labels off; fill via \code{[Champion Colour]}.}
+\vrow{When.}{Responds to the synced \code{Season} slicer via \code{team\_season[season\_year]} $\rightarrow$ \code{dim\_season[season\_year]}.}
+\vrow{How.}{Has a dashed slate (\texttt{\#4A5D78}) \code{xAxisReferenceLine} at \xeZeroGap{} (\emph{No gap}). \code{[Champion Colour]} checks \code{team\_season[Champion] = TRUE()}.}
+\vrow{If pushed.}{Two weak spots: (1)~\textbf{\ref{ws:5}:} the \xeHalfPct{} Y-axis reference line is \textbf{missing in the lab build}; (2)~\textbf{\ref{ws:11}:} \code{team\_season} relates only to \code{dim\_season}, \textbf{not} to \code{dim\_team}, so clicking a franchise in the treemap or matrix below does \emph{not} filter this scatter.}
+\vrow{Show it.}{Click \emph{Chennai Super Kings} in the treemap or matrix and note the \rowsTeamSeason{} dots do not change; inspect \menu{Model view} to show \code{team\_season} has only one link (\code{season\_year}).}
+
+\subsection*{Visuals 7 \& 8: Correlation and top-gap champion cards (two classic \code{card} visuals)}
+\vrow{What.}{Two classic cards (\xeClassicCardCorrSize~pt \texttt{\#0B2545}) reporting \code{[Gap Win Correlation]} (\rrGapWinCorr{}) and \code{[Champions With Top Gap]} (\championsTopTwoGap{} of \nChampions{}).}
+\vrow{Why.}{Summarises the scatter's slope tightness and champion concentration in two memorable numbers.}
+\vrow{Where.}{Top right of Page~\ref{pg:7} (above the treemap).}
+\vrow{When.}{Both update with the synced \code{Season} slicer, but neither responds to franchise clicks (\ref{ws:11}).}
+\vrow{How.}{\code{[Gap Win Correlation]} computes Pearson $r$ dynamically in DAX using \code{SUMX} and \code{SQRT} over \code{team\_season}; \code{[Champions With Top Gap]} formats \code{"X of Y"}.}
+\vrow{If pushed.}{Why does \code{[Gap Win Correlation]} use \code{team\_season} instead of computing run-rate gap on the fly from \code{fact\_deliveries}? Because \code{team\_season} pre-computes each franchise-season's gap and rank cleanly without active/inactive team-role ambiguity.}
+\vrow{Show it.}{Move the \code{Season} slicer to see $r$ and champion counts recompute; click a franchise row in the matrix to show they stay unchanged (\ref{ws:11}).}
+
+\subsection*{Visual 9: IPL titles treemap (\code{treemap})}
+\vrow{What.}{Treemap of \nChampions{} IPL titles by franchise (CSK~\xeTitlesCsk{}, MI~\xeTitlesMi{}, KKR~\xeTitlesKkr{}, RCB~\xeTitlesRcb{}, plus one-time winners).}
+\vrow{Why.}{Shows title concentration visually without crowding single-title teams into narrow bars.}
+\vrow{Where.}{Middle right of Page~\ref{pg:7}. Group: \code{dim\_team[Franchise]}; Values: \code{[Titles]}; filter \code{[Titles] > 0}.}
+\vrow{When.}{Responds to the \code{Season} slicer and cross-filters the matrix below (but not the \code{team\_season} visuals, \ref{ws:11}).}
+\vrow{How.}{Legend off, \xeNewCardLabSize~pt labels on; CSK coloured \texttt{\#E8A800}, MI \texttt{\#2B5C8F}, and all other franchises \texttt{\#A7BBD1}. \code{[Titles]} activates \code{dim\_match[winner\_id]} via \code{USERELATIONSHIP}.}
+\vrow{If pushed.}{\ref{ws:9}: the title count string in the visual title is static text; filtering the \code{Season} slicer changes the tiles, not the title.}
+\vrow{Show it.}{\menu{Filters} pane (\code{[Titles] > 0}); \menu{Format visual $\rightarrow$ Colors}.}
+
+\subsection*{Visual 10: Franchise $\times$ season win \% matrix (\code{pivotTable})}
+\vrow{What.}{Diverging heatmap matrix of \code{[Win \%]} for active franchises (rows, sorted best overall at top) across all \nSeasons{} seasons (columns).}
+\vrow{Why.}{Displays long-run franchise consistency vs boom-bust cycles, and serves as the main drill-through launchpad to \emph{Team detail}.}
+\vrow{Where.}{Bottom half of Page~\ref{pg:7}. Rows: \code{dim\_team[Franchise]}; Columns: \code{dim\_season[season\_year]}; Values: \code{[Win \%]}; filter \code{dim\_team[status] = "Active"}; sorted Descending by \code{[Win \%]}.}
+\vrow{When.}{Excludes no-result matches inside \code{[Decided Matches Played]}; responds to the \code{Season} slicer and treemap clicks.}
+\vrow{How.}{Three-stop diverging gradient anchored at \code{0.5} (\texttt{\#D1495B} $\rightarrow$ \texttt{\#F2F5F9} at \code{0.5} $\rightarrow$ \texttt{\#4F86C6}, null no colour), no subtotals, \xeSmallFont~pt font. \code{[Win \%]} activates \code{dim\_match[winner\_id]} via \code{USERELATIONSHIP}.}
+\vrow{If pushed.}{Why are defunct teams (Deccan Chargers, Pune Warriors, etc.) visible in the treemap or scatter but absent here? Because this matrix filters \code{dim\_team[status] = "Active"}.}
+\vrow{Show it.}{Right-click \emph{Chennai Super Kings} $\rightarrow$ \menu{Drill through $\rightarrow$ Team detail}.}
+
+% =============================================================================
+\section{Page 8: 8 Q6 Players}
+\label{pgs:8}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Q6 --- Which players deliver that run-rate gap?\\
+\textbf{Title:} \emph{Q6 \textperiodcentered{} Which players deliver it? Fast top-order hitters and death bowlers.}\\
+\textbf{Subtitle:} \emph{All panels: \xeImpactStartYear--\xeEndYear{} unless the slicer says otherwise. Right-click a player $\rightarrow$ Drill through $\rightarrow$ Player profile.}\\
+\textbf{So what?:} \emph{A bowler who saves \textasciitilde{}\xeDeathSavePerOver{} runs an over at the death is worth \textasciitilde{}\xeDeathSavePerMatch{} runs a match: the scarcest asset in the auction.}
+\end{keyidea}
+
+\subsection*{Visual 6: Batters strike rate vs average (\code{scatterChart})}
+\vrow{What.}{Bubble scatter of batters with \xeBatMinBalls{}+ balls faced since \xeImpactStartYear{}, plotting \code{[Strike Rate]} (X) against \code{[Batting Average]} (Y), sized by \code{[Batter Runs]}.}
+\vrow{Why.}{Identifies players in the top-right quadrant who score both quickly and reliably, avoiding the trap of high-SR low-sample cameos.}
+\vrow{Where.}{Top left of Page~\ref{pg:8}. Category: \code{dim\_player[player\_name]}; X: \code{[Strike Rate]}; Y: \code{[Batting Average]}; Size: \code{[Batter Runs]} (\code{bubbleSize = -10}); filters \code{season\_year >= \xeImpactStartYear} and \code{[Balls Faced] >= \xeBatMinBalls}; \xeSmallFont~pt labels.}
+\vrow{When.}{Visual filter hardcodes \code{season\_year >= \xeImpactStartYear} (\ref{ws:6}).}
+\vrow{How.}{Has a dashed slate (\texttt{\#4A5D78}) \code{xAxisReferenceLine} driven by \code{[League Strike Rate]} (\emph{League SR}).}
+\vrow{If pushed.}{Two weak spots: (1)~\textbf{\ref{ws:5}:} the title says ``Lines = league strike rate and average'', \textbf{but the Y-axis reference line (\emph{League avg} using \code{[League Batting Average]}) is missing in the lab build}; (2)~\textbf{\ref{ws:6}:} setting the \code{Season} slicer to \xeStartYear--\xePreImpactEndYear{} blanks every visual on Page~\ref{pg:8} (contradicting ``unless the slicer says otherwise'').}
+\vrow{Show it.}{\menu{Filters} pane (\code{season\_year >= \xeImpactStartYear}, \code{Balls Faced >= \xeBatMinBalls}); \menu{Analytics} pane showing X-axis line present and Y-axis line missing.}
+
+\subsection*{Visual 7: Death-overs bowlers scatter (\code{scatterChart})}
+\vrow{What.}{Scatter of death-over bowlers (overs \xeDeathStartOver--\xeMaxOver{}, \xeBowlMinBalls{}+ balls since \xeImpactStartYear{}) plotting \code{[Economy]} (X) against \code{[Bowling Strike Rate]} (Y), with Jasprit Bumrah (\bumrahDeathEconTwoThreePlus{}) well left of the \deathLeagueEconTwoThreePlus{} league line.}
+\vrow{Why.}{Lower-left is better on both axes: cheap runs/over and frequent wickets.}
+\vrow{Where.}{Top right of Page~\ref{pg:8}. Category: \code{dim\_player[player\_name]}; X: \code{[Economy]}; Y: \code{[Bowling Strike Rate]}; \code{bubbleSize = 0}; filters \code{dim\_phase[Phase] = "Death"}, \code{season\_year >= \xeImpactStartYear}, \code{[Balls Bowled] >= \xeBowlMinBalls}; \xeSmallFont~pt labels.}
+\vrow{When.}{Locked to \xeImpactStartYear--\xeEndYear{} and Death phase; activates inactive \code{fact\_deliveries[bowler\_id]} via \code{USERELATIONSHIP}.}
+\vrow{How.}{Has a dashed coral (\texttt{\#D1495B}) \code{xAxisReferenceLine} driven dynamically by \code{[League Economy]}.}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:9}):} the reference line's \code{displayName} is hardcoded text \emph{League \deathLeagueEconTwoThreePlus{}}, so even though the line itself shifts with the slicer, its label stays \emph{League \deathLeagueEconTwoThreePlus{}}. Also \ref{ws:6} applies if the \code{Season} slicer excludes \xeImpactStartYear--\xeEndYear{}.}
+\vrow{Show it.}{\menu{Filters} pane (\code{Phase = Death}, \code{Balls Bowled >= \xeBowlMinBalls}); \menu{Analytics $\rightarrow$ X-axis constant line} showing $f_x$ value + static label.}
+
+\subsection*{Visual 8: Top \xeTopBowlersN{} wicket-takers' economy by phase (\code{pivotTable})}
+\vrow{What.}{Heatmap matrix of \code{[Economy]} across Powerplay, Middle, and Death for the top \xeTopBowlersN{} wicket-takers since \xeImpactStartYear{}.}
+\vrow{Why.}{Shows phase-specific bowling roles (e.g.\ which wicket-takers stay cheap in the powerplay vs death) and acts as a drill-through source.}
+\vrow{Where.}{Bottom left of Page~\ref{pg:8}. Rows: \code{dim\_player[player\_name]}; Columns: \code{dim\_phase[Phase]}; Values: \code{[Economy]}; filters \code{season\_year >= \xeImpactStartYear} and Top~\xeTopBowlersN{} \code{player\_name} by \code{[Bowler Wickets]}.}
+\vrow{When.}{\xeImpactStartYear--\xeEndYear{} (\ref{ws:6}); responds to cross-filtering from the scatters or decomposition tree.}
+\vrow{How.}{Three-stop gradient (\texttt{\#FFFBEA} $\rightarrow$ \texttt{\#F7CB45} $\rightarrow$ \texttt{\#3F7CC0}, null no colour), no subtotals, \xeLabelSize~pt font.}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:6}):} Kuldeep Yadav's powerplay cell shows \kuldeepPpEcon{} because he bowled only \xeKuldeepPpBalls{} legal powerplay balls (\xeKuldeepPpRuns{} runs) in \xeImpactStartYear--\xeEndYear{} --- the Top~\xeTopBowlersN{} filter qualifies him on \emph{total} wickets, not per-phase balls. Also note raw \code{player\_name} header (\ref{ws:10}).}
+\vrow{Show it.}{\menu{Filters} pane (Top~\xeTopBowlersN{} by \code{Bowler Wickets}); right-click any player $\rightarrow$ \menu{Drill through $\rightarrow$ Player profile}.}
+
+\subsection*{Visual 9: Scoring breakdown decomposition tree (\code{decompositionTreeVisual})}
+\vrow{What.}{Interactive decomposition tree splitting \code{[Batter Runs]} since \xeImpactStartYear{} across four hierarchy levels: \code{Phase}, \code{position\_group}, \code{Franchise}, and \code{player\_name}.}
+\vrow{Why.}{Lets an analyst explore ad-hoc paths live (e.g.\ Powerplay $\rightarrow$ Top order $\rightarrow$ Franchise $\rightarrow$ Batter) without pre-building four separate bar charts.}
+\vrow{Where.}{Bottom right of Page~\ref{pg:8}. Analyze: \code{[Batter Runs]}; ExplainBy: \code{dim\_phase[Phase]}, \code{dim\_batting\_position[position\_group]}, \code{dim\_team[Franchise]}, \code{dim\_player[player\_name]}; filter \code{season\_year >= \xeImpactStartYear}; \code{effectiveBarsPerLevel = \xeDecompBarsPerLevel}.}
+\vrow{When.}{\xeImpactStartYear--\xeEndYear{} (\ref{ws:6}); responds to cross-filters from other visuals.}
+\vrow{How.}{Evaluates \code{[Batter Runs]} dynamically at each expanded node.}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:6}):} In the saved report the tree opens collapsed to the single root node, so you must click \code{+} live during the demo to expand levels.}
+\vrow{Show it.}{Click the \code{+} next to \emph{Batter Runs} $\rightarrow$ select \emph{Phase} $\rightarrow$ expand \emph{Powerplay} $\rightarrow$ \emph{position\_group}.}
+
+% =============================================================================
+\section{Page 9: 9 Q7 Rankings}
+\label{pgs:9}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Q7 --- Can we predict match winners from past results?\\
+\textbf{Title:} \emph{Q7 \textperiodcentered{} Can we predict winners? Since \xePreImpactEndYear{} nothing beats a coin flip.}\\
+\textbf{Subtitle:} \emph{Elo ratings: every team starts at \xeEloBaseline{} and gains or loses points after each match (K = \eloK{}, tuned on \xeEloTrainStart--\xeEloTrainEndShort{}). Tested on \xePreImpactEndYear--\xeEndYear{} (\eloTestMatches{} matches) it picked \eloTestAccPct{} of winners.}\\
+\textbf{So what?:} \emph{Past results barely predict the next match. Judge decisions by process (matchups, venue, phase plans), not last season's table.}
+\end{keyidea}
+
+Page~\ref{pg:9} omits the \code{Season} slicer because \code{elo\_season} links to \code{pred\_2027[Franchise]} (not \code{dim\_season}) and \code{model\_scorecard} is disconnected.
+
+\subsection*{Visual 6: Season-end Elo heatmap (\code{pivotTable})}
+\vrow{What.}{Diverging heatmap matrix of \code{[Elo Rating]} at each season's end for the \xeTenTeams{} active \xeForecastYear{} franchises across \xeStartYear--\xeEndYear{}.}
+\vrow{Why.}{Shows long-run team strength trajectories centred on \xeEloBaseline{}, revealing why ratings compress quickly after squad resets.}
+\vrow{Where.}{Left two-thirds of Page~\ref{pg:9}. Rows: \code{pred\_2027[Short]} (sorted by \code{Forecast Rank}); Columns: \code{elo\_season[season\_year]}; Values: \code{[Elo Rating]}; filter \code{elo\_season[Active 2027] = True}.}
+\vrow{When.}{All \nSeasons{} seasons, static (no \code{Season} slicer on Page~\ref{pg:9}).}
+\vrow{How.}{Diverging three-stop gradient anchored at \xeEloBaseline{} (\texttt{\#D1495B} $\rightarrow$ \texttt{\#F2F5F9} at \xeEloBaseline{} $\rightarrow$ \texttt{\#4F86C6}, null no colour), no subtotals, \xeTinyFont~pt font.}
+\vrow{If pushed.}{Note raw column names \code{Short} and \code{season\_year} (\ref{ws:10}). Why does \code{elo\_season} have \rowsEloSeason{} rows if only \xeTenTeams{} teams show? Defunct franchises exist in \code{elo\_season} and are filtered out by \code{Active 2027 = True}.}
+\vrow{Show it.}{\menu{Filters} pane (\code{Active 2027 is True}); \menu{Format visual $\rightarrow$ Cell elements} showing mid value \code{1500}.}
+
+\subsection*{Visual 7: Predictor scorecard (\code{clusteredBarChart})}
+\vrow{What.}{Clustered bar chart showing \code{[Picks Winner \%]} across six simple predictors tested on \xePreImpactEndYear--\xeEndYear{} (\eloTestMatches{} matches), all clustering near \xeHalfPct{} (Elo at \eloTestAccPct{}, log-loss \eloTestLogLoss{} vs coin-flip \eloCoinLogLoss{}).}
+\vrow{Why.}{Provides out-of-sample falsification so the viewer sees Elo's failure is shared by squad ratings, home advantage, and prior-season form.}
+\vrow{Where.}{Top right of Page~\ref{pg:9} (above \emph{How the ratings work}). Category: \code{model\_scorecard\allowbreak{}[Predictor]} (sorted by \code{Predictor Order}); Y: \code{[Picks Winner \%]}.}
+\vrow{When.}{Fixed \xePreImpactEndYear--\xeEndYear{} test period; \code{model\_scorecard} is disconnected.}
+\vrow{How.}{Steel blue (\texttt{\#7FA6CC}) bars, \xeLabelSize~pt data labels, and dashed coral (\texttt{\#D1495B}) Y-axis reference line (\code{y1AxisReferenceLine}) at \code{0.5} (\emph{Coin flip}).}
+\vrow{If pushed.}{Why does the chart not show error bars (the \code{Picks Winner CI Low}/\code{High} measures)? Those Wilson interval measures exist in \code{\_Measures} for verification and viva defence, not plotted on the bars.}
+\vrow{Show it.}{\menu{Data} pane (\code{model\_scorecard}); \menu{Analytics $\rightarrow$ Constant line} (\code{0.5}).}
+
+% =============================================================================
+\section{Page 10: 10 Q7 Forecast 2027}
+\label{pgs:10}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Q7 --- Who wins IPL \xeForecastYear{}?\\
+\textbf{Title:} \emph{Q7 \textperiodcentered{} Who wins IPL \xeForecastYear{}? RCB are narrow favourites (\mcRcbTitlePct{}), but it is open.}\\
+\textbf{Subtitle:} \emph{\mcSims{} simulated seasons on the \xeEndYear{} fixtures from end-of-\xeEndYear{} Elo ratings. Results only: no squads, auctions or injuries.}\\
+\textbf{So what?:} \emph{The favourite wins only about one simulated season in six. Distrust any confident IPL prediction, this one included.}
+\end{keyidea}
+
+Page~\ref{pg:10} replaces the \code{Season} slicer with two single-select dropdown slicers: \emph{Match predictor: team A} (\code{pred\_2027[Franchise]}, default \emph{Chennai Super Kings}) and \emph{Team B} (\code{dim\_opponent[Opponent]}, default \emph{Mumbai Indians}).
+
+\subsection*{Top-left summary cards (three classic \code{card} visuals)}
+\vrow{What.}{Three classic cards showing \code{[Predicted Champion]} (\xeClassicCardTeamSize~pt \texttt{\#0B2545}, \emph{Most likely champion}), \code{[Champion Title Odds]} (\xeClassicCardValSize~pt \texttt{\#0B2545}, \emph{Favourite's title odds}), and \code{[Playoff Odds]} (\xeClassicCardValSize~pt \texttt{\#2B5C8F}, \emph{Selected team: playoffs}).}
+\vrow{Why.}{Separates the fixed league favourite (RCB, \mcRcbTitlePct{}) from the user's selected Team A playoff odds (\mcRcbPlayoffsPct{} if RCB).}
+\vrow{Where.}{Top left of Page~\ref{pg:10}.}
+\vrow{When.}{The first two cards are protected from both slicers by \code{NoFilter} interactions (and also use \code{REMOVEFILTERS(pred\_2027)} in DAX); the third responds to Slicer A.}
+\vrow{How.}{\code{[Predicted Champion]} and \code{[Champion Title Odds]} filter \code{pred\_2027[Forecast Rank] = 1}; \code{[Playoff Odds]} sums \code{pred\_2027[Playoffs \%]}.}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:7}):} Clicking a bar in the \emph{Title odds} bar chart blanks the \emph{Selected team: playoffs} card because the bar chart's selection intersects with Slicer A's default selection (\emph{Chennai Super Kings}) on \code{pred\_2027[Franchise]}, leaving an empty set.}
+\vrow{Show it.}{\menu{Format $\rightarrow$ Edit interactions} from Slicer A (shows \code{NoFilter} icons on the top two cards, filter icon on the playoffs card).}
+
+\subsection*{Visual 7: Title odds bar chart (\code{clusteredBarChart})}
+\vrow{What.}{Ranked bar chart of \code{[Title Odds]} across all \xeTenTeams{} teams, highlighting RCB in gold (\texttt{\#E8A800}) and others in steel blue (\texttt{\#7FA6CC}) against a \xeEqualTitleOddsPct{} uniform-chance line.}
+\vrow{Why.}{Ranked bars expose how flat the odds are: the top team (\mcRcbTitlePct{}) sits only modestly above a \xeEqualTitleOddsPct{} even split.}
+\vrow{Where.}{Centre top of Page~\ref{pg:10}. Category: \code{pred\_2027[Franchise]}; Y: \code{[Title Odds]}; sorted Descending by \code{[Title Odds]}.}
+\vrow{When.}{Protected from both slicers by \code{NoFilter} in \code{page.json}.}
+\vrow{How.}{Dynamic bar colour via \code{[Forecast Colour]} (\code{Forecast Rank = 1} $\rightarrow$ \texttt{\#E8A800}, else \texttt{\#7FA6CC}); dashed slate (\texttt{\#4A5D78}) \code{y1AxisReferenceLine} at \code{0.1} (\emph{\xeEqualTitleOddsPct{} each}); \xeLabelSize~pt data labels.}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:7}):} \code{NoFilter} was configured only \emph{from} the slicers \emph{to} the bar chart, not from the bar chart to the rest of the page, so clicking a bar here breaks the gauge, playoffs card, and funnel.}
+\vrow{Show it.}{Select the bar chart $\rightarrow$ \menu{Format $\rightarrow$ Edit interactions} to see the active filter icons on the gauge, card, and funnel.}
+
+\subsection*{Visual 12: Head-to-head matchup gauge (\code{gauge})}
+\vrow{What.}{Semi-circular gauge displaying \code{[Team A Win Probability]} from Team A's and Team B's \xeForecastYear{} Elo ratings, under dynamic title \code{[Matchup Label]}.}
+\vrow{Why.}{A gauge against a \xeHalfPct{} target tick emphasises how close every IPL matchup is (\xeMatchupMinPct--\xeMatchupMaxPct{} across all pairs).}
+\vrow{Where.}{Right middle of Page~\ref{pg:10}. Y: \code{[Team A Win Probability]}; title: \code{[Matchup Label]} ($f_x$).}
+\vrow{When.}{Driven by Slicer A (\code{pred\_2027[Franchise]}) and Slicer B (\code{dim\_opponent[Opponent]}).}
+\vrow{How.}{Axis \code{0} to \code{1}, target \code{0.5} (\texttt{\#0B2545}), fill \texttt{\#E8A800}, callout \texttt{\#0B2545}. Uses the logistic Elo formula with \code{POWER(10, (b - a) / 400)}.}
+\vrow{If pushed.}{Why does clicking a bar on the \emph{Title odds} chart blank the gauge (\ref{ws:7})? Because \code{SELECTEDVALUE(pred\_2027[Rating 2027])} returns \code{BLANK()} when Slicer A and the bar chart select two different franchises.}
+\vrow{Show it.}{Change Team A and Team B dropdowns (leave the bar chart unselected) to demonstrate the matchup range.}
+
+\subsection*{Visual 13: Simulated path funnel (\code{funnel})}
+\vrow{What.}{Three-stage funnel (\emph{Playoffs}, \emph{Final}, \emph{Title}) showing \code{[Stage Probability]} for the selected Team A (or RCB if unchosen), under dynamic title \code{[Path Title]}.}
+\vrow{Why.}{A funnel naturally conveys progressive elimination through playoff rounds.}
+\vrow{Where.}{Bottom left of Page~\ref{pg:10}. Category: \code{pred\_2027\_path[Stage]} (sorted by \code{Stage Order}); Y: \code{[Stage Probability]}; title: \code{[Path Title]} ($f_x$).}
+\vrow{When.}{Follows Slicer A via the active \code{pred\_2027\_path[Franchise]} $\rightarrow$ \code{pred\_2027[Franchise]} relationship.}
+\vrow{How.}{Gold fill (\texttt{\#E8A800}), \xeTitleSize~pt \texttt{\#0B2545} data labels, \code{percentBarLabel} off.}
+\vrow{If pushed.}{Two weak spots: (1)~\textbf{\ref{ws:7}:} when you click a bar in \emph{Title odds} (intersecting with CSK in Slicer A), \code{HASONEVALUE(pred\_2027[Franchise])} turns \code{FALSE}, so \code{[Stage Probability]} falls back via \code{REMOVEFILTERS} to RCB's numbers while the heading has been observed stuck on \emph{Chennai Super Kings}; (2)~\textbf{\ref{ws:10}:} some stage labels truncate inside the narrow \xeFunnelW~px container.}
+\vrow{Show it.}{Use Slicer A (not the bar chart) to switch Team A cleanly; inspect \code{[Stage Probability]} in the \menu{Data} pane.}
+
+\subsection*{Visual 14: Odds by stage matrix (\code{pivotTable})}
+\vrow{What.}{Sequential heatmap matrix of \code{[Stage Probability]} across all \xeTenTeams{} teams (rows) and three stages (columns).}
+\vrow{Why.}{Lets the viewer scan all ten teams' playoff, final, and title probabilities side by side, and reveals why Mumbai (\mcMiElo{} Elo, \mcMiTitlePct{}) sits slightly behind Punjab (\mcPbksElo{}, \mcPbksTitlePct{}) due to \xeEndYear{} schedule strength (\mcMiOppAvgElo{} vs \mcPbksOppAvgElo{}) plus Monte Carlo noise.}
+\vrow{Where.}{Bottom centre of Page~\ref{pg:10}. Rows: \code{pred\_2027[Short]}; Columns: \code{pred\_2027\_path[Stage]}; Values: \code{[Stage Probability]}.}
+\vrow{When.}{Protected from both slicers by \code{NoFilter}.}
+\vrow{How.}{Three-stop gradient (\texttt{\#FFFBEA} $\rightarrow$ \texttt{\#F7CB45} $\rightarrow$ \texttt{\#3F7CC0}, null no colour), no subtotals, \xeSmallFont~pt font.}
+\vrow{If pushed.}{Note raw \code{Short} row header (\ref{ws:10}).}
+\vrow{Show it.}{Point to MI vs PBKS rows in the matrix and compare \emph{Playoffs} and \emph{Title} columns.}
+
+% =============================================================================
+\section{Page 11: 11 Data \& model}
+\label{pgs:11}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Question:} Data provenance, exclusions, and model structure.\\
+\textbf{Title:} \emph{Where the numbers come from, and what was left out.}\\
+\textbf{Subtitle:} \emph{Source: Cricsheet (cricsheet.org), ODC-By licence. \nTotalMatches{} matches, \xeStartYear--\xeEndYear{}, downloaded \xeDownloadDate{}.}\\
+\textbf{So what?:} None on Page~\ref{pg:11}; replaced by the synced \code{Season} slicer and a large white \emph{The pipeline, in four steps} documentation box.
+\end{keyidea}
+
+\begin{caution}[Text-box weak spot on Page~\ref{pg:11} (\ref{ws:8})]
+The white pipeline text box states ``Two disconnected tables (score bands, opponents) are read inside measures.'' In reality there are \textbf{\nDisconnectedTables{}} disconnected tables: \code{dim\_score\_band}, \code{dim\_opponent}, \code{match\_factors}, and \code{model\_scorecard}. Admit this straight away if the professor opens \menu{Model view}.
+\end{caution}
+
+\subsection*{Top audit strip (five classic \code{card} visuals)}
+\vrow{What.}{Five classic cards (\xeClassicCardValSize~pt \texttt{\#0B2545}) auditing special match flags: \code{[No-Result Matches]}, \code{[DLS Matches]}, \code{[Reduced-Overs Matches]}, \code{[Tied Matches]}, and \code{[Super Over Matches]}.}
+\vrow{Why.}{Proves data transparency: nothing was deleted from Cricsheet, and each edge-case flag is quantified and excluded inside specific measures.}
+\vrow{Where.}{Top row of Page~\ref{pg:11}.}
+\vrow{When.}{All \nTotalMatches{} matches in \code{dim\_match}; responds live to the synced \code{Season} slicer.}
+\vrow{How.}{Each measure wraps \code{[Matches]} in \code{CALCULATE} filtering one boolean column in \code{dim\_match}.}
+\vrow{If pushed.}{Which measures filter which flags? Super overs are excluded in ball-rate measures (\code{is\_super\_over = FALSE()}); no-results in win/toss measures; DLS in \code{[Chasing Win \%]}; both DLS and reduced overs in first-innings total measures.}
+\vrow{Show it.}{Click through the five flags in \menu{Table view $\rightarrow$ dim\_match} or \menu{\_Measures} folder \emph{Data quality}.}
+
+\subsection*{Visual 12: Matches by calendar month (\code{clusteredColumnChart})}
+\vrow{What.}{Clustered column chart of \code{[Matches]} by \code{dim\_date[Month]} in \texttt{\#2B5C8F}, verifying the April--May core calendar plus the \xeUaeYear{} Sep--Nov UAE shift.}
+\vrow{Why.}{Demonstrates why the DAX \code{dim\_date} calendar table exists (clean monthly ordering via \code{Month\_No}) and confirms seasonal data completeness.}
+\vrow{Where.}{Top right of Page~\ref{pg:11}. Category: \code{dim\_date[Month]} (sorted by \code{Month\_No}); Y: \code{[Matches]}; \xeLabelSize~pt labels.}
+\vrow{When.}{All \nTotalMatches{} matches; responds to the synced \code{Season} slicer (slice to \xeUaeYear{} to isolate Sep--Nov).}
+\vrow{How.}{Uses the active \code{dim\_match[match\_date]} $\rightarrow$ \code{dim\_date[Date]} relationship.}
+\vrow{If pushed.}{Why is Auto Date/Time turned off in favour of \code{dim\_date}? To avoid hidden per-column date tables and control \code{Month} sorting explicitly.}
+\vrow{Show it.}{Slide the \code{Season} slicer to \xeUaeYear--\xeUaeYear{} to show the bars jump from April--May to September--November.}
+
+\subsection*{Visual 14: Dismissals by wicket kind (\code{treemap})}
+\vrow{What.}{Treemap of all \nDismissals{} dismissals by \code{dim\_wicket\_kind[wicket\_kind]} (\code{caught} in \texttt{\#2B5C8F}, \code{bowled} in \texttt{\#E8A800}, all others in \texttt{\#7FA6CC}).}
+\vrow{Why.}{Shows the part-to-whole dominance of catches and bowled wickets, while proving \code{[Dismissals]} activates an inactive role-playing relationship.}
+\vrow{Where.}{Bottom right of Page~\ref{pg:11}. Group: \code{dim\_wicket\_kind[wicket\_kind]}; Values: \code{[Dismissals]}; legend off; \xeNewCardLabSize~pt labels.}
+\vrow{When.}{Excludes super overs; responds to the synced \code{Season} slicer.}
+\vrow{How.}{\code{[Dismissals]} uses \code{USERELATIONSHIP(fact\_deliveries[player\_out\_id], dim\_player[player\_id])} alongside \code{is\_dismissal = TRUE()}.}
+\vrow{If pushed.}{Why does \code{bowled} get gold while \code{run out} gets steel blue? To spotlight the two dominant dismissal modes (\code{caught} and \code{bowled}) against the long tail.}
+\vrow{Show it.}{\menu{Format visual $\rightarrow$ Colors}; inspect \code{[Dismissals]} in \menu{\_Measures} and the inactive dashed line on \code{player\_out\_id} in \menu{Model view}.}
+
+% =============================================================================
+\section{Hidden page 12: Team detail (drill-through)}
+\label{pg:team_detail}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Visibility:} \code{HiddenInViewMode}; drill-through target on \code{dim\_team[Franchise]}.\\
+\textbf{Title:} \emph{Team detail.}\\
+\textbf{Subtitle:} \emph{Drilled through from Teams. Batting = this team's innings; conceded = innings against it.}
+\end{keyidea}
+
+\subsection*{Top KPI cards (five classic \code{card} visuals)}
+\vrow{What.}{Five classic cards displaying \code{[Selected Franchise]} (\xeClassicCardTeamSize~pt), \code{[Titles]}, \code{[Win \%]}, \code{[Run Rate]} (\emph{Run rate (batting)}), and \code{[Run Rate Conceded]} (\emph{Run rate conceded}) at \xeClassicCardValSize~pt \texttt{\#0B2545}.}
+\vrow{Why.}{Gives immediate team-level context at the top of the drill-through page before breaking performance down by season and phase.}
+\vrow{Where.}{Top strip of \emph{Team detail}.}
+\vrow{When.}{Filtered by the drill-through franchise and the synced \code{Season} slicer.}
+\vrow{How.}{\code{[Run Rate]} follows the active \code{batting\_team\_id} relationship; \code{[Run Rate Conceded]} switches to inactive \code{bowling\_team\_id} via \code{USERELATIONSHIP}; \code{[Titles]} and \code{[Win \%]} switch to inactive \code{dim\_match[winner\_id]}.}
+\vrow{If pushed.}{Why does \code{[Run Rate Conceded]} need \code{USERELATIONSHIP} when \code{fact\_deliveries} already has \code{batting\_team\_id}? Because filtering \code{dim\_team} normally filters balls where that franchise \emph{batted}; switching to \code{bowling\_team\_id} selects balls where that franchise \emph{bowled}.}
+\vrow{Show it.}{Drill through from Page~\ref{pg:7} on \emph{Chennai Super Kings}; click \code{$\leftarrow$ Back} in the left rail to return.}
+
+\subsection*{Visual 11: Win \% by season (\code{clusteredColumnChart})}
+\vrow{What.}{Categorical column chart of \code{[Win \%]} by \code{dim\_season[season\_year]}, coloured via \code{[Era Colour]} (\texttt{\#E8A800} for \xeImpactStartYear--\xeEndYear{}, \texttt{\#7FA6CC} earlier).}
+\vrow{Why.}{Tracks a franchise's season-by-season win rate and highlights whether its form shifted in the Impact Player era.}
+\vrow{Where.}{Middle band of \emph{Team detail}. Category: \code{dim\_season[season\_year]} (categorical); Y: \code{[Win \%]}; \xeLabelSize~pt labels.}
+\vrow{When.}{All decided matches for the drilled franchise; responds to the synced \code{Season} slicer.}
+\vrow{How.}{Uses \code{[Era Colour]} ($f_x$) on \code{dataPoint.fill} and categorical x-axis so missing seasons (e.g.\ suspension or later entry) do not create misleading interpolated gaps.}
+\vrow{If pushed.}{Why categorical rather than continuous x-axis here? So every played season renders as a discrete column with equal spacing.}
+\vrow{Show it.}{\menu{Format visual $\rightarrow$ Columns $\rightarrow$ Color} ($f_x$ \code{Era Colour}).}
+
+\subsection*{Visual 13: Run rate scored vs conceded by phase (\code{clusteredColumnChart})}
+\vrow{What.}{Clustered column chart comparing \code{[Run Rate]} (\texttt{\#2B5C8F}) and \code{[Run Rate Conceded]} (\texttt{\#D1495B}) across Powerplay, Middle, and Death.}
+\vrow{Why.}{Pinpoints \emph{which phase} generates or leaks a franchise's run-rate gap (e.g.\ strong powerplay hitting vs expensive death bowling).}
+\vrow{Where.}{Bottom band of \emph{Team detail}. Category: \code{dim\_phase[Phase]}; Y: \code{[Run Rate]}, \code{[Run Rate Conceded]}; top legend; \xeLabelSize~pt labels.}
+\vrow{When.}{All non-super-over balls in the selected season range.}
+\vrow{How.}{Dual-measure comparison where blue uses the active \code{batting\_team\_id} path and coral switches to \code{bowling\_team\_id} via \code{USERELATIONSHIP}.}
+\vrow{If pushed.}{How can both measures appear in the same chart for one team? Each measure evaluates in its own \code{CALCULATE} filter context, so \code{[Run Rate]} sums balls batted by the team while \code{[Run Rate Conceded]} sums balls bowled by the team.}
+\vrow{Show it.}{\menu{Build visual} pane (both measures in \emph{Y-axis}); click any phase bar to cross-filter the season chart above.}
+
+% =============================================================================
+\section{Hidden page 13: Player profile (drill-through)}
+\label{pg:player_profile}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Visibility:} \code{HiddenInViewMode}; drill-through target on \code{dim\_player[player\_name]}.\\
+\textbf{Title:} \emph{Player profile.}\\
+\textbf{Subtitle:} \emph{Drilled through from Players. Batting uses the batter link; bowling switches to the bowler link with \code{USERELATIONSHIP}.}
+\end{keyidea}
+
+\subsection*{Top KPI cards (six classic \code{card} visuals)}
+\vrow{What.}{Six classic cards showing \code{[Selected Player]} (\xeClassicCardTeamSize~pt), \code{[Batter Runs]}, \code{[Strike Rate]}, \code{[Batting Average]}, \code{[Bowler Wickets]}, and \code{[Economy]} at \xeClassicCardValSize~pt \texttt{\#0B2545}.}
+\vrow{Why.}{Summarises both batting and bowling career/filtered credentials on one strip so all-rounders and specialists alike can be inspected.}
+\vrow{Where.}{Top strip of \emph{Player profile}.}
+\vrow{When.}{Filtered by the drill-through player and the synced \code{Season} slicer.}
+\vrow{How.}{Batting measures use the active \code{fact\_deliveries[batter\_id]} link; bowling measures switch to \code{fact\_deliveries[bowler\_id]} via \code{USERELATIONSHIP}.}
+\vrow{If pushed.}{Note that \code{[Batting Average]} divides \code{[Batter Runs]} by \code{[Dismissals]} (which uses \code{player\_out\_id}, not \code{batter\_id}), so a player who was run out at the non-striker's end still has that dismissal counted accurately against them.}
+\vrow{Show it.}{Drill through from Page~\ref{pg:8} on a batter or bowler; inspect \code{[Dismissals]} vs \code{[Bowler Wickets]} in \menu{\_Measures}.}
+
+\subsection*{Visual 12: Runs by season (\code{clusteredColumnChart})}
+\vrow{What.}{Categorical column chart of \code{[Batter Runs]} by \code{dim\_season[season\_year]}, coloured via \code{[Era Colour]} (\texttt{\#E8A800} for \xeImpactStartYear--\xeEndYear{}, \texttt{\#7FA6CC} earlier).}
+\vrow{Why.}{Tracks a batter's scoring trajectory and reveals whether output jumped in the Impact Player era.}
+\vrow{Where.}{Middle band of \emph{Player profile}. Category: \code{dim\_season[season\_year]} (categorical); Y: \code{[Batter Runs]}; \xeLabelSize~pt labels; carries two harmless empty filter cards (\code{season\_year}, \code{Batter Runs}).}
+\vrow{When.}{Non-super-over batting deliveries; responds to the synced \code{Season} slicer.}
+\vrow{How.}{Active \code{batter\_id} relationship plus \code{[Era Colour]} ($f_x$).}
+\vrow{If pushed.}{What shows if you drill through on a pure bowler who rarely bats? Small or blank bars here, while the bottom-right bowling chart populates fully.}
+\vrow{Show it.}{\menu{Format visual $\rightarrow$ Columns $\rightarrow$ Color} ($f_x$ \code{Era Colour}).}
+
+\subsection*{Visuals 14 \& 15: Phase strike rate and economy (two \code{clusteredColumnChart} visuals)}
+\vrow{What.}{Side-by-side phase breakdowns: \emph{Strike rate by phase} (\code{[Strike Rate]} in \texttt{\#2B5C8F}, bottom left) and \emph{Economy by phase (as a bowler)} (\code{[Economy]} in \texttt{\#D1495B}, bottom right).}
+\vrow{Why.}{Separates a player's batting tempo and bowling control across Powerplay, Middle, and Death using consistent blue-for-batting and coral-for-conceded colour cues.}
+\vrow{Where.}{Bottom left and bottom right of \emph{Player profile}. Category: \code{dim\_phase[Phase]}; \xeLabelSize~pt labels.}
+\vrow{When.}{Non-super-over balls in the selected season window.}
+\vrow{How.}{\code{[Strike Rate]} uses active \code{batter\_id}; \code{[Economy]} switches to inactive \code{bowler\_id} via \code{USERELATIONSHIP}.}
+\vrow{If pushed.}{Why use two charts instead of one dual-series chart like \emph{Team detail}? Because \code{[Strike Rate]} sits around \xeSrRangeLo--\xeSrRangeHi{} whereas \code{[Economy]} sits around \xeEconRangeLo--\xeEconRangeHi{}; putting them on one Y-axis would flatten economy.}
+\vrow{Show it.}{Drill through on an all-rounder (e.g.\ Hardik Pandya or Sunil Narine) to show both bottom charts populated.}
+
+% =============================================================================
+\section{Hidden page 14: Season tooltip}
+\label{pg:season_tooltip}
+
+\begin{keyidea}[Page claim and framing]
+\textbf{Visibility:} \code{HiddenInViewMode}; \xeTooltipW$\times$\xeTooltipH{} canvas; \code{pageBinding.type = Tooltip}.\\
+\textbf{Status:} Built as a report-page tooltip, \textbf{but unbound in the lab PBIR} (\ref{ws:2}).
+\end{keyidea}
+
+\subsection*{Four classic \code{card} visuals (Visuals 1--4)}
+\vrow{What.}{A compact \xeTooltipW$\times$\xeTooltipH{} two-by-two grid of four classic cards (\xeClassicCardTooltipSize~pt): \emph{Run rate} (\code{[Run Rate]}, \texttt{\#0B2545}), \emph{Avg 1st-innings total} (\code{[Avg First Innings Total]}, \texttt{\#0B2545}), \emph{200+ first innings} (\code{[200+ Innings \%]}, \texttt{\#E8A800}), and \emph{Sixes per match} (\code{[Sixes per Match]}, \texttt{\#0B2545}).}
+\vrow{Why.}{Designed to pop up when hovering a season on Page~\ref{pg:2} or Page~\ref{pg:3}, giving four season-level scoring metrics without crowding the main canvas.}
+\vrow{Where.}{Hidden page \emph{Season tooltip}; \code{pageBinding.parameters = []} and no page filters.}
+\vrow{When.}{If bound to a visual whose axis is \code{dim\_season[season\_year]}, hovering a year filters all four cards to that season.}
+\vrow{How.}{Each card uses classic \code{card} formatting with \xeNewCardLabSize~pt \texttt{\#4A5D78} category labels.}
+\vrow{If pushed.}{\textbf{Weak spot (\ref{ws:2}):} Verified directly in the lab PBIR that \textbf{zero visuals carry a \code{visualTooltip} container binding}. Do not claim it appears on hover in the submitted file; instead explain that the page is ready and show how to attach it in two clicks.}
+\vrow{Show it.}{Open \emph{Season tooltip} $\rightarrow$ \menu{Format page $\rightarrow$ Page information} (confirm \emph{Allow use as tooltip = On}); then go to Page~\ref{pg:3}'s line chart $\rightarrow$ \menu{Format visual $\rightarrow$ General $\rightarrow$ Tooltips $\rightarrow$ Type = Report page $\rightarrow$ Page = Season tooltip} to demonstrate the fix.}

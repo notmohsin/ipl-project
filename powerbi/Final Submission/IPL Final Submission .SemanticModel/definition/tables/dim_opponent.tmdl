@@ -1,0 +1,40 @@
+table dim_opponent
+	lineageTag: e28c6c1d-7bdf-4482-8d4f-cf4d6b23084f
+
+	column Opponent
+		dataType: string
+		lineageTag: 81998769-c695-4f87-ae39-9b81961d28a8
+		summarizeBy: none
+		sourceColumn: Opponent
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Opponent Short'
+		dataType: string
+		lineageTag: adee0355-b5d8-4ee2-a0ad-38878b05742e
+		summarizeBy: none
+		sourceColumn: Opponent Short
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Opponent Rating'
+		dataType: double
+		lineageTag: 9b65da57-5638-46d7-9b63-175634854f2a
+		summarizeBy: none
+		sourceColumn: Opponent Rating
+
+	partition dim_opponent = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFolder & "model_extras.xlsx"), null, true),
+				    Sheet = Source{[Item="dim_opponent",Kind="Sheet"]}[Data],
+				    #"Promoted headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Set types" = Table.TransformColumnTypes(#"Promoted headers", {{"Opponent", type text}, {"Opponent Short", type text}, {"Opponent Rating", type number}})
+				in
+				    #"Set types"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,43 @@
+createOrReplace
+
+	ref table dim_date
+
+		column Date
+			dataType: dateTime
+			isKey
+			formatString: yyyy-mm-dd
+			summarizeBy: none
+			sourceColumn: [Date]
+
+		column Year
+			dataType: int64
+			formatString: 0
+			summarizeBy: none
+			sourceColumn: [Year]
+
+		column Month_No
+			dataType: int64
+			isHidden
+			formatString: 0
+			summarizeBy: none
+			sourceColumn: [Month_No]
+
+		column Month
+			dataType: string
+			summarizeBy: none
+			sourceColumn: [Month]
+			sortByColumn: Month_No
+
+		column Weekday_No
+			dataType: int64
+			isHidden
+			formatString: 0
+			summarizeBy: none
+			sourceColumn: [Weekday_No]
+
+		column Weekday
+			dataType: string
+			summarizeBy: none
+			sourceColumn: [Weekday]
+			sortByColumn: Weekday_No
+

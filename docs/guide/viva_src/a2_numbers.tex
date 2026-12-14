@@ -1,0 +1,77 @@
+\chapter{Numbers to know by heart}
+\label{sec:a2}
+
+Every figure below is tied to the exact page or Desktop view where it appears and the measure or pipeline step that produces it.
+
+\section{Data size and semantic model objects}
+{\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textsf{\textbf{Number}} & \textsf{\textbf{What it is}} & \textsf{\textbf{Where it appears}} & \textsf{\textbf{How it is calculated}} \\
+\midrule
+\nTotalMatches{} / \rowsFactDeliveries{} & Matches \& ball rows & Page~1 \& Page~11 & Flattened Cricsheet JSON into \code{dim\_match} (\rowsDimMatch{}) and \code{fact\_deliveries} (\rowsFactDeliveries{}); \xaDataTestsCount{} pytest checks. \\
+\nFranchises{} / \nCleanVenues{} & Franchises \& grounds & Page~11 pipeline box & Power Query merges \nRawTeams{} raw teams via \code{map\_franchise} and \nRawVenues{} venues via \code{map\_venue}. \\
+\nTables{} (\nDisconnectedTables{}) & Tables (disconnected) & Model view (Page~11 says two; \ref{ws:8}) & \nLoadedTables{} Excel tables (\kitSizeMB{}~MB) + \nDaxTables{} DAX \code{dim\_date} (\rowsDimDate{} rows); \nDisconnectedTables{} unlinked tables. \\
+\nRels{} (\nActiveRels{} / \nInactiveRels{}) & Rels (active / inactive) & Model view $\rightarrow$ Manage rels & Single-direction many-to-one links; \nUsedInactiveRels{} inactive links switched on by \code{USERELATIONSHIP}. \\
+\nMeasures{} (\nUsedMeasures{} / \nUnusedMeasures{}) & DAX measures (used/not) & Data pane (\nFolders{} folders) & \nDirectUsedMeasures{} used directly + transitive helpers = \nUsedMeasures{}; \nUnusedMeasures{} kept for ad-hoc exploration. \\
+\nPages{} (\nVisiblePages{} + \nHiddenPages{}) & Report pages (vis + hid) & Report view tabs & \nVisiblePages{} story pages + Team detail, Player profile (drill-through), Season tooltip (\ref{ws:2}). \\
+\bottomrule
+\end{tabularx}
+}
+
+\section{Scoring era and the Impact Player shift (Pages~1--3)}
+{\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textsf{\textbf{Number}} & \textsf{\textbf{What it is}} & \textsf{\textbf{Where it appears}} & \textsf{\textbf{How it is calculated}} \\
+\midrule
+\xaTotalRuns{} / \xaTotalSixes{} & All-time runs \& sixes & Page~1 top KPI cards & \code{[Total Runs]} and \code{[Sixes]} over \code{fact\_deliveries} with \code{is\_super\_over = FALSE}. \\
+\xaLeagueRunRate{} / \xaLeagueAvgFirstInnings{} & Run rate \& avg 1st inns & Page~1 top KPI cards & \code{[Run Rate]} = \code{Total Runs / Legal Balls * 6}; \code{[Avg First Innings Total]} on valid matches. \\
+\overOneRunsTwoThree{} $\rightarrow$ \overOneRunsTwoSix{} & Over~1 RR (2023 vs 2026) & Page~2 heatmap (title: \xaOverOneTwoThreeShort{}/\xaOverOneTwoSixShort{}) & \code{[Runs per Over]} (= \code{[Run Rate]}) across all innings (\ref{ws:1}) by \code{dim\_phase[Over]} and year. \\
+\bandTwoTwentyPrePct{} $\rightarrow$ \bandTwoTwentyImpactPct{} & Share of 220+ 1st inns & Page~2 column chart & \code{[First Innings in Band \%]} checks valid 1st innings in \code{dim\_score\_band}, 2018--22 vs 2023--26. \\
+\xaPreAvgFirst{} $\rightarrow$ \xaImpactAvgFirst{} & Phase bridge (+\xaDeltaPp{}/+\xaDeltaMid{}/+\xaDeltaDeath{}) & Page~2 waterfall chart & \code{[First Innings Runs per Match]} sums valid 1st-innings runs per phase divided by valid matches. \\
+\aboveTrendTwoSix{} (\xaAvgFirstTwoSix{} vs \xaTrendTwoSix{}) & 2026 runs above trend & Page~3 line \& left card & \code{[Above Trend]} = \code{[Avg First Innings Total] - [Pre-2023 Trend Forecast]} (\code{LINESTX} slope \xaTrendSlope{}). \\
+\xaTwoHundredPctTwoSix{} & 2026 1st inns at 200+ & Page~3 top-right card & \code{[200+ Innings \%]} counts valid 2026 1st innings $\ge 200$ divided by valid 2026 matches. \\
+\impactSubsCount{} / \xaTopThreeSrMin{}--\xaTopThreeSrMax{} & Impact subs \& top-3 SR & Page~3 treemap \& heatmap & \code{[Impact Sub Appearances]} counts \code{impact\_sub\_in}; \code{[Strike Rate]} = \code{Batter Runs / Balls Faced * 100}. \\
+\bottomrule
+\end{tabularx}
+}
+
+\section{Match drivers, toss, and venues (Pages~4--6)}
+{\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textsf{\textbf{Number}} & \textsf{\textbf{What it is}} & \textsf{\textbf{Where it appears}} & \textsf{\textbf{How it is calculated}} \\
+\midrule
+\factorBoundaryWinPct{} & Win \% w/ boundary edge & Pages~1 \& 4 hero cards & \code{[Factor Win \%]} reads \code{match\_factors} across \nBoundaryFactorMatches{} non-tied of \nFullLengthDecidedMatches{} full-length matches. \\
+\factorSixesPrePct{}$\rightarrow$\factorSixesImpactPct{}; \factorFoursPrePct{}$\rightarrow$\factorFoursImpactPct{} & Sixes vs fours win \% & Page~4 column chart & \code{[Factor Win \%]} filtered to \code{More sixes} and \code{More fours} across eras in \code{match\_factors}. \\
+\claimTossWinPctAll{} ($\pm\xaTossMoE{}$) & Toss-winner win \% & Page~1 card; Page~5 sub. & \code{[Toss Winner Win \%]} divides toss-winner wins by \nAllDecidedMatches{} non-no-result matches. \\
+\claimChaseWinPctNoDls{} (\xaChaseImpactPct{} in 23+) & Chasing win \% (2023+) & Page~5 sub.; Page~6 & \code{[Chasing Win \%]} excludes no-results and DLS (\claimChaseWinPctFull{} in full-length \code{match\_factors}). \\
+\chaseTwoHundredPrePct{} $\rightarrow$ \chaseTwoHundredImpactPct{} & 200--219 chase win \% & Page~5 top-left chart & \code{[Chase Win \% by Band]} checks valid 1st innings in \code{200--219} won by \code{chase\_team\_id}. \\
+\xaFieldFirstTwoOneSixPct{} & Field-first calls (2016+) & Page~5 bottom-left & Stacked \code{[Matches]} by \code{toss\_decision}; fielding won \xaTossFieldWinPct{} (\xaTossFieldImpactWinPct{} in 23+) vs \xaTossBatWinPct{} batting. \\
+\chepaukPar{}--\edenPar{} / \claimJaipurChasePct{} & Ground par \& Jaipur chase & Page~1 text; Page~6 & \code{[Avg First Innings Total]} (\xaVenueBarMinMatches{}+ matches); Jaipur \xaJaipurChased{}/\xaJaipurDecided{} vs \claimLeagueChasePct{} league ($p=\claimJaipurChaseP{}$). \\
+\bottomrule
+\end{tabularx}
+}
+
+\section{Franchises, players, Elo, 2027 forecast, and audit (Pages~7--11)}
+{\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textsf{\textbf{Number}} & \textsf{\textbf{What it is}} & \textsf{\textbf{Where it appears}} & \textsf{\textbf{How it is calculated}} \\
+\midrule
+$r = \rrGapWinCorr{}$ & Gap vs win \% corr. & Page~1 text; Page~7 card & \code{[Gap Win Correlation]} Pearson $r$ across \rowsTeamSeason{} \code{team\_season} rows (within-season: \claimWithinSeasonCorrFor{} / \claimWithinSeasonCorrAgainst{}). \\
+\championsTopTwoGap{} of \nChampions{} & Champs top-2 on gap & Pages~1 \& 7 cards & \code{[Champions With Top Gap]} counts \code{team\_season} rows with \code{Champion = TRUE} and \code{Gap Rank <= 2}. \\
+\deathLeagueEconTwoThreePlus{} vs \bumrahDeathEconTwoThreePlus{} & Death econ (2023+) & Page~1 text; Page~8 & \code{[League Economy]} removes \code{dim\_player}; \code{[Economy]} uses \code{USERELATIONSHIP(bowler\_id)} on \xaMinBallsDeathBowler{}+ balls. \\
+\eloTestAccPct{} (\eloTestLogLoss{} vs \eloCoinLogLoss{}) & 2022--26 Elo test score & Page~9 sub., bars, box & Elo ($K=\eloK{}$, \eloRegressPct{} pull-back to \xaEloBase{}) tuned on \eloTrainMatches{} matches (\eloTrainAccPct{}), tested on \eloTestMatches{}. \\
+\mcSims{} / \mcRcbTitlePct{} (\mcRcbPlayoffsPct{}) & 2027 sims \& RCB odds & Page~10 title, sub., cards & \mcSims{} simulated 2027 seasons on 2026 schedule (\mcPairsTwice{} $\times 2$, \mcPairsOnce{} $\times 1$); \code{[Champion Title Odds]}. \\
+\mcMiElo{} (\mcMiTitlePct{}) vs \mcPbksElo{} (\mcPbksTitlePct{}) & MI vs PBKS 2027 odds & Page~10 (\xaMiTitlePctOneDec{} / \xaPbksTitlePctOneDec{}) & Exact \code{pred\_2027}; PBKS edges MI via softer draw (\mcPbksOppAvgElo{} vs \mcMiOppAvgElo{}) and $\pm\xaMcNoisePts{}$ MC noise. \\
+\xaNoResultMatches{} NR, \xaDlsMatches{} DLS, \xaReducedMatches{} red., \xaTiedMatches{} tied, \xaSuperOverMatches{} SO & Match-exception counts & Page~11 top five cards & \code{CALCULATE([Matches], ...)} on \code{dim\_match} flags; nothing deleted, measures filter flags cleanly. \\
+\nDrsReviews{} (\nDrsOverturned{}, \drsOverturnedPct{}) & DRS reviews (2018--26) & Off-report (\code{fact\_reviews}) & \code{[DRS Reviews]} and \code{[DRS Overturned \%]}; \drsUmpiresTwentyPlus{} umpires (20+ reviews) within noise ($p=\drsChiSquareP{}$). \\
+\bottomrule
+\end{tabularx}
+}
